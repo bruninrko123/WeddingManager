@@ -18,6 +18,10 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         public DbSet<WeddingUser> WeddingUsers { get; set; }
 
+        public DbSet<Supplier> Suppliers { get; set; }
+
+        public DbSet<SupplierDocument> SupplierDocuments { get ; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
         modelBuilder.Entity<WeddingTask>()
@@ -39,6 +43,12 @@ namespace WeddingManager.Infraestructure.Persistence;
             .HasOne(wu => wu.Wedding)
             .WithMany(w => w.WeddingUsers)
             .HasForeignKey(wu => wu.WeddingId);
+
+        modelBuilder.Entity<Supplier>()
+            .HasMany(s => s.SupplierDocuments)
+            .WithOne(d => d.Supplier)
+            .HasForeignKey(d = > d.SupplierId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         }
     }
