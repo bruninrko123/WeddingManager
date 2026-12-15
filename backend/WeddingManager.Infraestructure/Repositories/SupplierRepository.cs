@@ -23,24 +23,25 @@ namespace WeddingManager.Infraestructure.Repositories
             return supplier;
         }
 
-        public async Task<Supplier?> GetByIdAsync(Guid id)
+        public async Task<Supplier?> GetByIdAsync(Guid id, Guid weddingId)
         {
             return await _context.Suppliers
                 .Include(s => s.SupplierDocuments)
-                .FirstOrDefaultAsync(s => s.Id == id);
+                .FirstOrDefaultAsync(s => s.Id == id && !s.IsArchived && s.WeddingId == weddingId);
         }
 
-        public async Task<IEnumerable<Supplier>> GetAllAsync()
+        public async Task<IEnumerable<Supplier>> GetAllAsync(Guid weddingId)
         {
             return await _context.Suppliers
-                .Where(s => !s.IsArchived)
+                .Where(s => s.WeddingId == weddingId && !s.IsArchived)
                 .ToListAsync();
         }
+        
 
-        public async Task<IEnumerable<Supplier>> GetArchivedAsync()
+        public async Task<IEnumerable<Supplier>> GetArchivedAsync(Guid weddingId)
         {
             return await _context.Suppliers
-                .Where(s => s.IsArchived)
+                .Where(s => s.WeddingId == weddingId && s.IsArchived)
                 .ToListAsync();
         }
 
@@ -55,6 +56,11 @@ namespace WeddingManager.Infraestructure.Repositories
         public async Task SoftDeleteAsync(Supplier supplier)
         {
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> ExistsAsync(Guid id, Guid weddingId)
+        {
+            return await _context.Suppliers.AnyAsync(s => s.Id == id && s.WeddingId == weddingId && !s.IsArchived);
         }
     }
 }

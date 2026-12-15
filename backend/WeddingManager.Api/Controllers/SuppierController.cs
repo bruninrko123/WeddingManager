@@ -6,7 +6,7 @@ using WeddingManager.Application.Services;
 namespace WeddingManager.Api.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/weddings/{weddingId:guid}/suppliers")]
     public class SupplierController: ControllerBase
     {
         private readonly SupplierService _supplierService;
@@ -17,11 +17,11 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpGet("GetArchivedSuppliers")]
-        public async Task<IActionResult> GetArchivedSuppliers()
+        public async Task<IActionResult> GetArchivedSuppliers([FromRoute] Guid weddingId)
         {
             try
             {
-                var suppliers = await _supplierService.GetArchivedSuppliersAsync();
+                var suppliers = await _supplierService.GetArchivedSuppliersAsync(weddingId);
                 return Ok(suppliers);
             }
             catch (Exception ex)
@@ -30,12 +30,36 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
-        [HttpDelete("SoftDeleteSupplier")]
-        public async Task<IActionResult> SoftDeleteSupplier(Guid id)
+        [HttpPut("{supplierId:guid}")]
+        public async Task<IActionResult> UpdateSupplier([FromRoute] Guid weddingId, [FromRoute] Guid supplierId, [FromBody] UpdateSupplierDto updateSupplierDto)
+        {
+
+            
+            try
+            {
+                var supplier = await _supplierService.UpdateSupplierAsync(supplierId, updateSupplierDto, weddingId);
+                return Ok(supplier);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return this.StatusCode(500, $"An error occurred while updating the supplier: {ex.Message}");
+            }
+        }
+
+        [HttpDelete("{supplierId:guid}")]
+        public async Task<IActionResult> SoftDeleteSupplier([FromRoute] Guid weddingId, [FromRoute] Guid supplierId)
         {
             try
             {
-                await _supplierService.SoftDeleteSupplierAsync(id);
+                await _supplierService.SoftDeleteSupplierAsync(supplierId, weddingId);
                 return NoContent();
             }
             catch (ArgumentException ex)
@@ -53,11 +77,11 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpGet("GetAllSuppliers")]
-        public async Task<IActionResult> GetAllSuppliers()
+        public async Task<IActionResult> GetAllSuppliers([FromRoute] Guid weddingId)
         {
             try
             {
-                var suppliers = await _supplierService.GetAllSuppliersAsync();
+                var suppliers = await _supplierService.GetAllSuppliersAsync(weddingId);
                 return Ok(suppliers);
             }
             catch (Exception ex)
@@ -66,12 +90,12 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
-        [HttpGet("GetSupplierById/{id}")]
-        public async Task<IActionResult> GetSupplierById(Guid id)
+        [HttpGet("{supplierId:guid}")]
+        public async Task<IActionResult> GetSupplierById([FromRoute] Guid weddingId, [FromRoute] Guid supplierId)
         {
             try
             {
-                var supplier = await _supplierService.GetSupplierByIdAsync(id);
+                var supplier = await _supplierService.GetSupplierByIdAsync(supplierId, weddingId);
                 return Ok(supplier);
             }
             catch (ArgumentException ex)
@@ -89,20 +113,14 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPost("CreateSupplier")]
-        public async Task<IActionResult> CreateSupplier(CreateSupplierDto createSupplierDto)
+        public async Task<IActionResult> CreateSupplier([FromBody] CreateSupplierDto createSupplierDto, [FromRoute] Guid weddingId)
         {
             try
             {
-                var supplier = new CreateSupplierDto
-                {
-                    Name = createSupplierDto.Name,
-                    Email = createSupplierDto.Email,
-                    PhoneNumber = createSupplierDto.PhoneNumber,
-                    Description = createSupplierDto.Description
-                };
+                
 
-                var createdSupplier = await _supplierService.CreateSupplierAsync(supplier);
-                return CreatedAtAction(nameof(GetSupplierById), new { id = createdSupplier.Id }, createdSupplier);
+                var createdSupplier = await _supplierService.CreateSupplierAsync(createSupplierDto, weddingId);
+                return CreatedAtAction(nameof(GetSupplierById), new { weddingId = weddingId, supplierId = createdSupplier.Id }, createdSupplier);
             }
             catch (ArgumentException ex)
             {

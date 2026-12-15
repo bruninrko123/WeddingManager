@@ -47,7 +47,7 @@ namespace WeddingManager.Infraestructure.Persistence;
         modelBuilder.Entity<Supplier>()
             .HasMany(s => s.SupplierDocuments)
             .WithOne(d => d.Supplier)
-            .HasForeignKey(d = > d.SupplierId)
+            .HasForeignKey(d => d.SupplierId)
             .OnDelete(DeleteBehavior.Cascade);
 
         }

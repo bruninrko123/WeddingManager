@@ -2,6 +2,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using WeddingManager.Application.Interfaces;
 using Microsoft.Extensions.Configuration;
+using WeddingManager.Application.DTOs;
 
 namespace WeddingManager.Infraestructure.Storage
 {
@@ -69,6 +70,31 @@ namespace WeddingManager.Infraestructure.Storage
             };
 
             await _s3client.DeleteObjectAsync(request);
+        }
+
+        public async Task<StoredFile> DownloadAsync(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                throw new ArgumentException("Key cannot be null or empty.", nameof(key));
+            }
+
+            var request = new GetObjectRequest
+            {
+                BucketName = _bucketName,
+                Key = key
+            };
+
+            using var response = await _s3client.GetObjectAsync(request);
+            var memoryStream = new MemoryStream();
+            await response.ResponseStream.CopyToAsync(memoryStream);
+            memoryStream.Position = 0;
+
+            return new StoredFile
+            {
+                Content = memoryStream,
+                ContentType = response.Headers.ContentType
+            };
         }
         
     }

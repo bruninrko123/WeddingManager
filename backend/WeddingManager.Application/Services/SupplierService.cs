@@ -46,14 +46,19 @@ namespace WeddingManager.Application.Services
             
         }
 
-        public async Task<Supplier> GetSupplierByIdAsync(Guid id)
+        public async Task<Supplier> GetSupplierByIdAsync(Guid id, Guid weddingId)
         {
             if (id == Guid.Empty)
             {
                 throw new ArgumentException("Invalid supplier ID.", nameof(id));
             }
+
+            if (weddingId == Guid.Empty)
+            {
+                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+            }
             
-            var supplier = await _supplierRepository.GetByIdAsync(id);
+            var supplier = await _supplierRepository.GetByIdAsync(id, weddingId);
             if (supplier == null)
             {
                 throw new KeyNotFoundException($"Supplier with ID {id} not found.");
@@ -62,22 +67,36 @@ namespace WeddingManager.Application.Services
             return supplier;
         }
 
-        public async Task<IEnumerable<Supplier>> GetAllSuppliersAsync()
+        public async Task<IEnumerable<Supplier>> GetAllSuppliersAsync(Guid weddingId)
         {
+            if(weddingId == Guid.Empty)
+            {
+                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+            }
 
-            return await _supplierRepository.GetAllAsync();
+            return await _supplierRepository.GetAllAsync(weddingId);
         }
 
-        public async Task<IEnumerable<Supplier>> GetArchivedSuppliersAsync()
+        public async Task<IEnumerable<Supplier>> GetArchivedSuppliersAsync(Guid weddingId)
         {
-            return await _supplierRepository.GetArchivedAsync();
+            if (weddingId == Guid.Empty)
+            {
+                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+            }
+            
+            return await _supplierRepository.GetArchivedAsync(weddingId);
         }
 
-        public async Task<Supplier> UpdateSupplierAsync(Guid id, UpdateSupplierDto updateSupplierDto)
+        public async Task<Supplier> UpdateSupplierAsync(Guid id, UpdateSupplierDto updateSupplierDto, Guid weddingId)
         {
             if (id == Guid.Empty)
             {
                 throw new ArgumentException("Invalid supplier ID.", nameof(id));
+            }
+
+            if(weddingId == Guid.Empty)
+            {
+                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
             }
 
             if (updateSupplierDto == null)
@@ -90,7 +109,7 @@ namespace WeddingManager.Application.Services
                 throw new ArgumentException("Supplier name cannot be empty.", nameof(updateSupplierDto.Name));
             }
 
-            var supplier = await _supplierRepository.GetByIdAsync(id);
+            var supplier = await _supplierRepository.GetByIdAsync(id, weddingId);
 
             if (supplier == null)
             {
@@ -112,14 +131,21 @@ namespace WeddingManager.Application.Services
 
         }
 
-        public async Task SoftDeleteSupplierAsync(Guid id)
+        public async Task SoftDeleteSupplierAsync(Guid id, Guid weddingId)
         {
             if (id == Guid.Empty)
             {
                 throw new ArgumentException("Invalid supplier ID.", nameof(id));
             }
 
-            var supplier = await _supplierRepository.GetByIdAsync(id);
+            if (weddingId == Guid.Empty)
+            {
+                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+            }
+
+            
+
+            var supplier = await _supplierRepository.GetByIdAsync(id, weddingId);
             if (supplier == null)
             {
                 throw new KeyNotFoundException($"Supplier with ID {id} not found.");
@@ -129,6 +155,8 @@ namespace WeddingManager.Application.Services
 
             await _supplierRepository.SoftDeleteAsync(supplier);
         }
+
+       
 
         
     }
