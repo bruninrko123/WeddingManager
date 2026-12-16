@@ -1,0 +1,66 @@
+<form [formGroup]="supplierForm" (ngSubmit)="onSubmit()" novalidate>
+  <div class="supplier-form-grid">
+    <div class="field field-wide">
+      <label for="supplier-name">Supplier or vendor name</label>
+      <input
+        id="supplier-name"
+        type="text"
+        formControlName="name"
+        placeholder="e.g. Atelier Flora"
+      />
+      @if (supplierForm.controls.name.touched && supplierForm.controls.name.invalid) {
+        <span class="field-error">Enter a supplier name.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="supplier-status">Pipeline status</label>
+      <select id="supplier-status" formControlName="status">
+        @for (item of statuses; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="supplier-email">Email</label>
+      <input
+        id="supplier-email"
+        type="email"
+        formControlName="email"
+        placeholder="studio@example.com"
+      />
+    </div>
+
+    <div class="field">
+      <label for="supplier-phone">Phone</label>
+      <input
+        id="supplier-phone"
+        type="text"
+        formControlName="phoneNumber"
+        placeholder="+55 11 99999-0000"
+      />
+    </div>
+
+    <div class="field field-wide">
+      <label for="supplier-notes">Notes</label>
+      <textarea
+        id="supplier-notes"
+        rows="3"
+        formControlName="description"
+        placeholder="Package highlights, quote details, or contact notes"
+      ></textarea>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+  }
+
+  <div class="supplier-form-actions">
+    <button class="button button-secondary" type="button" (click)="cancelled.emit()">Cancel</button>
+    <button class="button button-primary" type="submit" [disabled]="isSaving">
+      {{ isSaving ? 'Saving…' : supplier ? 'Save changes' : 'Add supplier' }}
+    </button>
+  </div>
+</form>

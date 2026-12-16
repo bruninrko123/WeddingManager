@@ -33,6 +33,7 @@ namespace WeddingManager.Infraestructure.Repositories
         public async Task<IEnumerable<Supplier>> GetAllAsync(Guid weddingId)
         {
             return await _context.Suppliers
+                .Include(s => s.SupplierDocuments)
                 .Where(s => s.WeddingId == weddingId && !s.IsArchived)
                 .ToListAsync();
         }
@@ -41,6 +42,7 @@ namespace WeddingManager.Infraestructure.Repositories
         public async Task<IEnumerable<Supplier>> GetArchivedAsync(Guid weddingId)
         {
             return await _context.Suppliers
+                .Include(s => s.SupplierDocuments)
                 .Where(s => s.WeddingId == weddingId && s.IsArchived)
                 .ToListAsync();
         }

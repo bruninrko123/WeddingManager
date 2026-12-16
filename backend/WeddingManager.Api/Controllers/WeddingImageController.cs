@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WeddingManager.Api.Authorization;
 using WeddingManager.Application.Interfaces;
 
 namespace WeddingManager.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId}/images")]
     public class WeddingImageController: ControllerBase
@@ -26,6 +29,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPost("upload")]
+        [Authorize(Policy = WeddingPolicies.UploadImages)]
         public async Task<IActionResult> Upload(Guid weddingId, IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -45,6 +49,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPut("update")]
+        [Authorize(Policy = WeddingPolicies.ManageImages)]
         public async Task<IActionResult> Update(Guid weddingId, [FromQuery] string key, IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -71,17 +76,18 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpDelete("delete")]
+        [Authorize(Policy = WeddingPolicies.ManageImages)]
         public async Task<IActionResult> Delete(Guid weddingId, [FromQuery] string key)
         {
+            if (string.IsNullOrEmpty(key))
+            {
+                return BadRequest("Key cannot be null or empty.");
+            }
+
             //validate that this image belongs to this weddingId, if not return BadRequest
             if (!await KeyBelongsToWedding(key, weddingId))
             {
                 return BadRequest("The image does not belong to this wedding.");
-            }
-
-            if (string.IsNullOrEmpty(key))
-            {
-                return BadRequest("Key cannot be null or empty.");
             }
 
             await _fileStorage.DeleteAsync(key);

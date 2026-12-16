@@ -1,4 +1,5 @@
 using WeddingManager.Domain.Entities;
+using WeddingManager.Domain.Enums;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Infraestructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,21 @@ namespace WeddingManager.Infraestructure.Repositories
             return wedding;
         }
 
+        public async Task<Wedding> AddWithOwnerAsync(Wedding wedding, Guid ownerUserId)
+        {
+            _context.Weddings.Add(wedding);
+            _context.WeddingUsers.Add(new WeddingUser
+            {
+                WeddingId = wedding.Id,
+                UserId = ownerUserId,
+                Role = WeddingRole.Owner,
+                JoinedAt = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            return wedding;
+        }
+
         public async Task<Wedding> GetByIdAsync(Guid id)
         {
 
@@ -32,6 +48,17 @@ namespace WeddingManager.Infraestructure.Repositories
         public async Task<IEnumerable<Wedding>> GetAllAsync()
         {
             return await _context.Weddings.ToListAsync();
+        }
+
+        public async Task<IEnumerable<(Wedding Wedding, WeddingRole Role)>> GetAllByUserIdAsync(Guid userId)
+        {
+            var rows = await _context.WeddingUsers
+                .Where(wu => wu.UserId == userId)
+                .Include(wu => wu.Wedding)
+                .Select(wu => new { wu.Wedding, wu.Role })
+                .ToListAsync();
+
+            return rows.Select(r => (r.Wedding, r.Role));
         }
 
         public async Task<Wedding> UpdateAsync(Wedding wedding)

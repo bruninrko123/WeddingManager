@@ -1,0 +1,81 @@
+<div class="auth-shell">
+  <aside class="auth-brand-panel">
+    <div class="brand auth-brand">
+      <span class="brand-mark" aria-hidden="true">V</span>
+      <span>vow &amp; venue</span>
+    </div>
+    <div class="auth-editorial">
+      <p class="auth-kicker">BEGIN TOGETHER</p>
+      <h1>Plan with the people who matter most.</h1>
+      <p>
+        Create your wedding workspace, invite your partner or planner, and keep every milestone on
+        one shared page.
+      </p>
+    </div>
+    <p class="auth-footnote">Role-based access keeps contracts and budgets tidy.</p>
+  </aside>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="register-heading">
+      <p class="eyebrow">NEW ACCOUNT</p>
+      <h2 id="register-heading">Create account</h2>
+      <p class="auth-subtitle">Start your planning desk in a moment.</p>
+
+      @if (errorMessage) {
+        <p class="notice" role="alert">{{ errorMessage }}</p>
+      }
+
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="field">
+          <label for="reg-name">Your name</label>
+          <input
+            id="reg-name"
+            type="text"
+            formControlName="name"
+            placeholder="e.g. Bruno"
+            autocomplete="name"
+          />
+          @if (registerForm.controls.name.touched && registerForm.controls.name.invalid) {
+            <span class="field-error">Enter your name.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="reg-email">Email</label>
+          <input
+            id="reg-email"
+            type="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+          />
+          @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="reg-password">Password</label>
+          <input
+            id="reg-password"
+            type="password"
+            formControlName="password"
+            placeholder="At least 6 characters"
+            autocomplete="new-password"
+          />
+          @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+            <span class="field-error">Use at least 6 characters.</span>
+          }
+        </div>
+
+        <button class="button button-primary auth-submit" type="submit" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Creating account…' : 'Create account' }}
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        Already have an account? <a routerLink="/login">Sign in</a>
+      </p>
+    </section>
+  </main>
+</div>

@@ -1,13 +1,18 @@
-using Microsoft.EntityFrameworkCore;
-using WeddingManager.Infraestructure.Persistence;
-using WeddingManager.Application.Interfaces;
-using WeddingManager.Infraestructure.Repositories;
-using WeddingManager.Application.Services;
+using System.Text;
 using Amazon.Extensions.NETCore.Setup;
 using Amazon.S3;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using WeddingManager.Api.Authorization;
+using WeddingManager.Application.Interfaces;
+using WeddingManager.Application.Services;
+using WeddingManager.Domain.Enums;
+using WeddingManager.Infraestructure.Persistence;
+using WeddingManager.Infraestructure.Repositories;
+using WeddingManager.Infraestructure.Security;
 using WeddingManager.Infraestructure.Storage;
-
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,24 +26,62 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDefaultAWSOptions(builder.Configuration.GetAWSOptions());
-
 builder.Services.AddAWSService<IAmazonS3>();
 
-builder.Services.AddScoped<IFileStorage, S3FileStorage>();
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key configuration is missing.");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "WeddingManager";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "WeddingManager.Web";
 
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+var authorizationBuilder = builder.Services.AddAuthorizationBuilder();
+foreach (var permission in Enum.GetValues<WeddingPermission>())
+{
+    authorizationBuilder.AddPolicy(
+        permission.ToString(),
+        policy => policy.AddRequirements(new WeddingPermissionRequirement(permission)));
+}
+
+builder.Services.AddScoped<IAuthorizationHandler, WeddingPermissionHandler>();
+
+builder.Services.AddScoped<IFileStorage, S3FileStorage>();
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IWeddingUserRepository, WeddingUserRepository>();
 builder.Services.AddScoped<IWeddingRepository, WeddingRepository>();
 builder.Services.AddScoped<IWeddingTaskRepository, WeddingTaskRepository>();
+builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
+builder.Services.AddScoped<ISupplierDocumentRepository, SupplierDocumentRepository>();
 
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<WeddingMemberService>();
 builder.Services.AddScoped<WeddingService>();
 builder.Services.AddScoped<WeddingTaskService>();
+builder.Services.AddScoped<SupplierService>();
+builder.Services.AddScoped<SupplierDocumentService>();
 
 builder.Services.AddControllers();
 
@@ -46,9 +89,11 @@ var app = builder.Build();
 
 app.UseCors("AngularPolicy");
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -56,28 +101,4 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
-
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

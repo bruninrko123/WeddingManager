@@ -167,5 +167,43 @@ namespace WeddingManager.Application.Services
 
             return await _fileStorage.DownloadAsync(document.StorageKey);
         }
+
+        public async Task ArchiveSupplierDocumentAsync(Guid documentId, Guid supplierId, Guid weddingId)
+        {
+            if (documentId == Guid.Empty)
+            {
+                throw new ArgumentException("Document ID cannot be empty.", nameof(documentId));
+            }
+
+            if (supplierId == Guid.Empty)
+            {
+                throw new ArgumentException("Supplier ID cannot be empty.", nameof(supplierId));
+            }
+
+            if (weddingId == Guid.Empty)
+            {
+                throw new ArgumentException("Wedding ID cannot be empty.", nameof(weddingId));
+            }
+
+            var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId);
+            if (!supplierExists)
+            {
+                throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
+            }
+
+            var document = await _supplierDocumentRepository.GetByIdAsync(documentId);
+            if (document == null)
+            {
+                throw new KeyNotFoundException($"Document with ID {documentId} not found.");
+            }
+
+            if (document.SupplierId != supplierId)
+            {
+                throw new InvalidOperationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
+            }
+
+            document.Archive();
+            await _supplierDocumentRepository.SoftDeleteAsync(document);
+        }
     }
 }

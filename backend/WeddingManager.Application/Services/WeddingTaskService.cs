@@ -64,9 +64,9 @@ namespace WeddingManager.Application.Services
             return await _weddingTaskRepository.UpdateAsync(weddingTask);
         }
 
-        public async Task<Guid> DeleteWeddingTaskAsync(Guid id)
+        public async Task<Guid> DeleteWeddingTaskAsync(Guid id, Guid weddingId)
         {
-            return await _weddingTaskRepository.DeleteAsync(id);
+            return await _weddingTaskRepository.DeleteAsync(id, weddingId);
         }
         
 

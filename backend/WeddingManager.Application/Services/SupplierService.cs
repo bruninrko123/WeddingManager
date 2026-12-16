@@ -1,4 +1,5 @@
 using WeddingManager.Domain.Entities;
+using WeddingManager.Domain.Enums;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.DTOs;
 
@@ -39,7 +40,8 @@ namespace WeddingManager.Application.Services
                 Name = createSupplierDto.Name,
                 Email = createSupplierDto.Email,
                 PhoneNumber = createSupplierDto.PhoneNumber,
-                Description = createSupplierDto.Description
+                Description = createSupplierDto.Description,
+                Status = Enum.IsDefined(createSupplierDto.Status) ? createSupplierDto.Status : SupplierStatus.Researching
             };
             
                 return await _supplierRepository.AddAsync(supplier);
@@ -125,6 +127,10 @@ namespace WeddingManager.Application.Services
             supplier.Email = updateSupplierDto.Email;
             supplier.PhoneNumber = updateSupplierDto.PhoneNumber;
             supplier.Description = updateSupplierDto.Description;
+            if (Enum.IsDefined(updateSupplierDto.Status))
+            {
+                supplier.Status = updateSupplierDto.Status;
+            }
 
             return await _supplierRepository.UpdateAsync(supplier);
             

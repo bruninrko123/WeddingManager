@@ -1,0 +1,67 @@
+<div class="auth-shell">
+  <aside class="auth-brand-panel">
+    <div class="brand auth-brand">
+      <span class="brand-mark" aria-hidden="true">V</span>
+      <span>vow &amp; venue</span>
+    </div>
+    <div class="auth-editorial">
+      <p class="auth-kicker">THE PLANNING DESK</p>
+      <h1>A calm place for every detail of the day.</h1>
+      <p>
+        Bring partners, planners, and helpers together with clear tasks, vendor notes, and
+        contracts in one quiet workspace.
+      </p>
+    </div>
+    <p class="auth-footnote">Thoughtfully organized from first yes to last dance.</p>
+  </aside>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="login-heading">
+      <p class="eyebrow">WELCOME BACK</p>
+      <h2 id="login-heading">Sign in</h2>
+      <p class="auth-subtitle">Continue planning your celebrations.</p>
+
+      @if (errorMessage) {
+        <p class="notice" role="alert">{{ errorMessage }}</p>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+          />
+          @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            formControlName="password"
+            placeholder="Your password"
+            autocomplete="current-password"
+          />
+          @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
+            <span class="field-error">Enter your password.</span>
+          }
+        </div>
+
+        <button class="button button-primary auth-submit" type="submit" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Signing in…' : 'Sign in' }}
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        New to Vow &amp; Venue? <a routerLink="/register">Create an account</a>
+      </p>
+    </section>
+  </main>
+</div>

@@ -1,10 +1,14 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Services;
 
 
 namespace WeddingManager.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class WeddingController : ControllerBase
@@ -19,32 +23,35 @@ namespace WeddingManager.Api.Controllers
         [HttpPost("CreateWedding")]
         public async Task<IActionResult> CreateWedding(CreateWeddingDto createWeddingDto)
         {
-            var id = await _weddingService.CreateWeddingAsync(createWeddingDto);
+            if (!TryGetUserId(out var userId))
+            {
+                return Unauthorized();
+            }
+
+            var id = await _weddingService.CreateWeddingAsync(createWeddingDto, userId);
 
             return CreatedAtAction(nameof(GetWeddingById), new { id }, new { id });
         }
 
         [HttpGet("GetWeddingById/{id}")]
+        [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetWeddingById(Guid id)
         {
+            if (!TryGetUserId(out var userId))
+            {
+                return Unauthorized();
+            }
+
             try
             {
-
-
-                var wedding = await _weddingService.GetWeddingByIdAsync(id);
+                var wedding = await _weddingService.GetWeddingWithRoleAsync(id, userId);
 
                 if (wedding == null)
                 {
                     return NotFound();
                 }
 
-                return Ok(new WeddingResponseDto
-                {
-                    Id = wedding.Id,
-                    Name = wedding.Name,
-                    WeddingDate = wedding.WeddingDate,
-                    Location = wedding.Location
-                });
+                return Ok(wedding);
             }
             catch (Exception ex)
             {
@@ -55,40 +62,64 @@ namespace WeddingManager.Api.Controllers
         [HttpGet("GetAllWeddings")]
         public async Task<IActionResult> GetAllWeddings()
         {
+            if (!TryGetUserId(out var userId))
+            {
+                return Unauthorized();
+            }
+
             try
             {
-
-
-                var weddings = await _weddingService.GetAllWeddingsAsync();
-
-                var response = weddings.Select(w => new WeddingResponseDto
-                {
-                    Id = w.Id,
-                    Name = w.Name,
-                    WeddingDate = w.WeddingDate,
-                    Location = w.Location
-                });
-
+                var response = await _weddingService.GetAllWeddingsForUserAsync(userId);
                 return Ok(response);
-            } catch (Exception ex)
+            }
+            catch (Exception ex)
             {
                 return this.StatusCode(500, $"An error occurred while retrieving weddings: {ex.Message}");
             }
         }
 
         [HttpPut("UpdateWedding/{id}")]
+        [Authorize(Policy = WeddingPolicies.EditWeddingDetails)]
         public async Task<IActionResult> UpdateWedding(Guid id, UpdateWeddingDto updateWeddingDto)
         {
             try
-
             {
                 await _weddingService.UpdateWeddingAsync(id, updateWeddingDto);
                 return Ok();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
             }
             catch (Exception ex)
             {
                 return this.StatusCode(500, $"An error occurred while updating the wedding: {ex.Message}");
             }
+        }
+
+        [HttpDelete("DeleteWedding/{id}")]
+        [Authorize(Policy = WeddingPolicies.DeleteWedding)]
+        public async Task<IActionResult> DeleteWedding(Guid id)
+        {
+            try
+            {
+                await _weddingService.DeleteWeddingAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return this.StatusCode(500, $"An error occurred while deleting the wedding: {ex.Message}");
+            }
+        }
+
+        private bool TryGetUserId(out Guid userId)
+        {
+            var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return Guid.TryParse(value, out userId);
         }
     }
 }

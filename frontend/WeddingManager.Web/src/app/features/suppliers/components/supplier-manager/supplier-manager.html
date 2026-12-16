@@ -1,0 +1,155 @@
+@if (weddingContext.activeWeddingId(); as weddingId) {
+  <header class="suppliers-head">
+    <div>
+      <p class="eyebrow">VENDORS &amp; CONTRACTS</p>
+      <h1>Suppliers</h1>
+    </div>
+    @if (canManageSuppliers() && !showArchived()) {
+      <button class="button button-primary" type="button" (click)="openCreateForm()">
+        + Add supplier
+      </button>
+    }
+  </header>
+
+  <section class="suppliers-toolbar" aria-label="Filter suppliers">
+    <div class="pill-group" role="tablist" aria-label="Supplier archive state">
+      <button
+        class="pill-button"
+        type="button"
+        [class.active]="!showArchived()"
+        (click)="toggleArchived(false)"
+      >
+        Active
+      </button>
+      <button
+        class="pill-button"
+        type="button"
+        [class.active]="showArchived()"
+        (click)="toggleArchived(true)"
+      >
+        Archived
+      </button>
+    </div>
+
+    <div class="pill-group" role="tablist" aria-label="Pipeline status">
+      @for (option of statusOptions; track option.value) {
+        <button
+          class="pill-button"
+          type="button"
+          [class.active]="statusFilter() === option.value"
+          (click)="statusFilter.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    <input
+      class="search-input"
+      type="search"
+      placeholder="Search vendors…"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+      aria-label="Search suppliers"
+    />
+  </section>
+
+  @if (errorMessage()) {
+    <p class="notice" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isFormOpen()) {
+    <section class="form-panel" aria-labelledby="supplier-form-heading">
+      <div class="section-heading form-head">
+        <div>
+          <p class="eyebrow">{{ editingSupplier() ? 'UPDATE VENDOR' : 'NEW VENDOR' }}</p>
+          <h2 id="supplier-form-heading">
+            {{ editingSupplier() ? 'Edit supplier' : 'Add a supplier' }}
+          </h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Close form" (click)="closeForm()">
+          ×
+        </button>
+      </div>
+      <app-supplier-form
+        [weddingId]="weddingId"
+        [supplier]="editingSupplier()"
+        (saved)="onSupplierSaved($event)"
+        (cancelled)="closeForm()"
+      ></app-supplier-form>
+    </section>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status">Gathering your vendors…</div>
+  } @else if (filteredSuppliers().length) {
+    <section class="supplier-grid" aria-label="Suppliers list">
+      @for (supplier of filteredSuppliers(); track supplier.id) {
+        <article
+          class="supplier-card"
+          tabindex="0"
+          role="button"
+          (click)="selectedSupplier.set(supplier)"
+          (keydown.enter)="selectedSupplier.set(supplier)"
+        >
+          <div class="card-header">
+            <span class="badge" [class]="getStatusClass(supplier.status)">
+              {{ getStatusLabel(supplier.status) }}
+            </span>
+            @if (canViewDocuments()) {
+              <span class="doc-count">
+                {{ supplier.documents.length }} {{ supplier.documents.length === 1 ? 'doc' : 'docs' }}
+              </span>
+            }
+          </div>
+
+          <h2>{{ supplier.name }}</h2>
+          @if (supplier.description) {
+            <p class="card-notes">{{ supplier.description }}</p>
+          }
+
+          <div class="card-contact">
+            @if (supplier.email) {
+              <span>{{ supplier.email }}</span>
+            }
+            @if (supplier.phoneNumber) {
+              <span>{{ supplier.phoneNumber }}</span>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  } @else {
+    <section class="suppliers-empty">
+      <span class="empty-mark" aria-hidden="true">✳</span>
+      <h2>
+        {{
+          showArchived()
+            ? 'No archived suppliers.'
+            : suppliers().length
+              ? 'No matching vendors.'
+              : 'No suppliers added yet.'
+        }}
+      </h2>
+      <p>
+        {{
+          showArchived()
+            ? 'Archived vendors will appear here for reference.'
+            : 'Keep venues, florists, photographers, and contracts in one place.'
+        }}
+      </p>
+    </section>
+  }
+
+  <app-supplier-drawer
+    [weddingId]="weddingId"
+    [supplier]="selectedSupplier()"
+    [canManageSuppliers]="canManageSuppliers()"
+    [canViewDocuments]="canViewDocuments()"
+    [canManageDocuments]="canManageDocuments()"
+    (closed)="selectedSupplier.set(null)"
+    (editRequested)="openEditForm($event)"
+    (archived)="onSupplierArchived()"
+    (documentsChanged)="onDocumentsChanged()"
+  ></app-supplier-drawer>
+}

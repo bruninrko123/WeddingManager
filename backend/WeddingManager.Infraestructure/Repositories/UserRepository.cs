@@ -1,0 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using WeddingManager.Application.Interfaces;
+using WeddingManager.Domain.Entities;
+using WeddingManager.Infraestructure.Persistence;
+
+namespace WeddingManager.Infraestructure.Repositories;
+
+public class UserRepository : IUserRepository
+{
+    private readonly AppDbContext _context;
+
+    public UserRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<User?> GetByIdAsync(Guid id)
+    {
+        return await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
+    }
+
+    public async Task<User?> GetByEmailAsync(string normalizedEmail)
+    {
+        return await _context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+    }
+
+    public async Task<bool> EmailExistsAsync(string normalizedEmail)
+    {
+        return await _context.Users.AnyAsync(u => u.Email == normalizedEmail);
+    }
+
+    public async Task<User> AddAsync(User user)
+    {
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+        return user;
+    }
+}

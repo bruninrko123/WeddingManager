@@ -2,11 +2,27 @@
   display: block;
 }
 
+.tasks-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.tasks-page-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 500;
+}
+
 .task-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.75fr);
-  gap: 34px;
-  padding-top: 24px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr);
+  gap: 32px;
+  padding-top: 22px;
 }
 
 .task-list {
@@ -20,7 +36,7 @@
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: start;
   gap: 14px;
-  padding: 18px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -37,7 +53,6 @@
   height: 1px;
   opacity: 0;
 }
-
 .completion-control span {
   display: block;
   width: 20px;
@@ -46,7 +61,6 @@
   border-radius: 50%;
   background: white;
 }
-
 .completion-control input:checked + span {
   border-color: var(--green);
   background: var(--green);
@@ -61,19 +75,15 @@
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-.completion-control input:focus-visible + span {
-  outline: 3px solid rgb(217 130 104 / 55%);
-  outline-offset: 2px;
-}
 
 .task-copy h3 {
-  margin: 0 0 5px;
+  margin: 0 0 4px;
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
 .task-copy p {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
@@ -112,13 +122,14 @@
 }
 
 .task-editor {
+  position: sticky;
+  top: 24px;
   align-self: start;
   padding: 22px;
   border: 1px solid var(--line);
   border-top: 3px solid var(--green);
   background: white;
 }
-
 .editor-kicker {
   margin: 0 0 8px;
   color: var(--green);
@@ -127,9 +138,9 @@
   letter-spacing: 0.13em;
 }
 .task-editor > h3 {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   font-family: var(--font-display);
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 500;
 }
 .task-editor form {
@@ -138,7 +149,7 @@
   gap: 8px;
 }
 .task-editor label {
-  margin-top: 7px;
+  margin-top: 6px;
   color: var(--ink);
   font-size: 11px;
   font-weight: 600;
@@ -149,36 +160,26 @@
   font-size: 8px;
   letter-spacing: 0.1em;
 }
-
 .task-editor input,
 .task-editor textarea {
   width: 100%;
-  min-height: 40px;
-  padding: 9px 10px;
+  min-height: 38px;
+  padding: 8px 10px;
   border: 1px solid var(--line-strong);
   border-radius: 3px;
   background: #fcfdfb;
   color: var(--ink);
   font-size: 12px;
 }
-
 .task-editor textarea {
-  min-height: 76px;
+  min-height: 74px;
   resize: vertical;
-}
-.task-editor input::placeholder,
-.task-editor textarea::placeholder {
-  color: #9aa59f;
-}
-.field-error {
-  color: #a44736;
-  font-size: 11px;
 }
 .editor-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .cancel-edit {
   border: 0;
@@ -187,7 +188,6 @@
   cursor: pointer;
   font-size: 12px;
 }
-
 .save-task {
   min-height: 38px;
   padding: 0 14px;
@@ -199,7 +199,6 @@
   font-size: 12px;
   font-weight: 600;
 }
-
 .save-task:hover {
   background: var(--green-deep);
 }
@@ -209,7 +208,7 @@
 }
 .task-empty,
 .task-state {
-  padding: 35px 12px;
+  padding: 36px 16px;
   color: var(--muted);
   text-align: center;
 }
@@ -226,7 +225,10 @@
 }
 .task-empty p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
+}
+.starter-btn {
+  margin-top: 16px;
 }
 .task-error {
   margin: 0 0 12px;
@@ -234,17 +236,15 @@
   font-size: 12px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 639px) {
   .task-layout {
     grid-template-columns: 1fr;
     gap: 20px;
   }
   .task-editor {
+    position: static;
     grid-row: 1;
   }
-}
-
-@media (max-width: 480px) {
   .task-row {
     grid-template-columns: 22px minmax(0, 1fr);
     gap: 10px;

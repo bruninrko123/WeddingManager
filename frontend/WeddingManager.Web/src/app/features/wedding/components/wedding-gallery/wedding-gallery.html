@@ -1,0 +1,20 @@
+<header class="placeholder-head">
+  <p class="eyebrow">VISUAL MEMORIES</p>
+  <h1>Gallery</h1>
+</header>
+
+<section class="placeholder-card">
+  <span class="placeholder-mark" aria-hidden="true">✳</span>
+  <h2>Your wedding photo collection is next.</h2>
+  <p>
+    Soon you will be able to upload venue scouting shots, moodboards, and celebration photos
+    directly to your wedding space.
+  </p>
+  <p class="role-note">
+    @if (canManage()) {
+      Your role can upload, replace, and remove gallery images.
+    } @else if (canUpload()) {
+      Your role can contribute and upload photos to this gallery.
+    }
+  </p>
+</section>

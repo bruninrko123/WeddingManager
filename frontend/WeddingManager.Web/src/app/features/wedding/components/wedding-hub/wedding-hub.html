@@ -1,0 +1,96 @@
+<div class="hub-page">
+  <header class="hub-topbar">
+    <a class="brand" routerLink="/weddings">
+      <span class="brand-mark" aria-hidden="true">V</span>
+      <span>vow &amp; venue</span>
+    </a>
+
+    <div class="hub-user">
+      @if (authService.currentUser(); as user) {
+        <span class="hub-user-name">{{ user.name }}</span>
+      }
+      <button class="button button-secondary button-sm" type="button" (click)="signOut()">
+        Sign out
+      </button>
+    </div>
+  </header>
+
+  <section class="hub-header">
+    <div>
+      <p class="eyebrow">THE PLANNING DESK</p>
+      <h1>Your weddings</h1>
+      <p class="hub-subtitle">Select a celebration workspace or start a new one.</p>
+    </div>
+    <button
+      class="button button-primary"
+      type="button"
+      (click)="isCreateOpen = !isCreateOpen"
+    >
+      {{ isCreateOpen ? 'Close form' : '+ New wedding' }}
+    </button>
+  </section>
+
+  @if (weddingContext.error()) {
+    <p class="notice" role="alert">{{ weddingContext.error() }}</p>
+  }
+
+  @if (isCreateOpen) {
+    <section class="form-panel" aria-labelledby="create-wedding-heading">
+      <div class="section-heading hub-form-heading">
+        <div>
+          <p class="eyebrow">A NEW BEGINNING</p>
+          <h2 id="create-wedding-heading">Create a wedding</h2>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Close form"
+          (click)="isCreateOpen = false"
+        >
+          ×
+        </button>
+      </div>
+      <app-wedding-form
+        [wedding]="null"
+        (saved)="onWeddingCreated($event)"
+        (cancelled)="isCreateOpen = false"
+      ></app-wedding-form>
+    </section>
+  }
+
+  @if (weddingContext.isLoading() && !weddingContext.weddings().length) {
+    <div class="loading-state" role="status">Gathering your weddings…</div>
+  } @else if (weddingContext.weddings().length) {
+    <section class="hub-grid" aria-label="Wedding workspaces">
+      @for (wedding of weddingContext.weddings(); track wedding.id) {
+        <article class="wedding-card">
+          <div class="card-top">
+            <span class="badge badge-role">
+              {{ permissionService.getRoleLabel(wedding.currentUserRole) }}
+            </span>
+            <span class="countdown-label">{{ getCountdownLabel(wedding) }}</span>
+          </div>
+          <h2>{{ wedding.name }}</h2>
+          <p class="card-meta">
+            {{ wedding.weddingDate ? (wedding.weddingDate | date: 'longDate') : 'Date TBD' }}
+            @if (wedding.location) {
+              <span> · {{ wedding.location }}</span>
+            }
+          </p>
+          <a class="card-link" [routerLink]="['/weddings', wedding.id, 'overview']">
+            Open workspace →
+          </a>
+        </article>
+      }
+    </section>
+  } @else if (!isCreateOpen) {
+    <section class="hub-empty">
+      <span class="empty-mark" aria-hidden="true">✳</span>
+      <h2>Start with the day you are dreaming of.</h2>
+      <p>Create your first wedding workspace or ask an owner to invite your email.</p>
+      <button class="button button-primary" type="button" (click)="isCreateOpen = true">
+        + Create your first wedding
+      </button>
+    </section>
+  }
+</div>

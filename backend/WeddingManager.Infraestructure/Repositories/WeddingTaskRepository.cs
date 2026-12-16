@@ -53,12 +53,13 @@ namespace WeddingManager.Infraestructure.Repositories
             return weddingTask;
         }
 
-        public async Task<Guid> DeleteAsync(Guid id)
+        public async Task<Guid> DeleteAsync(Guid id, Guid weddingId)
         {
-            var weddingTask = await _context.WeddingTasks.FindAsync(id);
+            var weddingTask = await _context.WeddingTasks
+                .FirstOrDefaultAsync(t => t.Id == id && t.WeddingId == weddingId);
             if (weddingTask == null)
             {
-                throw new Exception("Wedding task not found");
+                throw new KeyNotFoundException("Wedding task not found");
             }
 
             _context.WeddingTasks.Remove(weddingTask);

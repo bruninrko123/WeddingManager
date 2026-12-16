@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Services;
 
 
 namespace WeddingManager.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId}/tasks")]
 
@@ -19,6 +22,7 @@ namespace WeddingManager.Api.Controllers
 
 
         [HttpGet]
+        [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetTasksByWeddingId(Guid weddingId)
         {
             try
@@ -45,6 +49,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> CreateWeddingTask(Guid weddingId, [FromBody] CreateWeddingTaskDto createWeddingTaskDto)
         {
             try
@@ -71,6 +76,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpGet("{taskId:guid}")]
+        [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetSingleTaskByWeddingId(Guid weddingId, Guid taskId)
         {
             try
@@ -102,6 +108,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPut("{taskId:guid}")]
+        [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> UpdateWeddingTask(Guid weddingId, Guid taskId, [FromBody] UpdateWeddingTaskDto updateWeddingTaskDto)
         {
             try
@@ -117,6 +124,7 @@ namespace WeddingManager.Api.Controllers
         }
         
         [HttpDelete("{taskId:guid}")]
+        [Authorize(Policy = WeddingPolicies.DeleteTasks)]
         public async Task<IActionResult> DeleteWeddingTask(Guid weddingId, Guid taskId)
         {
             try
@@ -126,11 +134,14 @@ namespace WeddingManager.Api.Controllers
                 {
                     return BadRequest("Invalid weddingId or taskId.");
                 }
-                var deletedTaskId = await _weddingTaskService.DeleteWeddingTaskAsync(taskId);
+                var deletedTaskId = await _weddingTaskService.DeleteWeddingTaskAsync(taskId, weddingId);
 
                 return Ok(deletedTaskId);
             }
-
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
             catch(Exception ex)
             {
                 return this.StatusCode(500, $"An error occurred while deleting the wedding task: {ex.Message}");

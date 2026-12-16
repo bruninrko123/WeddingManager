@@ -12,6 +12,6 @@ namespace WeddingManager.Application.Interfaces
 
         Task<WeddingTask> UpdateAsync(WeddingTask weddingTask);
 
-        Task<Guid> DeleteAsync(Guid id);
+        Task<Guid> DeleteAsync(Guid id, Guid weddingId);
     }
 }

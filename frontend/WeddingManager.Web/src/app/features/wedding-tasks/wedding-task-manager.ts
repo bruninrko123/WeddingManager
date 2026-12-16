@@ -5,11 +5,50 @@ import {
   Input,
   OnChanges,
   SimpleChanges,
+  effect,
   inject,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { WeddingPermissionService } from '../../core/auth/wedding-permission.service';
+import { WeddingContextService } from '../wedding/services/wedding-context.service';
 import { WeddingTask, CreateWeddingTask, UpdateWeddingTask } from './models/wedding-task';
 import { WeddingTaskService } from './services/wedding-task';
+
+type TaskFilter = 'all' | 'open' | 'done';
+
+const STARTER_CHECKLIST: { title: string; description: string; offsetDays: number }[] = [
+  {
+    title: 'Confirm guest list estimate & budget',
+    description: 'Align on headcount and overall priorities before booking venues.',
+    offsetDays: 14,
+  },
+  {
+    title: 'Shortlist and tour ceremony & reception venues',
+    description: 'Compare available dates, capacity, and included amenities.',
+    offsetDays: 30,
+  },
+  {
+    title: 'Book photographer & videographer',
+    description: 'Review portfolios and lock in your celebration date.',
+    offsetDays: 45,
+  },
+  {
+    title: 'Select catering & tasting menu',
+    description: 'Finalize dietary accommodations and service style.',
+    offsetDays: 60,
+  },
+  {
+    title: 'Send save-the-dates',
+    description: 'Share date and city details with out-of-town guests.',
+    offsetDays: 75,
+  },
+  {
+    title: 'Finalize day-of timeline & vendor contacts',
+    description: 'Confirm arrival windows and point-of-contact details.',
+    offsetDays: 90,
+  },
+];
 
 @Component({
   selector: 'app-wedding-task-manager',
@@ -19,15 +58,19 @@ import { WeddingTaskService } from './services/wedding-task';
 })
 export class WeddingTaskManager implements OnChanges {
   private readonly taskService = inject(WeddingTaskService);
+  private readonly weddingContext = inject(WeddingContextService);
+  private readonly permissionService = inject(WeddingPermissionService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   @Input() weddingId: string | null = null;
 
   tasks: WeddingTask[] = [];
+  filter: TaskFilter = 'all';
   editingTaskId: string | null = null;
   confirmingDeleteId: string | null = null;
   isLoading = false;
   isSaving = false;
+  isAddingStarter = false;
   errorMessage = '';
 
   taskForm = new FormGroup({
@@ -36,22 +79,65 @@ export class WeddingTaskManager implements OnChanges {
     dueDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
+  private lastLoadedWeddingId: string | null = null;
+
+  constructor() {
+    effect(() => {
+      const contextWeddingId = this.weddingContext.activeWeddingId();
+      if (!this.weddingId && contextWeddingId && contextWeddingId !== this.lastLoadedWeddingId) {
+        this.lastLoadedWeddingId = contextWeddingId;
+        this.cancelEdit();
+        this.loadTasks();
+      }
+    });
+  }
+
+  get activeWeddingId(): string | null {
+    return this.weddingId ?? this.weddingContext.activeWeddingId();
+  }
+
+  get canDeleteTasks(): boolean {
+    const role = this.weddingContext.currentUserRole();
+    if (!role) return true;
+    return this.permissionService.hasPermission(role, 'DeleteTasks');
+  }
+
+  get openCount(): number {
+    return this.tasks.filter((t) => !t.isCompleted).length;
+  }
+
+  get doneCount(): number {
+    return this.tasks.filter((t) => t.isCompleted).length;
+  }
+
+  get filteredTasks(): WeddingTask[] {
+    if (this.filter === 'open') return this.tasks.filter((t) => !t.isCompleted);
+    if (this.filter === 'done') return this.tasks.filter((t) => t.isCompleted);
+    return this.tasks;
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['weddingId']) {
+      this.lastLoadedWeddingId = this.activeWeddingId;
       this.cancelEdit();
       this.loadTasks();
     }
   }
 
+  setFilter(next: TaskFilter): void {
+    this.filter = next;
+  }
+
   loadTasks(): void {
-    if (!this.weddingId) {
+    const weddingId = this.activeWeddingId;
+    if (!weddingId) {
       this.tasks = [];
       return;
     }
 
     this.isLoading = true;
     this.errorMessage = '';
-    this.taskService.getTasks(this.weddingId).subscribe({
+    this.taskService.getTasks(weddingId).subscribe({
       next: (tasks) => {
         this.tasks = tasks;
         this.isLoading = false;
@@ -66,10 +152,11 @@ export class WeddingTaskManager implements OnChanges {
   }
 
   saveTask(): void {
-    if (!this.weddingId) return;
+    const weddingId = this.activeWeddingId;
+    if (!weddingId) return;
     if (this.taskForm.invalid) {
       this.taskForm.markAllAsTouched();
-        return;
+      return;
     }
 
     const values = this.taskForm.getRawValue();
@@ -88,12 +175,12 @@ export class WeddingTaskManager implements OnChanges {
     this.isSaving = true;
     this.errorMessage = '';
     const request = this.editingTaskId
-      ? this.taskService.updateTask(this.weddingId, this.editingTaskId, {
+      ? this.taskService.updateTask(weddingId, this.editingTaskId, {
           ...taskData,
           isCompleted:
             this.tasks.find((task) => task.id === this.editingTaskId)?.isCompleted ?? false,
         } satisfies UpdateWeddingTask)
-      : this.taskService.createTask(this.weddingId, taskData satisfies CreateWeddingTask);
+      : this.taskService.createTask(weddingId, taskData satisfies CreateWeddingTask);
 
     request.subscribe({
       next: () => {
@@ -105,6 +192,39 @@ export class WeddingTaskManager implements OnChanges {
       error: () => {
         this.isSaving = false;
         this.errorMessage = 'The task could not be saved. Please try again.';
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  addStarterChecklist(): void {
+    const weddingId = this.activeWeddingId;
+    if (!weddingId || this.isAddingStarter) return;
+
+    this.isAddingStarter = true;
+    this.errorMessage = '';
+
+    const requests = STARTER_CHECKLIST.map((item) => {
+      const due = new Date();
+      due.setDate(due.getDate() + item.offsetDays);
+      const dueDate = due.toISOString().slice(0, 10);
+      return this.taskService.createTask(weddingId, {
+        title: item.title,
+        description: item.description,
+        dueDate,
+      });
+    });
+
+    forkJoin(requests).subscribe({
+      next: () => {
+        this.isAddingStarter = false;
+        this.loadTasks();
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.isAddingStarter = false;
+        this.errorMessage = 'Could not add the starter checklist. Please try again.';
+        this.loadTasks();
         this.changeDetector.markForCheck();
       },
     });
@@ -127,9 +247,10 @@ export class WeddingTaskManager implements OnChanges {
   }
 
   toggleCompleted(task: WeddingTask): void {
-    if (!this.weddingId) return;
+    const weddingId = this.activeWeddingId;
+    if (!weddingId) return;
     this.taskService
-      .updateTask(this.weddingId, task.id, {
+      .updateTask(weddingId, task.id, {
         title: task.title,
         description: task.description,
         dueDate: task.dueDate ?? '',
@@ -148,8 +269,9 @@ export class WeddingTaskManager implements OnChanges {
   }
 
   deleteTask(taskId: string): void {
-    if (!this.weddingId) return;
-    this.taskService.deleteTask(this.weddingId, taskId).subscribe({
+    const weddingId = this.activeWeddingId;
+    if (!weddingId || !this.canDeleteTasks) return;
+    this.taskService.deleteTask(weddingId, taskId).subscribe({
       next: () => {
         this.tasks = this.tasks.filter((task) => task.id !== taskId);
         this.confirmingDeleteId = null;

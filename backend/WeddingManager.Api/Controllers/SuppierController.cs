@@ -1,28 +1,36 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Services;
+using WeddingManager.Domain.Entities;
 
 
 namespace WeddingManager.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId:guid}/suppliers")]
     public class SupplierController: ControllerBase
     {
         private readonly SupplierService _supplierService;
+        private readonly IAuthorizationService _authorizationService;
 
-        public SupplierController(SupplierService supplierService)
+        public SupplierController(SupplierService supplierService, IAuthorizationService authorizationService)
         {
             _supplierService = supplierService;
+            _authorizationService = authorizationService;
         }
 
         [HttpGet("GetArchivedSuppliers")]
+        [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
         public async Task<IActionResult> GetArchivedSuppliers([FromRoute] Guid weddingId)
         {
             try
             {
                 var suppliers = await _supplierService.GetArchivedSuppliersAsync(weddingId);
-                return Ok(suppliers);
+                var includeDocs = await CanViewSupplierDocumentsAsync();
+                return Ok(suppliers.Select(s => MapToDto(s, includeDocs)));
             }
             catch (Exception ex)
             {
@@ -31,6 +39,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPut("{supplierId:guid}")]
+        [Authorize(Policy = WeddingPolicies.ManageSuppliers)]
         public async Task<IActionResult> UpdateSupplier([FromRoute] Guid weddingId, [FromRoute] Guid supplierId, [FromBody] UpdateSupplierDto updateSupplierDto)
         {
 
@@ -38,9 +47,14 @@ namespace WeddingManager.Api.Controllers
             try
             {
                 var supplier = await _supplierService.UpdateSupplierAsync(supplierId, updateSupplierDto, weddingId);
-                return Ok(supplier);
+                var includeDocs = await CanViewSupplierDocumentsAsync();
+                return Ok(MapToDto(supplier, includeDocs));
             }
             catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
             {
                 return BadRequest(ex.Message);
             }
@@ -55,6 +69,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpDelete("{supplierId:guid}")]
+        [Authorize(Policy = WeddingPolicies.ManageSuppliers)]
         public async Task<IActionResult> SoftDeleteSupplier([FromRoute] Guid weddingId, [FromRoute] Guid supplierId)
         {
             try
@@ -63,6 +78,10 @@ namespace WeddingManager.Api.Controllers
                 return NoContent();
             }
             catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
             {
                 return BadRequest(ex.Message);
             }
@@ -77,12 +96,14 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpGet("GetAllSuppliers")]
+        [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
         public async Task<IActionResult> GetAllSuppliers([FromRoute] Guid weddingId)
         {
             try
             {
                 var suppliers = await _supplierService.GetAllSuppliersAsync(weddingId);
-                return Ok(suppliers);
+                var includeDocs = await CanViewSupplierDocumentsAsync();
+                return Ok(suppliers.Select(s => MapToDto(s, includeDocs)));
             }
             catch (Exception ex)
             {
@@ -91,12 +112,14 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpGet("{supplierId:guid}")]
+        [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
         public async Task<IActionResult> GetSupplierById([FromRoute] Guid weddingId, [FromRoute] Guid supplierId)
         {
             try
             {
                 var supplier = await _supplierService.GetSupplierByIdAsync(supplierId, weddingId);
-                return Ok(supplier);
+                var includeDocs = await CanViewSupplierDocumentsAsync();
+                return Ok(MapToDto(supplier, includeDocs));
             }
             catch (ArgumentException ex)
             {
@@ -113,6 +136,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         [HttpPost("CreateSupplier")]
+        [Authorize(Policy = WeddingPolicies.ManageSuppliers)]
         public async Task<IActionResult> CreateSupplier([FromBody] CreateSupplierDto createSupplierDto, [FromRoute] Guid weddingId)
         {
             try
@@ -120,7 +144,8 @@ namespace WeddingManager.Api.Controllers
                 
 
                 var createdSupplier = await _supplierService.CreateSupplierAsync(createSupplierDto, weddingId);
-                return CreatedAtAction(nameof(GetSupplierById), new { weddingId = weddingId, supplierId = createdSupplier.Id }, createdSupplier);
+                var includeDocs = await CanViewSupplierDocumentsAsync();
+                return CreatedAtAction(nameof(GetSupplierById), new { weddingId = weddingId, supplierId = createdSupplier.Id }, MapToDto(createdSupplier, includeDocs));
             }
             catch (ArgumentException ex)
             {
@@ -130,6 +155,41 @@ namespace WeddingManager.Api.Controllers
             {
                 return this.StatusCode(500, $"An error occurred while creating the supplier: {ex.Message}");
             }
+        }
+
+        private async Task<bool> CanViewSupplierDocumentsAsync()
+        {
+            var result = await _authorizationService.AuthorizeAsync(User, WeddingPolicies.ViewSupplierDocuments);
+            return result.Succeeded;
+        }
+
+        private static SupplierResponseDto MapToDto(Supplier supplier, bool includeDocuments)
+        {
+            return new SupplierResponseDto
+            {
+                Id = supplier.Id,
+                WeddingId = supplier.WeddingId,
+                Name = supplier.Name,
+                Email = supplier.Email,
+                PhoneNumber = supplier.PhoneNumber,
+                Description = supplier.Description,
+                Status = supplier.Status,
+                CreatedAt = supplier.CreatedAt,
+                IsArchived = supplier.IsArchived,
+                ArchivedAt = supplier.ArchivedAt,
+                Documents = includeDocuments
+                    ? (supplier.SupplierDocuments ?? Enumerable.Empty<SupplierDocument>())
+                        .Where(d => !d.IsArchived)
+                        .Select(d => new SupplierDocumentDto
+                        {
+                            Id = d.Id,
+                            FileName = d.FileName,
+                            DocumentType = d.DocumentType,
+                            UploadedAt = d.UploadedAt
+                        })
+                        .ToList()
+                    : new List<SupplierDocumentDto>()
+            };
         }
 
     }

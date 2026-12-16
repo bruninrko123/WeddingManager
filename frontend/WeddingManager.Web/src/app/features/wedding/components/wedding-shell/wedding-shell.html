@@ -1,0 +1,97 @@
+<div class="workspace-frame">
+  <header class="mobile-bar">
+    <button
+      class="menu-toggle"
+      type="button"
+      aria-label="Toggle workspace navigation"
+      [attr.aria-expanded]="isMobileMenuOpen"
+      (click)="isMobileMenuOpen = !isMobileMenuOpen"
+    >
+      ☰
+    </button>
+    <a class="brand" routerLink="/weddings">
+      <span class="brand-mark" aria-hidden="true">V</span>
+      <span>vow &amp; venue</span>
+    </a>
+  </header>
+
+  @if (isMobileMenuOpen) {
+    <div class="sidebar-backdrop" (click)="closeMobileMenu()"></div>
+  }
+
+  <aside class="sidebar" [class.sidebar-open]="isMobileMenuOpen" aria-label="Workspace navigation">
+    <div class="sidebar-top">
+      <div class="sidebar-brand-row">
+        <a class="brand" routerLink="/weddings" (click)="closeMobileMenu()">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>vow &amp; venue</span>
+        </a>
+        <button
+          class="icon-button mobile-close"
+          type="button"
+          aria-label="Close navigation"
+          (click)="closeMobileMenu()"
+        >
+          ×
+        </button>
+      </div>
+
+      <a class="all-weddings-link" routerLink="/weddings" (click)="closeMobileMenu()">
+        ← All my weddings
+      </a>
+
+      <div class="switcher-box">
+        <label for="sidebar-wedding-switch">Active wedding</label>
+        <select
+          id="sidebar-wedding-switch"
+          [value]="weddingContext.activeWeddingId() ?? ''"
+          (change)="onSwitchWedding($event)"
+        >
+          @for (wedding of weddingContext.weddings(); track wedding.id) {
+            <option [value]="wedding.id" [selected]="wedding.id === weddingContext.activeWeddingId()">
+              {{ wedding.name }}
+            </option>
+          }
+        </select>
+        @if (weddingContext.currentUserRole(); as role) {
+          <span class="badge badge-role role-pill">{{ permissionService.getRoleLabel(role) }}</span>
+        }
+      </div>
+
+      <nav class="sidebar-nav">
+        <a routerLink="overview" routerLinkActive="active" (click)="closeMobileMenu()">Overview</a>
+        <a routerLink="tasks" routerLinkActive="active" (click)="closeMobileMenu()">Tasks</a>
+        <a routerLink="suppliers" routerLinkActive="active" (click)="closeMobileMenu()">Suppliers</a>
+        <a routerLink="gallery" routerLinkActive="active" (click)="closeMobileMenu()">Gallery</a>
+        @if (canManageBudget()) {
+          <a routerLink="budget" routerLinkActive="active" (click)="closeMobileMenu()">Budget</a>
+        }
+        <a routerLink="settings" routerLinkActive="active" (click)="closeMobileMenu()">
+          Settings &amp; Members
+        </a>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      @if (authService.currentUser(); as user) {
+        <div class="user-summary">
+          <strong>{{ user.name }}</strong>
+          <span>{{ user.email }}</span>
+        </div>
+      }
+      <button class="button button-secondary button-sm signout-btn" type="button" (click)="signOut()">
+        Sign out
+      </button>
+    </div>
+  </aside>
+
+  <main class="workspace-main">
+    @if (weddingContext.error()) {
+      <p class="notice" role="alert">{{ weddingContext.error() }}</p>
+    } @else if (weddingContext.isLoading() && !weddingContext.activeWedding()) {
+      <div class="loading-state" role="status">Opening your workspace…</div>
+    } @else if (weddingContext.activeWedding()) {
+      <router-outlet></router-outlet>
+    }
+  </main>
+</div>

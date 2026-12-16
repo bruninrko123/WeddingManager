@@ -1,0 +1,97 @@
+@if (weddingContext.activeWedding(); as wedding) {
+  <section class="wedding-hero" aria-label="Selected wedding">
+    <img
+      class="hero-image"
+      src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=85"
+      alt="A warmly lit wedding reception set for an intimate celebration"
+    />
+    <div class="hero-shade"></div>
+    <div class="hero-copy">
+      <p class="hero-kicker">YOUR CELEBRATION</p>
+      <h1>{{ wedding.name }}</h1>
+      <div class="hero-meta">
+        <span>{{ wedding.weddingDate ? (wedding.weddingDate | date: 'longDate') : 'Date TBD' }}</span>
+        @if (wedding.location) {
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span>{{ wedding.location }}</span>
+        }
+      </div>
+    </div>
+    <span class="hero-caption">THE DAY IS YOURS</span>
+  </section>
+
+  <section class="kpi-strip" aria-label="Wedding summary">
+    <article class="kpi-card">
+      <p class="eyebrow">COUNTDOWN</p>
+      <p class="kpi-value">{{ countdown().value }}</p>
+      <p class="kpi-caption">{{ countdown().caption }}</p>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-top">
+        <p class="eyebrow">TASKS PROGRESS</p>
+        <span class="kpi-percent">{{ progressPercent() }}%</span>
+      </div>
+      <p class="kpi-value">{{ completedCount() }} of {{ totalCount() }} complete</p>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="next-tasks-card" aria-labelledby="next-tasks-heading">
+    <div class="section-heading next-tasks-header">
+      <div>
+        <p class="eyebrow">UPCOMING MILESTONES</p>
+        <h2 id="next-tasks-heading">Next tasks</h2>
+      </div>
+      <a class="open-tasks-link" routerLink="../tasks">Open all tasks →</a>
+    </div>
+
+    @if (taskError()) {
+      <p class="notice" role="alert">{{ taskError() }}</p>
+    }
+
+    @if (isLoadingTasks()) {
+      <p class="tasks-muted" role="status">Gathering upcoming tasks…</p>
+    } @else if (nextTasks().length) {
+      <ul class="overview-task-list">
+        @for (task of nextTasks(); track task.id) {
+          <li class="overview-task-row">
+            <label
+              class="completion-control"
+              [attr.aria-label]="'Mark ' + task.title + ' complete'"
+            >
+              <input
+                type="checkbox"
+                [checked]="task.isCompleted"
+                (change)="toggleTask(task)"
+              />
+              <span aria-hidden="true"></span>
+            </label>
+            <div class="overview-task-copy">
+              <strong>{{ task.title }}</strong>
+              @if (task.description) {
+                <p>{{ task.description }}</p>
+              }
+            </div>
+            <span class="overview-task-date">
+              {{ task.dueDate ? (task.dueDate | date: 'mediumDate') : 'No due date' }}
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="tasks-empty">
+        <p>
+          {{
+            totalCount() > 0
+              ? 'Everything on your list is checked off.'
+              : 'No tasks yet — add your first milestone or starter checklist.'
+          }}
+        </p>
+        <a class="button button-secondary button-sm" routerLink="../tasks">Go to tasks</a>
+      </div>
+    }
+  </section>
+}

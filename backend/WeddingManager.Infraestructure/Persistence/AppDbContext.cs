@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WeddingManager.Domain.Entities;
+using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Infraestructure.Persistence;
 
@@ -24,6 +25,10 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Email)
+            .IsUnique();
+
         modelBuilder.Entity<WeddingTask>()
             .HasOne(t => t.Wedding)
             .WithMany(w => w.WeddingTasks)
@@ -32,6 +37,10 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         modelBuilder.Entity<WeddingUser>()
             .HasKey(wu => new { wu.UserId, wu.WeddingId });
+
+        modelBuilder.Entity<WeddingUser>()
+            .Property(wu => wu.Role)
+            .HasDefaultValue(WeddingRole.Member);
 
 
         modelBuilder.Entity<WeddingUser>()
@@ -43,6 +52,10 @@ namespace WeddingManager.Infraestructure.Persistence;
             .HasOne(wu => wu.Wedding)
             .WithMany(w => w.WeddingUsers)
             .HasForeignKey(wu => wu.WeddingId);
+
+        modelBuilder.Entity<Supplier>()
+            .Property(s => s.Status)
+            .HasDefaultValue(SupplierStatus.Researching);
 
         modelBuilder.Entity<Supplier>()
             .HasMany(s => s.SupplierDocuments)

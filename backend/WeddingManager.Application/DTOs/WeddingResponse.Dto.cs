@@ -1,3 +1,5 @@
+using WeddingManager.Domain.Enums;
+
 namespace WeddingManager.Application.DTOs
 {
     public class WeddingResponseDto
@@ -6,5 +8,6 @@ namespace WeddingManager.Application.DTOs
         public string Name { get; set; } = "";
         public DateOnly WeddingDate { get; set; }
         public string Location { get; set; } = "";
+        public WeddingRole CurrentUserRole { get; set; }
     }
 }

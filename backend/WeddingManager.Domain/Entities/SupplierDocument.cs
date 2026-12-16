@@ -26,7 +26,7 @@ namespace WeddingManager.Domain.Entities
         {
             if (IsArchived)
             {
-                throw new InvalidOperationException("Supplier is already archived.");
+                throw new InvalidOperationException("Supplier document is already archived.");
             }
 
             IsArchived = true;
