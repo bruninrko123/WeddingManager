@@ -5,7 +5,7 @@
 .workspace-frame {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
 }
 .mobile-bar,
 .mobile-close,
@@ -22,7 +22,7 @@
   justify-content: space-between;
   padding: 24px 18px;
   border-right: 1px solid var(--line);
-  background: white;
+  background: var(--surface-subtle);
 }
 .sidebar-top {
   display: flex;
@@ -35,12 +35,13 @@
   justify-content: space-between;
 }
 .all-weddings-link {
-  color: var(--green);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }
 .all-weddings-link:hover {
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 .switcher-box {
@@ -49,7 +50,8 @@
   gap: 7px;
   padding: 12px;
   border: 1px solid var(--line);
-  background: var(--paper);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .switcher-box label {
   color: var(--muted);
@@ -63,8 +65,8 @@
   min-height: 36px;
   padding: 6px 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  background: white;
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
@@ -80,41 +82,75 @@
 .sidebar-nav a {
   padding: 10px 12px;
   border-left: 3px solid transparent;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 6px 6px 0;
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 .sidebar-nav a:hover {
-  background: var(--paper);
+  background: rgb(255 255 255 / 65%);
 }
 .sidebar-nav a.active {
-  border-left-color: var(--coral);
-  background: #f2f5f2;
-  color: var(--green-deep);
+  border-left-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent-hover);
   font-weight: 600;
+  box-shadow: 0 1px 4px rgb(31 27 24 / 5%);
 }
 .sidebar-footer {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
+.account-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.account-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 .user-summary {
+  min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .user-summary strong {
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .user-summary span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.account-cue {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
 }
 .signout-btn {
   width: 100%;
@@ -134,14 +170,14 @@
     gap: 12px;
     padding: 12px 16px;
     border-bottom: 1px solid var(--line);
-    background: white;
+    background: var(--surface);
   }
   .menu-toggle {
     width: 36px;
     height: 36px;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background: white;
+    border-radius: 6px;
+    background: var(--surface);
     color: var(--ink);
     cursor: pointer;
     font-size: 18px;
@@ -151,14 +187,14 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgb(17 37 32 / 35%);
+    background: rgb(31 27 24 / 38%);
   }
   .sidebar {
     position: fixed;
     top: 0;
     left: 0;
     z-index: 50;
-    width: 260px;
+    width: 266px;
     transform: translateX(-100%);
     transition: transform 180ms ease;
   }

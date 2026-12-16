@@ -1,10 +1,12 @@
 import { WeddingRole } from '../../../core/auth/auth.models';
 
-/** Wedding collaborator record with their assigned `WeddingRole`. */
+/** Wedding collaborator record with their assigned `WeddingRole` and profile summary. */
 export interface WeddingMember {
   userId: string;
   name: string;
   email: string;
+  bio: string | null;
+  hasProfileImage: boolean;
   role: WeddingRole;
   joinedAt: string;
 }

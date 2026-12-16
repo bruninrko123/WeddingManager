@@ -2,25 +2,27 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.15fr);
+  background: var(--paper);
 }
 .auth-brand-panel {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 40px 48px;
-  background: var(--green-deep);
-  color: white;
+  background: #241e1a;
+  color: #faf8f5;
 }
 .auth-brand {
-  color: white;
+  color: #faf8f5;
 }
 .auth-brand .brand-mark {
-  border-color: #f5a88f;
-  color: #f5c2ae;
+  border-color: #d7b49a;
+  background: rgb(215 180 154 / 14%);
+  color: #ebd2be;
 }
 .auth-kicker {
   margin: 0 0 12px;
-  color: #f5c2ae;
+  color: #d7b49a;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -35,13 +37,13 @@
 .auth-editorial p {
   max-width: 420px;
   margin: 0;
-  color: rgb(255 255 255 / 80%);
+  color: rgb(250 248 245 / 80%);
   font-size: 15px;
   line-height: 1.6;
 }
 .auth-footnote {
   margin: 0;
-  color: rgb(255 255 255 / 58%);
+  color: rgb(250 248 245 / 60%);
   font-size: 12px;
 }
 .auth-main {
@@ -53,8 +55,10 @@
   width: min(420px, 100%);
   padding: 34px 32px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--green);
-  background: white;
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(31 27 24 / 5%);
 }
 .auth-card h2 {
   margin: 0 0 6px;
@@ -86,11 +90,12 @@
   text-align: center;
 }
 .auth-switch a {
-  color: var(--green);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: none;
 }
 .auth-switch a:hover {
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 

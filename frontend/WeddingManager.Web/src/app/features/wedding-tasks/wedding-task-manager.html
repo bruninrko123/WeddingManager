@@ -34,7 +34,7 @@
 <div class="task-layout">
   <div class="task-column">
     @if (errorMessage) {
-      <p class="task-error" role="alert">{{ errorMessage }}</p>
+      <p class="notice task-error" role="alert">{{ errorMessage }}</p>
     }
 
     @if (isLoading) {
@@ -42,7 +42,11 @@
     } @else if (filteredTasks.length) {
       <ul class="task-list">
         @for (task of filteredTasks; track task.id) {
-          <li class="task-row" [class.task-complete]="task.isCompleted">
+          <li
+            class="task-row"
+            [class.task-complete]="task.isCompleted"
+            [class.task-editing]="editingTaskId === task.id"
+          >
             <label
               class="completion-control"
               [attr.aria-label]="
@@ -57,30 +61,38 @@
               <span aria-hidden="true"></span>
             </label>
             <div class="task-copy">
-              <h3>{{ task.title }}</h3>
+              <div class="task-title-row">
+                <h3>{{ task.title }}</h3>
+                @if (editingTaskId === task.id) {
+                  <span class="badge badge-editing">Editing</span>
+                }
+              </div>
               @if (task.description) {
                 <p>{{ task.description }}</p>
               }
               <span class="task-due">Due {{ task.dueDate | date: 'mediumDate' }}</span>
             </div>
             <div class="task-actions">
-              <button class="text-action" type="button" (click)="editTask(task)">Edit</button>
+              <button class="pill-action" type="button" (click)="editTask(task)">Edit</button>
               @if (canDeleteTasks) {
                 @if (confirmingDeleteId === task.id) {
-                  <span class="delete-confirm">Delete?</span>
                   <button
-                    class="text-action text-danger"
+                    class="pill-action pill-action-danger-solid"
                     type="button"
                     (click)="deleteTask(task.id)"
                   >
-                    Yes
+                    Remove
                   </button>
-                  <button class="text-action" type="button" (click)="confirmingDeleteId = null">
-                    No
+                  <button
+                    class="pill-action"
+                    type="button"
+                    (click)="confirmingDeleteId = null"
+                  >
+                    Keep
                   </button>
                 } @else {
                   <button
-                    class="text-action text-danger"
+                    class="pill-action pill-action-danger"
                     type="button"
                     (click)="confirmingDeleteId = task.id"
                   >
@@ -115,40 +127,52 @@
     }
   </div>
 
-  <aside class="task-editor">
+  <aside
+    class="task-editor"
+    [class.is-editing]="!!editingTaskId"
+    [class.mode-animating]="isModeAnimating"
+  >
     <p class="editor-kicker">{{ editingTaskId ? 'UPDATE YOUR LIST' : 'ONE THING AT A TIME' }}</p>
     <h3>{{ editingTaskId ? 'Edit task' : 'Add a task' }}</h3>
     <form [formGroup]="taskForm" (ngSubmit)="saveTask()" novalidate>
-      <label for="task-title">Task</label>
-      <input
-        id="task-title"
-        type="text"
-        formControlName="title"
-        placeholder="Book the photographer"
-      />
-      @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
-        <span class="field-error">Add a task name.</span>
-      }
+      <div class="field">
+        <label for="task-title">Task</label>
+        <input
+          id="task-title"
+          type="text"
+          formControlName="title"
+          placeholder="Book the photographer"
+        />
+        @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
+          <span class="field-error">Add a task name.</span>
+        }
+      </div>
 
-      <label for="task-description">Notes <span>OPTIONAL</span></label>
-      <textarea
-        id="task-description"
-        rows="3"
-        formControlName="description"
-        placeholder="A few helpful details"
-      ></textarea>
+      <div class="field">
+        <label for="task-description">Notes <span class="label-optional">OPTIONAL</span></label>
+        <textarea
+          id="task-description"
+          rows="3"
+          formControlName="description"
+          placeholder="A few helpful details"
+        ></textarea>
+      </div>
 
-      <label for="task-date">Due date</label>
-      <input id="task-date" type="date" formControlName="dueDate" />
-      @if (taskForm.controls.dueDate.touched && taskForm.controls.dueDate.invalid) {
-        <span class="field-error">Choose a due date.</span>
-      }
+      <div class="field">
+        <label for="task-date">Due date</label>
+        <input id="task-date" type="date" formControlName="dueDate" />
+        @if (taskForm.controls.dueDate.touched && taskForm.controls.dueDate.invalid) {
+          <span class="field-error">Choose a due date.</span>
+        }
+      </div>
 
       <div class="editor-actions">
         @if (editingTaskId) {
-          <button class="cancel-edit" type="button" (click)="cancelEdit()">Cancel</button>
+          <button class="button button-secondary button-sm" type="button" (click)="cancelEdit()">
+            Cancel
+          </button>
         }
-        <button class="save-task" type="submit" [disabled]="isSaving">
+        <button class="button button-primary button-sm save-task" type="submit" [disabled]="isSaving">
           {{ isSaving ? 'Saving...' : editingTaskId ? 'Save task' : 'Add to list' }}
         </button>
       </div>

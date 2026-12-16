@@ -127,7 +127,7 @@ namespace WeddingManager.Api.Controllers
         }
 
         /// <summary>
-        /// Retrieves an active supplier by ID (requires <see cref="WeddingPolicies.ViewSuppliers"/>).
+        /// Retrieves a supplier by ID, including archived suppliers for read-only viewing (requires <see cref="WeddingPolicies.ViewSuppliers"/>).
         /// </summary>
         [HttpGet("{supplierId:guid}")]
         [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
@@ -135,7 +135,7 @@ namespace WeddingManager.Api.Controllers
         {
             try
             {
-                var supplier = await _supplierService.GetSupplierByIdAsync(supplierId, weddingId);
+                var supplier = await _supplierService.GetSupplierByIdAsync(supplierId, weddingId, includeArchived: true);
                 var includeDocs = await CanViewSupplierDocumentsAsync();
                 return Ok(MapToDto(supplier, includeDocs));
             }

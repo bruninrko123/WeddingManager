@@ -57,7 +57,7 @@ namespace WeddingManager.Application.Services
         /// <summary>
         /// Retrieves a supplier scoped to <paramref name="weddingId"/>.
         /// </summary>
-        public async Task<Supplier> GetSupplierByIdAsync(Guid id, Guid weddingId)
+        public async Task<Supplier> GetSupplierByIdAsync(Guid id, Guid weddingId, bool includeArchived = false)
         {
             if (id == Guid.Empty)
             {
@@ -69,7 +69,7 @@ namespace WeddingManager.Application.Services
                 throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
             }
             
-            var supplier = await _supplierRepository.GetByIdAsync(id, weddingId);
+            var supplier = await _supplierRepository.GetByIdAsync(id, weddingId, includeArchived);
             if (supplier == null)
             {
                 throw new KeyNotFoundException($"Supplier with ID {id} not found.");

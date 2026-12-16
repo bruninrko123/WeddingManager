@@ -2,8 +2,10 @@ import { ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, map, switchMap } from 'rxjs';
+import { UserAvatarService } from '../../../../core/account/user-avatar.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { WeddingContextService } from '../../services/wedding-context.service';
 
 /**
@@ -11,7 +13,7 @@ import { WeddingContextService } from '../../services/wedding-context.service';
  */
 @Component({
   selector: 'app-wedding-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserAvatarComponent],
   templateUrl: './wedding-shell.html',
   styleUrl: './wedding-shell.css',
 })
@@ -19,6 +21,7 @@ export class WeddingShellComponent implements OnInit {
   readonly authService = inject(AuthService);
   readonly weddingContext = inject(WeddingContextService);
   readonly permissionService = inject(WeddingPermissionService);
+  private readonly avatarService = inject(UserAvatarService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -32,6 +35,10 @@ export class WeddingShellComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    if (this.authService.currentUser()?.hasProfileImage === undefined) {
+      this.authService.refreshMe().subscribe({ error: () => {} });
+    }
+
     // Sync WeddingContextService whenever :weddingId changes and collapse the mobile drawer.
     this.route.paramMap
       .pipe(
@@ -63,6 +70,7 @@ export class WeddingShellComponent implements OnInit {
   /** Clears cached wedding state and logs the user out. */
   signOut(): void {
     this.weddingContext.clear();
+    this.avatarService.clearAll();
     this.authService.logout(true);
   }
 }

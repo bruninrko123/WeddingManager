@@ -71,6 +71,8 @@ export class WeddingTaskManager implements OnChanges {
   filter: TaskFilter = 'all';
   editingTaskId: string | null = null;
   confirmingDeleteId: string | null = null;
+  isModeAnimating = false;
+  private modeAnimTimer: ReturnType<typeof setTimeout> | null = null;
   isLoading = false;
   isSaving = false;
   isAddingStarter = false;
@@ -240,6 +242,7 @@ export class WeddingTaskManager implements OnChanges {
   }
 
   editTask(task: WeddingTask): void {
+    const modeChanged = this.editingTaskId !== task.id;
     this.editingTaskId = task.id;
     this.confirmingDeleteId = null;
     this.taskForm.reset({
@@ -247,12 +250,32 @@ export class WeddingTaskManager implements OnChanges {
       description: task.description ?? '',
       dueDate: task.dueDate ?? '',
     });
+    if (modeChanged) {
+      this.triggerModeAnimation();
+    }
   }
 
   cancelEdit(): void {
+    const wasEditing = this.editingTaskId !== null;
     this.editingTaskId = null;
     this.confirmingDeleteId = null;
     this.taskForm.reset({ title: '', description: '', dueDate: '' });
+    if (wasEditing) {
+      this.triggerModeAnimation();
+    }
+  }
+
+  private triggerModeAnimation(): void {
+    if (this.modeAnimTimer) {
+      clearTimeout(this.modeAnimTimer);
+    }
+    this.isModeAnimating = false;
+    this.changeDetector.detectChanges();
+    this.isModeAnimating = true;
+    this.modeAnimTimer = setTimeout(() => {
+      this.isModeAnimating = false;
+      this.changeDetector.markForCheck();
+    }, 240);
   }
 
   /** Toggles a task's completion status without opening the editor. */

@@ -26,4 +26,9 @@ public interface IUserRepository
     /// Persists a new user record.
     /// </summary>
     Task<User> AddAsync(User user);
+
+    /// <summary>
+    /// Persists updates to an existing user record.
+    /// </summary>
+    Task<User> UpdateAsync(User user);
 }

@@ -82,6 +82,7 @@ builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
 builder.Services.AddScoped<ISupplierDocumentRepository, SupplierDocumentRepository>();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<WeddingMemberService>();
 builder.Services.AddScoped<WeddingService>();
 builder.Services.AddScoped<WeddingTaskService>();

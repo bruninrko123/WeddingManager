@@ -1,0 +1,260 @@
+<div class="account-page">
+  <header class="account-topbar">
+    <a class="brand" routerLink="/weddings">
+      <span class="brand-mark" aria-hidden="true">V</span>
+      <span>vow &amp; venue</span>
+    </a>
+
+    <div class="topbar-actions">
+      <button class="button button-secondary button-sm" type="button" (click)="goBack()">
+        ← Back
+      </button>
+      <a class="button button-secondary button-sm" routerLink="/weddings">All my weddings</a>
+      <button class="button button-secondary button-sm" type="button" (click)="signOut()">
+        Sign out
+      </button>
+    </div>
+  </header>
+
+  <section class="account-header">
+    <p class="eyebrow">PERSONAL SETTINGS</p>
+    <h1>My account</h1>
+    <p class="account-subtitle">
+      Manage your profile photo, bio, sign-in email, and password across every wedding workspace.
+    </p>
+  </section>
+
+  @if (authService.currentUser(); as user) {
+    <div class="account-stack">
+      <section class="account-card" aria-labelledby="profile-heading">
+        <div class="card-head">
+          <p class="eyebrow">IDENTITY</p>
+          <h2 id="profile-heading">Profile &amp; photo</h2>
+        </div>
+
+        <div class="avatar-row">
+          <app-user-avatar
+            [userId]="user.id"
+            [name]="user.name"
+            [hasProfileImage]="!!user.hasProfileImage"
+            size="lg"
+          ></app-user-avatar>
+
+          <div class="avatar-controls">
+            <div class="avatar-buttons">
+              <label class="button button-secondary button-sm upload-label">
+                {{ isUploadingAvatar() ? 'Uploading…' : user.hasProfileImage ? 'Change photo' : 'Upload photo' }}
+                <input
+                  #avatarInput
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  [disabled]="isUploadingAvatar()"
+                  (change)="onAvatarSelected($event, avatarInput)"
+                />
+              </label>
+              @if (user.hasProfileImage) {
+                <button
+                  class="button button-danger button-sm"
+                  type="button"
+                  [disabled]="isUploadingAvatar()"
+                  (click)="removeAvatar()"
+                >
+                  Remove photo
+                </button>
+              }
+            </div>
+            <p class="helper-text">JPEG, PNG, WebP, or GIF up to 5 MB.</p>
+          </div>
+        </div>
+
+        @if (avatarError()) {
+          <p class="notice" role="alert">{{ avatarError() }}</p>
+        }
+        @if (avatarMessage()) {
+          <p class="save-note" role="status">{{ avatarMessage() }}</p>
+        }
+
+        <form class="account-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <div class="field">
+            <label for="account-name">Full name</label>
+            <input
+              id="account-name"
+              type="text"
+              formControlName="name"
+              placeholder="Your name"
+              autocomplete="name"
+            />
+            @if (profileForm.controls.name.touched && profileForm.controls.name.invalid) {
+              <span class="field-error">Full name is required (up to 120 characters).</span>
+            }
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="account-bio">Short bio / note</label>
+              <span class="char-counter">{{ bioLength }}/300</span>
+            </div>
+            <textarea
+              id="account-bio"
+              rows="3"
+              maxlength="300"
+              formControlName="bio"
+              placeholder="e.g. Maid of Honor helping coordinate florals and weekend logistics"
+            ></textarea>
+            <span class="helper-text">
+              Appears alongside your name on each wedding's People tab so collaborators know your role.
+            </span>
+          </div>
+
+          @if (profileError()) {
+            <p class="notice" role="alert">{{ profileError() }}</p>
+          }
+          @if (profileMessage()) {
+            <p class="save-note" role="status">{{ profileMessage() }}</p>
+          }
+
+          <div class="form-footer">
+            <button class="button button-primary" type="submit" [disabled]="isSavingProfile()">
+              {{ isSavingProfile() ? 'Saving…' : 'Save profile' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="account-card" aria-labelledby="email-heading">
+        <div class="card-head">
+          <p class="eyebrow">SIGN-IN ADDRESS</p>
+          <h2 id="email-heading">Email address</h2>
+        </div>
+
+        <form class="account-form" [formGroup]="emailForm" (ngSubmit)="saveEmail()" novalidate>
+          <div class="field-grid">
+            <div class="field">
+              <label for="account-email">Email address</label>
+              <input
+                id="account-email"
+                type="email"
+                formControlName="newEmail"
+                placeholder="you@example.com"
+                autocomplete="email"
+              />
+              @if (emailForm.controls.newEmail.touched && emailForm.controls.newEmail.invalid) {
+                <span class="field-error">Enter a valid email address.</span>
+              }
+            </div>
+
+            <div class="field">
+              <label for="email-current-password">Current password</label>
+              <input
+                id="email-current-password"
+                type="password"
+                formControlName="currentPassword"
+                placeholder="Confirm with your password"
+                autocomplete="current-password"
+              />
+              @if (
+                emailForm.controls.currentPassword.touched &&
+                emailForm.controls.currentPassword.invalid
+              ) {
+                <span class="field-error">Current password is required to change your email.</span>
+              }
+            </div>
+          </div>
+
+          @if (emailError()) {
+            <p class="notice" role="alert">{{ emailError() }}</p>
+          }
+          @if (emailMessage()) {
+            <p class="save-note" role="status">{{ emailMessage() }}</p>
+          }
+
+          <div class="form-footer">
+            <button class="button button-primary" type="submit" [disabled]="isSavingEmail()">
+              {{ isSavingEmail() ? 'Updating…' : 'Update email' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="account-card" aria-labelledby="password-heading">
+        <div class="card-head">
+          <p class="eyebrow">SECURITY</p>
+          <h2 id="password-heading">Change password</h2>
+        </div>
+
+        <form
+          class="account-form"
+          [formGroup]="passwordForm"
+          (ngSubmit)="changePassword()"
+          novalidate
+        >
+          <div class="field">
+            <label for="current-password">Current password</label>
+            <input
+              id="current-password"
+              type="password"
+              formControlName="currentPassword"
+              placeholder="Enter current password"
+              autocomplete="current-password"
+            />
+            @if (
+              passwordForm.controls.currentPassword.touched &&
+              passwordForm.controls.currentPassword.invalid
+            ) {
+              <span class="field-error">Current password is required.</span>
+            }
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="new-password">New password</label>
+              <input
+                id="new-password"
+                type="password"
+                formControlName="newPassword"
+                placeholder="At least 6 characters"
+                autocomplete="new-password"
+              />
+              @if (
+                passwordForm.controls.newPassword.touched &&
+                passwordForm.controls.newPassword.invalid
+              ) {
+                <span class="field-error">New password must be at least 6 characters.</span>
+              }
+            </div>
+
+            <div class="field">
+              <label for="confirm-password">Confirm new password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                formControlName="confirmPassword"
+                placeholder="Repeat new password"
+                autocomplete="new-password"
+              />
+              @if (
+                passwordForm.controls.confirmPassword.touched &&
+                passwordForm.hasError('passwordMismatch')
+              ) {
+                <span class="field-error">Passwords do not match.</span>
+              }
+            </div>
+          </div>
+
+          @if (passwordError()) {
+            <p class="notice" role="alert">{{ passwordError() }}</p>
+          }
+          @if (passwordMessage()) {
+            <p class="save-note" role="status">{{ passwordMessage() }}</p>
+          }
+
+          <div class="form-footer">
+            <button class="button button-primary" type="submit" [disabled]="isSavingPassword()">
+              {{ isSavingPassword() ? 'Updating…' : 'Update password' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</div>

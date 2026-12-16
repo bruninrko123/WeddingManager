@@ -28,12 +28,12 @@ namespace WeddingManager.Infraestructure.Repositories
         }
 
         /// <inheritdoc />
-        public async Task<Supplier?> GetByIdAsync(Guid id, Guid weddingId)
+        public async Task<Supplier?> GetByIdAsync(Guid id, Guid weddingId, bool includeArchived = false)
         {
-            // Eager-load documents and exclude archived suppliers from active lookups.
+            // Eager-load documents and optionally exclude archived suppliers.
             return await _context.Suppliers
                 .Include(s => s.SupplierDocuments)
-                .FirstOrDefaultAsync(s => s.Id == id && !s.IsArchived && s.WeddingId == weddingId);
+                .FirstOrDefaultAsync(s => s.Id == id && s.WeddingId == weddingId && (includeArchived || !s.IsArchived));
         }
 
         /// <inheritdoc />
@@ -71,9 +71,9 @@ namespace WeddingManager.Infraestructure.Repositories
         }
 
         /// <inheritdoc />
-        public async Task<bool> ExistsAsync(Guid id, Guid weddingId)
+        public async Task<bool> ExistsAsync(Guid id, Guid weddingId, bool includeArchived = false)
         {
-            return await _context.Suppliers.AnyAsync(s => s.Id == id && s.WeddingId == weddingId && !s.IsArchived);
+            return await _context.Suppliers.AnyAsync(s => s.Id == id && s.WeddingId == weddingId && (includeArchived || !s.IsArchived));
         }
     }
 }

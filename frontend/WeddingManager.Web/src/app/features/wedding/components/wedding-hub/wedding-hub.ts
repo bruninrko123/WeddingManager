@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { UserAvatarService } from '../../../../core/account/user-avatar.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { Wedding } from '../../models/wedding';
 import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingForm } from '../wedding-form/wedding-form';
@@ -10,7 +12,7 @@ import { WeddingForm } from '../wedding-form/wedding-form';
 /** Landing hub displaying the user's weddings and a drawer/modal to create a new wedding. */
 @Component({
   selector: 'app-wedding-hub',
-  imports: [DatePipe, RouterLink, WeddingForm],
+  imports: [DatePipe, RouterLink, WeddingForm, UserAvatarComponent],
   templateUrl: './wedding-hub.html',
   styleUrl: './wedding-hub.css',
 })
@@ -18,12 +20,16 @@ export class WeddingHubComponent implements OnInit {
   readonly authService = inject(AuthService);
   readonly weddingContext = inject(WeddingContextService);
   readonly permissionService = inject(WeddingPermissionService);
+  private readonly avatarService = inject(UserAvatarService);
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   isCreateOpen = false;
 
   ngOnInit(): void {
+    if (this.authService.currentUser()?.hasProfileImage === undefined) {
+      this.authService.refreshMe().subscribe({ error: () => {} });
+    }
     this.weddingContext.loadWeddings().subscribe({
       next: () => this.changeDetector.markForCheck(),
       error: () => this.changeDetector.markForCheck(),
@@ -39,6 +45,7 @@ export class WeddingHubComponent implements OnInit {
   /** Clears wedding state and logs the user out. */
   signOut(): void {
     this.weddingContext.clear();
+    this.avatarService.clearAll();
     this.authService.logout(true);
   }
 

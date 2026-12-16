@@ -62,10 +62,8 @@
     <section class="form-panel" aria-labelledby="supplier-form-heading">
       <div class="section-heading form-head">
         <div>
-          <p class="eyebrow">{{ editingSupplier() ? 'UPDATE VENDOR' : 'NEW VENDOR' }}</p>
-          <h2 id="supplier-form-heading">
-            {{ editingSupplier() ? 'Edit supplier' : 'Add a supplier' }}
-          </h2>
+          <p class="eyebrow">NEW VENDOR</p>
+          <h2 id="supplier-form-heading">Add a supplier</h2>
         </div>
         <button class="icon-button" type="button" aria-label="Close form" (click)="closeForm()">
           ×
@@ -73,7 +71,7 @@
       </div>
       <app-supplier-form
         [weddingId]="weddingId"
-        [supplier]="editingSupplier()"
+        [supplier]="null"
         (saved)="onSupplierSaved($event)"
         (cancelled)="closeForm()"
       ></app-supplier-form>
@@ -85,12 +83,9 @@
   } @else if (filteredSuppliers().length) {
     <section class="supplier-grid" aria-label="Suppliers list">
       @for (supplier of filteredSuppliers(); track supplier.id) {
-        <article
+        <a
           class="supplier-card"
-          tabindex="0"
-          role="button"
-          (click)="selectedSupplier.set(supplier)"
-          (keydown.enter)="selectedSupplier.set(supplier)"
+          [routerLink]="['/weddings', weddingId, 'suppliers', supplier.id]"
         >
           <div class="card-header">
             <span class="badge" [class]="getStatusClass(supplier.status)">
@@ -116,7 +111,7 @@
               <span>{{ supplier.phoneNumber }}</span>
             }
           </div>
-        </article>
+        </a>
       }
     </section>
   } @else {
@@ -140,16 +135,4 @@
       </p>
     </section>
   }
-
-  <app-supplier-drawer
-    [weddingId]="weddingId"
-    [supplier]="selectedSupplier()"
-    [canManageSuppliers]="canManageSuppliers()"
-    [canViewDocuments]="canViewDocuments()"
-    [canManageDocuments]="canManageDocuments()"
-    (closed)="selectedSupplier.set(null)"
-    (editRequested)="openEditForm($event)"
-    (archived)="onSupplierArchived()"
-    (documentsChanged)="onDocumentsChanged()"
-  ></app-supplier-drawer>
 }

@@ -126,7 +126,7 @@ namespace WeddingManager.Application.Services
                 throw new ArgumentException("Wedding ID cannot be empty.", nameof(weddingId));
             }
 
-            var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId);
+            var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId, includeArchived: true);
             if (!supplierExists)
             {
                 throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
@@ -168,8 +168,8 @@ namespace WeddingManager.Application.Services
                 throw new InvalidOperationException($"Document with ID {documentId} is archived and cannot be downloaded.");
             }
 
-            // Verify both wedding scoping and supplier ownership to prevent cross-supplier IDOR access.
-            var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId);
+            // Verify both wedding scoping (including archived suppliers for read-only download) and supplier ownership to prevent cross-supplier IDOR access.
+            var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId, includeArchived: true);
             if (!supplierExists)
             {
                 throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");

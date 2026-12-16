@@ -1,17 +1,20 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, weddingPermissionGuard } from './core/auth/auth.guards';
+import { AccountComponent } from './features/account/account';
 import { LoginComponent } from './features/auth/login/login';
 import { RegisterComponent } from './features/auth/register/register';
+import { SupplierDetailComponent } from './features/suppliers/components/supplier-detail/supplier-detail';
 import { SupplierManagerComponent } from './features/suppliers/components/supplier-manager/supplier-manager';
 import { WeddingBudgetComponent } from './features/wedding/components/wedding-budget/wedding-budget';
 import { WeddingGalleryComponent } from './features/wedding/components/wedding-gallery/wedding-gallery';
 import { WeddingHubComponent } from './features/wedding/components/wedding-hub/wedding-hub';
 import { WeddingOverviewComponent } from './features/wedding/components/wedding-overview/wedding-overview';
+import { WeddingPeopleComponent } from './features/wedding/components/wedding-people/wedding-people';
 import { WeddingSettingsComponent } from './features/wedding/components/wedding-settings/wedding-settings';
 import { WeddingShellComponent } from './features/wedding/components/wedding-shell/wedding-shell';
 import { WeddingTaskManager } from './features/wedding-tasks/wedding-task-manager';
 
-/** Top-level route table separating guest auth screens, wedding hub, and workspace routes. */
+/** Top-level route table separating guest auth screens, personal account, wedding hub, and workspace routes. */
 export const routes: Routes = [
   // Public auth routes redirect authenticated users away to /weddings.
   {
@@ -23,6 +26,11 @@ export const routes: Routes = [
     path: 'register',
     component: RegisterComponent,
     canActivate: [guestGuard],
+  },
+  {
+    path: 'account',
+    component: AccountComponent,
+    canActivate: [authGuard],
   },
   {
     path: 'weddings',
@@ -51,6 +59,14 @@ export const routes: Routes = [
       {
         path: 'suppliers',
         component: SupplierManagerComponent,
+      },
+      {
+        path: 'suppliers/:supplierId',
+        component: SupplierDetailComponent,
+      },
+      {
+        path: 'people',
+        component: WeddingPeopleComponent,
       },
       {
         path: 'gallery',

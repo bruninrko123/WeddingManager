@@ -124,7 +124,9 @@ public class AuthService
         {
             Id = user.Id,
             Name = user.Name,
-            Email = user.Email
+            Email = user.Email,
+            Bio = user.Bio,
+            HasProfileImage = !string.IsNullOrWhiteSpace(user.ProfileImageKey)
         };
     }
 

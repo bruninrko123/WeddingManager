@@ -16,8 +16,9 @@
 .settings-card {
   padding: 24px 26px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--green);
-  background: white;
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .card-head h2,
 .danger-card h2 {
@@ -25,14 +26,6 @@
   font-family: var(--font-display);
   font-size: 23px;
   font-weight: 500;
-}
-.save-note {
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border-left: 3px solid var(--green);
-  background: #eff5f2;
-  color: var(--green-deep);
-  font-size: 13px;
 }
 .readonly-details {
   display: grid;
@@ -52,90 +45,17 @@
   font-size: 15px;
   font-weight: 500;
 }
-.invite-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
-.invite-email {
-  flex: 1 1 240px;
-}
-.invite-role {
-  flex: 0 1 150px;
-}
-.member-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.member-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.member-row:last-child {
-  border-bottom: 0;
-}
-.member-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.member-info strong {
-  font-size: 14px;
-}
-.member-info span {
-  color: var(--muted);
-  font-size: 12px;
-}
-.you-tag {
-  font-weight: 500;
-}
-.member-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.role-select {
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  background: white;
-  font-size: 12px;
-}
-.text-remove {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--coral-deep);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-.confirm-text,
-.muted-note {
-  color: var(--muted);
-  font-size: 12px;
-}
 .danger-card {
-  border-top-color: var(--coral-deep);
+  border-top-color: var(--danger);
 }
 .danger-eyebrow {
-  color: var(--coral-deep);
+  color: var(--danger);
 }
 .danger-copy {
   margin: 0 0 16px;
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.5;
 }
 .danger-confirm {
   display: flex;

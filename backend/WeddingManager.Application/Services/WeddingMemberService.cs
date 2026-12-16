@@ -177,6 +177,8 @@ public class WeddingMemberService
             UserId = membership.UserId,
             Name = membership.User?.Name ?? string.Empty,
             Email = membership.User?.Email ?? string.Empty,
+            Bio = membership.User?.Bio,
+            HasProfileImage = !string.IsNullOrWhiteSpace(membership.User?.ProfileImageKey),
             Role = membership.Role,
             JoinedAt = membership.JoinedAt
         };

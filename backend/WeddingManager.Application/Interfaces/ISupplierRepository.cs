@@ -17,7 +17,7 @@ namespace WeddingManager.Application.Interfaces
         /// <summary>
         /// Finds a supplier (with documents) scoped to <paramref name="weddingId"/>.
         /// </summary>
-        Task<Supplier?> GetByIdAsync(Guid id, Guid weddingId);
+        Task<Supplier?> GetByIdAsync(Guid id, Guid weddingId, bool includeArchived = false);
 
         /// <summary>
         /// Lists active (non-archived) suppliers for a wedding.
@@ -42,6 +42,6 @@ namespace WeddingManager.Application.Interfaces
         /// <summary>
         /// Checks whether a supplier exists within <paramref name="weddingId"/>.
         /// </summary>
-        Task<bool> ExistsAsync(Guid id, Guid weddingId);
+        Task<bool> ExistsAsync(Guid id, Guid weddingId, bool includeArchived = false);
     }
 }

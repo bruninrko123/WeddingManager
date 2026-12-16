@@ -1,0 +1,57 @@
+<div
+  class="preview-backdrop"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="'Preview ' + document().fileName"
+  (click)="onBackdropClick($event)"
+>
+  <div class="preview-modal">
+    <header class="preview-header">
+      <div class="preview-meta">
+        <div class="preview-badges">
+          <span class="badge badge-role">{{ getDocTypeLabel(document().documentType) }}</span>
+          <span class="preview-date">Uploaded {{ document().uploadedAt | date: 'mediumDate' }}</span>
+        </div>
+        <h2>{{ document().fileName }}</h2>
+      </div>
+
+      <div class="preview-actions">
+        <button class="button button-secondary button-sm" type="button" (click)="requestDownload()">
+          Download
+        </button>
+        <button class="button button-primary button-sm" type="button" (click)="close()">
+          Close
+        </button>
+      </div>
+    </header>
+
+    <div class="preview-body">
+      @if (isLoading()) {
+        <div class="preview-state" role="status">Loading document preview…</div>
+      } @else if (errorMessage()) {
+        <div class="preview-state">
+          <p class="notice" role="alert">{{ errorMessage() }}</p>
+        </div>
+      } @else if (previewKind === 'pdf' && safeUrl) {
+        <iframe
+          class="preview-frame"
+          [src]="safeUrl"
+          [title]="document().fileName"
+        ></iframe>
+      } @else if (previewKind === 'image' && safeUrl) {
+        <div class="preview-image-wrap">
+          <img [src]="safeUrl" [alt]="document().fileName" />
+        </div>
+      } @else {
+        <div class="preview-unsupported">
+          <p class="eyebrow">PREVIEW UNAVAILABLE</p>
+          <h3>Inline preview isn't supported for this file type.</h3>
+          <p>Download the file to open it in its native application.</p>
+          <button class="button button-primary" type="button" (click)="requestDownload()">
+            Download {{ document().fileName }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

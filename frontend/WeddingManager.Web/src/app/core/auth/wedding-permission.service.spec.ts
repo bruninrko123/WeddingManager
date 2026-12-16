@@ -53,4 +53,12 @@ describe('WeddingPermissionService', () => {
     expect(service.canManageTargetRole(WeddingRole.Partner, WeddingRole.Member)).toBe(true);
     expect(service.canManageTargetRole(WeddingRole.Planner, WeddingRole.Member)).toBe(false);
   });
+
+  it('returns plain-English role descriptions for every role', () => {
+    expect(service.getRoleDescription(WeddingRole.Owner)).toContain('Full control');
+    expect(service.getRoleDescription(WeddingRole.Partner)).toContain('Planners & Members');
+    expect(service.getRoleDescription(WeddingRole.Planner)).toContain('suppliers');
+    expect(service.getRoleDescription(WeddingRole.Member)).toContain('tasks');
+    expect(service.getRoleDescription(null)).toBe('');
+  });
 });

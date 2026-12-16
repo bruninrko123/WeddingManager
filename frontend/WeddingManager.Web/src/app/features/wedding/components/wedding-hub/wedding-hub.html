@@ -7,7 +7,15 @@
 
     <div class="hub-user">
       @if (authService.currentUser(); as user) {
-        <span class="hub-user-name">{{ user.name }}</span>
+        <a class="hub-account-link" routerLink="/account">
+          <app-user-avatar
+            [userId]="user.id"
+            [name]="user.name"
+            [hasProfileImage]="!!user.hasProfileImage"
+            size="sm"
+          ></app-user-avatar>
+          <span>My account · {{ user.name }}</span>
+        </a>
       }
       <button class="button button-secondary button-sm" type="button" (click)="signOut()">
         Sign out

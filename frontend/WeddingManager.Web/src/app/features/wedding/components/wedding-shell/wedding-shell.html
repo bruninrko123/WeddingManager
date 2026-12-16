@@ -62,22 +62,32 @@
         <a routerLink="overview" routerLinkActive="active" (click)="closeMobileMenu()">Overview</a>
         <a routerLink="tasks" routerLinkActive="active" (click)="closeMobileMenu()">Tasks</a>
         <a routerLink="suppliers" routerLinkActive="active" (click)="closeMobileMenu()">Suppliers</a>
+        <a routerLink="people" routerLinkActive="active" (click)="closeMobileMenu()">People</a>
         <a routerLink="gallery" routerLinkActive="active" (click)="closeMobileMenu()">Gallery</a>
         @if (canManageBudget()) {
           <a routerLink="budget" routerLinkActive="active" (click)="closeMobileMenu()">Budget</a>
         }
         <a routerLink="settings" routerLinkActive="active" (click)="closeMobileMenu()">
-          Settings &amp; Members
+          Wedding Settings
         </a>
       </nav>
     </div>
 
     <div class="sidebar-footer">
       @if (authService.currentUser(); as user) {
-        <div class="user-summary">
-          <strong>{{ user.name }}</strong>
-          <span>{{ user.email }}</span>
-        </div>
+        <a class="account-card" routerLink="/account" (click)="closeMobileMenu()">
+          <app-user-avatar
+            [userId]="user.id"
+            [name]="user.name"
+            [hasProfileImage]="!!user.hasProfileImage"
+            size="sm"
+          ></app-user-avatar>
+          <div class="user-summary">
+            <strong>{{ user.name }}</strong>
+            <span>{{ user.email }}</span>
+          </div>
+          <span class="account-cue" aria-hidden="true">→</span>
+        </a>
       }
       <button class="button button-secondary button-sm signout-btn" type="button" (click)="signOut()">
         Sign out

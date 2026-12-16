@@ -1,0 +1,13 @@
+<div
+  class="avatar"
+  [class.avatar-sm]="size() === 'sm'"
+  [class.avatar-md]="size() === 'md'"
+  [class.avatar-lg]="size() === 'lg'"
+  [attr.aria-label]="name() || 'User avatar'"
+>
+  @if (imageUrl(); as url) {
+    <img [src]="url" [alt]="name() ? name() + ' avatar' : 'User avatar'" />
+  } @else {
+    <span aria-hidden="true">{{ initials }}</span>
+  }
+</div>

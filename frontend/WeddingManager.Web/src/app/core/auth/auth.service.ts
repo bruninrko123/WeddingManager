@@ -43,11 +43,19 @@ export class AuthService {
   /** Refreshes the cached user profile from `/api/auth/me`. */
   refreshMe(): Observable<AuthUser> {
     return this.http.get<AuthUser>(`${this.apiUrl}/api/auth/me`).pipe(
-      tap((user) => {
-        this.userSignal.set(user);
-        this.writeStoredUser(user);
-      }),
+      tap((user) => this.updateCurrentUser(user)),
     );
+  }
+
+  /** Updates the stored JWT token and user profile (e.g. after email change). */
+  updateSession(response: AuthResponse): void {
+    this.persistSession(response);
+  }
+
+  /** Updates only the cached user profile signal and `localStorage` entry. */
+  updateCurrentUser(user: AuthUser): void {
+    this.userSignal.set(user);
+    this.writeStoredUser(user);
   }
 
   /** Clears stored credentials and optionally navigates back to `/login`. */

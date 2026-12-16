@@ -4,8 +4,9 @@
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  background: var(--green-deep);
-  color: white;
+  border-radius: 10px;
+  background: #2b231d;
+  color: #faf8f5;
 }
 .hero-image,
 .hero-shade {
@@ -20,8 +21,8 @@
 }
 .hero-shade {
   background:
-    linear-gradient(90deg, rgb(17 37 32 / 80%), rgb(17 37 32 / 12%) 85%),
-    linear-gradient(0deg, rgb(17 37 32 / 42%), transparent 75%);
+    linear-gradient(90deg, rgb(31 27 24 / 82%), rgb(31 27 24 / 16%) 85%),
+    linear-gradient(0deg, rgb(31 27 24 / 48%), transparent 75%);
 }
 .hero-copy {
   position: relative;
@@ -30,7 +31,7 @@
 }
 .hero-kicker {
   margin: 0 0 8px;
-  color: #f5c2ae;
+  color: #e4c6ad;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -47,20 +48,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  color: rgb(255 255 255 / 90%);
+  color: rgb(250 248 245 / 92%);
   font-size: 14px;
 }
 .meta-divider {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #f5a88f;
+  background: #d7b49a;
 }
 .hero-caption {
   position: absolute;
   right: 20px;
   bottom: 16px;
-  color: rgb(255 255 255 / 76%);
+  color: rgb(250 248 245 / 78%);
   font-size: 10px;
   letter-spacing: 0.16em;
 }
@@ -73,8 +74,9 @@
 .kpi-card {
   padding: 20px 22px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--green);
-  background: white;
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .kpi-top {
   display: flex;
@@ -82,7 +84,7 @@
   justify-content: space-between;
 }
 .kpi-percent {
-  color: var(--green);
+  color: var(--sage);
   font-size: 13px;
   font-weight: 700;
 }
@@ -106,25 +108,27 @@
 }
 .progress-fill {
   height: 100%;
-  background: var(--coral);
-  transition: width 200ms ease;
+  background: var(--sage);
+  transition: width 220ms ease;
 }
 .next-tasks-card {
   padding: 24px 26px;
   border: 1px solid var(--line);
-  background: white;
+  border-radius: 8px;
+  background: var(--surface);
 }
 .next-tasks-header {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 .open-tasks-link {
-  color: var(--green);
+  color: var(--accent);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
 }
 .open-tasks-link:hover {
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 .overview-task-list {
@@ -160,9 +164,16 @@
   display: block;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.completion-control input:checked + span {
+  border-color: var(--sage);
+  background: var(--sage);
 }
 .overview-task-copy strong {
   display: block;

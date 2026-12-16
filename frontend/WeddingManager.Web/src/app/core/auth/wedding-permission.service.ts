@@ -59,6 +59,17 @@ const ROLE_LABELS: Record<WeddingRole, string> = {
   [WeddingRole.Member]: 'Member',
 };
 
+const ROLE_DESCRIPTIONS: Record<WeddingRole, string> = {
+  [WeddingRole.Owner]:
+    'Full control over wedding details, budget, suppliers, tasks, team roles, and deleting the wedding.',
+  [WeddingRole.Partner]:
+    'Can edit wedding details, invite or manage Planners & Members, and manage tasks, suppliers, and budget.',
+  [WeddingRole.Planner]:
+    'Can manage tasks, suppliers, contracts & documents, gallery, and budget without changing team roles.',
+  [WeddingRole.Member]:
+    'Can view wedding details, help complete tasks, browse suppliers, and upload gallery photos.',
+};
+
 /**
  * Evaluates per-wedding role permissions and role-management rules in the UI.
  */
@@ -99,5 +110,11 @@ export class WeddingPermissionService {
   getRoleLabel(role: WeddingRole | null | undefined): string {
     if (!role) return '';
     return ROLE_LABELS[role] ?? 'Member';
+  }
+
+  /** Returns a plain-English summary of what a `WeddingRole` can do. */
+  getRoleDescription(role: WeddingRole | null | undefined): string {
+    if (!role) return '';
+    return ROLE_DESCRIPTIONS[role] ?? '';
   }
 }

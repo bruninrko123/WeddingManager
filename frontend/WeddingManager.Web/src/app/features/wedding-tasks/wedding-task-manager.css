@@ -20,12 +20,15 @@
 
 .task-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.85fr);
   gap: 32px;
   padding-top: 22px;
 }
 
 .task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -36,15 +39,28 @@
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: start;
   gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(31 27 24 / 4%);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.task-row.task-editing {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .completion-control {
   position: relative;
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
   cursor: pointer;
 }
 .completion-control input {
@@ -55,70 +71,118 @@
 }
 .completion-control span {
   display: block;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--line-strong);
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line-strong);
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+.completion-control:hover span {
+  border-color: var(--sage);
 }
 .completion-control input:checked + span {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--sage);
+  background: var(--sage);
+  animation: checkPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .completion-control input:checked + span::after {
   content: '';
   display: block;
   width: 5px;
-  height: 9px;
-  margin: 3px 6px;
-  border: solid white;
+  height: 10px;
+  margin: 3px 7px;
+  border: solid #ffffff;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
+.task-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .task-copy h3 {
-  margin: 0 0 4px;
+  margin: 0;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.35;
 }
 .task-copy p {
   margin: 0 0 6px;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 .task-due {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.badge-editing {
+  background: var(--accent-soft);
+  border: 1px solid #dfc5b2;
+  color: var(--accent-hover);
 }
 .task-complete .task-copy h3 {
-  color: #88948e;
+  color: var(--muted);
   text-decoration: line-through;
 }
+
 .task-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding-top: 2px;
+  gap: 8px;
+  padding-top: 1px;
 }
-.text-action {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--green);
+
+.pill-action {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
   font-size: 12px;
+  font-weight: 600;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
-.text-action:hover {
-  text-decoration: underline;
+.pill-action:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
 }
-.text-danger {
-  color: var(--coral-deep);
+.pill-action-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
-.delete-confirm {
-  color: var(--muted);
-  font-size: 11px;
+.pill-action-danger:hover {
+  border-color: var(--danger);
+  background: #f8dedb;
+  color: var(--danger-hover);
+}
+.pill-action-danger-solid {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+.pill-action-danger-solid:hover {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+  color: #ffffff;
 }
 
 /* Sticky side-by-side editor stays visible while scrolling long task lists on >= 640px viewports. */
@@ -128,15 +192,29 @@
   align-self: start;
   padding: 22px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--green);
-  background: white;
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(31 27 24 / 5%);
+  transition: border-top-color 220ms ease;
 }
+.task-editor.is-editing {
+  border-top-color: var(--sage);
+}
+.task-editor.mode-animating {
+  animation: editorModeShift 220ms ease;
+}
+
 .editor-kicker {
   margin: 0 0 8px;
-  color: var(--green);
-  font-size: 9px;
+  color: var(--accent);
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.13em;
+  transition: color 220ms ease;
+}
+.task-editor.is-editing .editor-kicker {
+  color: var(--sage);
 }
 .task-editor > h3 {
   margin: 0 0 16px;
@@ -147,61 +225,31 @@
 .task-editor form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 .task-editor label {
-  margin-top: 6px;
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 13px;
 }
-.task-editor label span {
+.label-optional {
   margin-left: 4px;
   color: var(--muted);
-  font-size: 8px;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 .task-editor input,
 .task-editor textarea {
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  background: #fcfdfb;
-  color: var(--ink);
-  font-size: 12px;
+  border-color: var(--line-strong);
+  font-size: 14px;
 }
 .task-editor textarea {
-  min-height: 74px;
-  resize: vertical;
+  min-height: 82px;
 }
 .editor-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 10px;
-}
-.cancel-edit {
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 12px;
-}
-.save-task {
-  min-height: 38px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--green);
-  color: white;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-.save-task:hover {
-  background: var(--green-deep);
+  gap: 10px;
+  margin-top: 4px;
 }
 .save-task:disabled {
   cursor: wait;
@@ -209,12 +257,15 @@
 }
 .task-empty,
 .task-state {
-  padding: 36px 16px;
+  padding: 40px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
   color: var(--muted);
   text-align: center;
 }
 .empty-spark {
-  color: var(--coral);
+  color: var(--accent);
   font-size: 25px;
 }
 .task-empty h3 {
@@ -232,9 +283,30 @@
   margin-top: 16px;
 }
 .task-error {
-  margin: 0 0 12px;
-  color: #a44736;
-  font-size: 12px;
+  margin: 0 0 14px;
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.85);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes editorModeShift {
+  0% {
+    opacity: 0.65;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Below 640px, unstick the editor and move it to the first grid row above the task list. */

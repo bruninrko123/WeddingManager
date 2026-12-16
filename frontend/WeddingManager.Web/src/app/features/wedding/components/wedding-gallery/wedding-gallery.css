@@ -11,14 +11,15 @@
   max-width: 680px;
   padding: 40px 32px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--green);
-  background: white;
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
   text-align: center;
 }
 .placeholder-mark {
   display: inline-block;
   margin-bottom: 10px;
-  color: var(--coral);
+  color: var(--accent);
   font-size: 24px;
 }
 .placeholder-card h2 {
@@ -35,6 +36,6 @@
   line-height: 1.6;
 }
 .role-note {
-  color: var(--green);
+  color: var(--sage);
   font-weight: 500;
 }

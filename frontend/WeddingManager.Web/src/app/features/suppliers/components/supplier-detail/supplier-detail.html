@@ -1,0 +1,306 @@
+@if (weddingContext.activeWeddingId(); as weddingId) {
+  <div class="detail-nav">
+    <a
+      class="back-link"
+      [routerLink]="['/weddings', weddingId, 'suppliers']"
+      [queryParams]="backQueryParams"
+    >
+      ← Back to Suppliers
+    </a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status">Loading vendor details…</div>
+  } @else if (errorMessage() && !supplier()) {
+    <p class="notice" role="alert">{{ errorMessage() }}</p>
+  } @else if (supplier(); as item) {
+    @if (item.isArchived) {
+      <div class="archived-banner" role="status">
+        <strong>Archived</strong>
+        <span>
+          This vendor is read-only. Details and uploads are locked, while existing contracts remain
+          available to preview or download.
+        </span>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <p class="notice detail-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <header class="detail-header-card">
+      <div class="header-main">
+        <p class="eyebrow">VENDOR PROFILE</p>
+        <h1>{{ item.name }}</h1>
+        <p class="header-created">Added {{ item.createdAt | date: 'mediumDate' }}</p>
+      </div>
+
+      <div class="header-right">
+        <div class="status-section">
+          @if (canManageSuppliers() && !item.isArchived) {
+            <span class="status-label">Pipeline status</span>
+            <div class="pill-group" role="group" aria-label="Supplier status">
+              @for (option of statusOptions; track option.value) {
+                <button
+                  class="pill-button"
+                  type="button"
+                  [class.active]="item.status === option.value"
+                  [disabled]="isUpdatingStatus()"
+                  (click)="changeStatus(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          } @else {
+            <span class="badge" [class]="getStatusClass(item.status)">
+              {{ getStatusLabel(item.status) }}
+            </span>
+          }
+        </div>
+
+        @if (canManageSuppliers() && !item.isArchived) {
+          <div class="header-actions">
+            <button
+              class="button button-secondary button-sm"
+              type="button"
+              (click)="isEditing.set(!isEditing())"
+            >
+              {{ isEditing() ? 'Close editor' : 'Edit details' }}
+            </button>
+
+            @if (confirmArchiveSupplier()) {
+              <button
+                class="button button-danger button-sm"
+                type="button"
+                [disabled]="isArchivingSupplier()"
+                (click)="archiveSupplier()"
+              >
+                {{ isArchivingSupplier() ? 'Archiving…' : 'Confirm archive' }}
+              </button>
+              <button
+                class="button button-secondary button-sm"
+                type="button"
+                (click)="confirmArchiveSupplier.set(false)"
+              >
+                Cancel
+              </button>
+            } @else {
+              <button
+                class="button button-danger button-sm"
+                type="button"
+                (click)="confirmArchiveSupplier.set(true)"
+              >
+                Archive
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </header>
+
+    @if (isEditing() && !item.isArchived) {
+      <section class="form-panel" aria-labelledby="inline-edit-heading">
+        <div class="section-heading inline-edit-head">
+          <div>
+            <p class="eyebrow">UPDATE VENDOR</p>
+            <h2 id="inline-edit-heading">Edit supplier details</h2>
+          </div>
+          <button
+            class="icon-button"
+            type="button"
+            aria-label="Close editor"
+            (click)="isEditing.set(false)"
+          >
+            ×
+          </button>
+        </div>
+        <app-supplier-form
+          [weddingId]="weddingId"
+          [supplier]="item"
+          (saved)="onSupplierSaved($event)"
+          (cancelled)="isEditing.set(false)"
+        ></app-supplier-form>
+      </section>
+    }
+
+    <div class="detail-grid">
+      <div class="detail-left">
+        <section class="detail-card" aria-labelledby="contact-heading">
+          <p class="eyebrow">DIRECT CONTACT</p>
+          <h2 id="contact-heading">Contact information</h2>
+
+          <dl class="contact-list">
+            <div>
+              <dt>Email</dt>
+              <dd>
+                @if (item.email) {
+                  <a [href]="'mailto:' + item.email">{{ item.email }}</a>
+                } @else {
+                  <span class="empty-value">Not provided</span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>
+                @if (item.phoneNumber) {
+                  <a [href]="'tel:' + item.phoneNumber">{{ item.phoneNumber }}</a>
+                } @else {
+                  <span class="empty-value">Not provided</span>
+                }
+              </dd>
+            </div>
+            @if (item.isArchived && item.archivedAt) {
+              <div>
+                <dt>Archived on</dt>
+                <dd>{{ item.archivedAt | date: 'mediumDate' }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        <section class="detail-card" aria-labelledby="notes-heading">
+          <p class="eyebrow">NEGOTIATION &amp; SCOPE</p>
+          <h2 id="notes-heading">Notes</h2>
+          @if (item.description) {
+            <p class="notes-body">{{ item.description }}</p>
+          } @else {
+            <p class="empty-value">No negotiation notes added yet.</p>
+          }
+        </section>
+      </div>
+
+      <section class="detail-card vault-card" aria-labelledby="vault-heading">
+        <div class="vault-head">
+          <div>
+            <p class="eyebrow">CONTRACTS &amp; FILES</p>
+            <h2 id="vault-heading">Contracts &amp; Documents</h2>
+          </div>
+          @if (canViewDocuments()) {
+            <span class="badge badge-role">
+              {{ documents().length }} {{ documents().length === 1 ? 'file' : 'files' }}
+            </span>
+          }
+        </div>
+
+        @if (!canViewDocuments()) {
+          <p class="empty-value">
+            Your current role does not have permission to view supplier documents.
+          </p>
+        } @else {
+          @if (docErrorMessage()) {
+            <p class="notice vault-error" role="alert">{{ docErrorMessage() }}</p>
+          }
+
+          @if (canManageDocuments() && !item.isArchived) {
+            <div class="upload-box">
+              <div class="upload-row">
+                <select [(ngModel)]="selectedDocumentType" aria-label="Document category">
+                  @for (docType of documentTypes; track docType.value) {
+                    <option [value]="docType.value">{{ docType.label }}</option>
+                  }
+                </select>
+                <input
+                  #docFileInput
+                  class="file-input"
+                  type="file"
+                  (change)="onFileSelected($event)"
+                />
+              </div>
+              <button
+                class="button button-primary button-sm"
+                type="button"
+                [disabled]="!selectedFile || isUploading()"
+                (click)="uploadDocument(docFileInput)"
+              >
+                {{ isUploading() ? 'Uploading…' : 'Upload document' }}
+              </button>
+            </div>
+          }
+
+          @if (isLoadingDocs()) {
+            <p class="empty-value" role="status">Loading documents…</p>
+          } @else if (documents().length) {
+            <ul class="doc-list">
+              @for (doc of documents(); track doc.id) {
+                <li class="doc-row">
+                  <div class="doc-meta">
+                    <button
+                      class="doc-name-btn"
+                      type="button"
+                      (click)="openPreview(doc)"
+                    >
+                      {{ doc.fileName }}
+                    </button>
+                    <div class="doc-sub">
+                      <span class="badge badge-role">{{ getDocTypeLabel(doc.documentType) }}</span>
+                      <span>Uploaded {{ doc.uploadedAt | date: 'mediumDate' }}</span>
+                    </div>
+                  </div>
+
+                  <div class="doc-actions">
+                    <button
+                      class="button button-secondary button-sm"
+                      type="button"
+                      (click)="openPreview(doc)"
+                    >
+                      Preview
+                    </button>
+                    <button
+                      class="button button-secondary button-sm"
+                      type="button"
+                      (click)="downloadDocument(doc)"
+                    >
+                      Download
+                    </button>
+
+                    @if (canManageDocuments() && !item.isArchived) {
+                      @if (confirmArchiveDocId() === doc.id) {
+                        <button
+                          class="button button-danger button-sm"
+                          type="button"
+                          (click)="archiveDocument(doc.id)"
+                        >
+                          Remove
+                        </button>
+                        <button
+                          class="button button-secondary button-sm"
+                          type="button"
+                          (click)="confirmArchiveDocId.set(null)"
+                        >
+                          Keep
+                        </button>
+                      } @else {
+                        <button
+                          class="button button-danger button-sm"
+                          type="button"
+                          (click)="confirmArchiveDocId.set(doc.id)"
+                        >
+                          Archive
+                        </button>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty-value">No documents uploaded for this vendor yet.</p>
+          }
+        }
+      </section>
+    </div>
+
+    @if (previewDoc(); as activePreview) {
+      <app-document-preview-modal
+        [document]="activePreview"
+        [blob]="previewBlob()"
+        [isLoading]="isLoadingPreview()"
+        [errorMessage]="previewError()"
+        (closed)="closePreview()"
+        (downloadRequested)="downloadDocument($event)"
+      ></app-document-preview-modal>
+    }
+  }
+}

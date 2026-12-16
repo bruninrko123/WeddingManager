@@ -33,6 +33,14 @@ namespace WeddingManager.Infraestructure.Persistence;
             .HasIndex(u => u.Email)
             .IsUnique();
 
+        modelBuilder.Entity<User>()
+            .Property(u => u.Bio)
+            .HasMaxLength(300);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.ProfileImageKey)
+            .HasMaxLength(500);
+
         // Deleting a wedding cascades to its checklist tasks.
         modelBuilder.Entity<WeddingTask>()
             .HasOne(t => t.Wedding)

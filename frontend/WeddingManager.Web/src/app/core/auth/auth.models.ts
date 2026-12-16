@@ -22,11 +22,13 @@ export type WeddingPermission =
   | 'ManageBudget'
   | 'ManageMembers';
 
-/** Authenticated user profile returned by `/api/auth/*`. */
+/** Authenticated user profile returned by `/api/auth/*` and `/api/account/*`. */
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  bio?: string | null;
+  hasProfileImage?: boolean;
 }
 
 /** Session payload returned after login or registration. */

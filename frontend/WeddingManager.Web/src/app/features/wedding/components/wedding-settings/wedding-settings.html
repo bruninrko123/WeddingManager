@@ -1,8 +1,12 @@
 @if (weddingContext.activeWedding(); as wedding) {
   <header class="page-head">
     <p class="eyebrow">WORKSPACE ADMINISTRATION</p>
-    <h1>Settings &amp; Members</h1>
+    <h1>Wedding Settings</h1>
   </header>
+
+  @if (errorMessage()) {
+    <p class="notice" role="alert">{{ errorMessage() }}</p>
+  }
 
   <div class="settings-stack">
     <section class="settings-card" aria-labelledby="details-heading">
@@ -38,116 +42,6 @@
             <dd>{{ wedding.location || 'TBD' }}</dd>
           </div>
         </dl>
-      }
-    </section>
-
-    <section class="settings-card" aria-labelledby="members-heading">
-      <div class="card-head">
-        <div>
-          <p class="eyebrow">COLLABORATORS</p>
-          <h2 id="members-heading">Wedding members</h2>
-        </div>
-      </div>
-
-      @if (memberError()) {
-        <p class="notice" role="alert">{{ memberError() }}</p>
-      }
-      @if (memberNotice()) {
-        <p class="save-note" role="status">{{ memberNotice() }}</p>
-      }
-
-      @if (canManageMembers()) {
-        <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="inviteMember()" novalidate>
-          <div class="field invite-email">
-            <label for="invite-email">Member email</label>
-            <input
-              id="invite-email"
-              type="email"
-              formControlName="email"
-              placeholder="registered.user@example.com"
-            />
-          </div>
-          <div class="field invite-role">
-            <label for="invite-role">Role</label>
-            <select id="invite-role" formControlName="role">
-              @for (role of assignableRoles(); track role) {
-                <option [value]="role">{{ permissionService.getRoleLabel(role) }}</option>
-              }
-            </select>
-          </div>
-          <button class="button button-primary invite-btn" type="submit" [disabled]="isInviting()">
-            {{ isInviting() ? 'Adding…' : 'Add member' }}
-          </button>
-        </form>
-      }
-
-      @if (isLoadingMembers()) {
-        <p class="muted-note" role="status">Loading members…</p>
-      } @else {
-        <ul class="member-list">
-          @for (member of members(); track member.userId) {
-            <li class="member-row">
-              <div class="member-info">
-                <strong>
-                  {{ member.name }}
-                  @if (isCurrentUser(member)) {
-                    <span class="you-tag">(You)</span>
-                  }
-                </strong>
-                <span>{{ member.email }}</span>
-              </div>
-
-              <div class="member-controls">
-                @if (canEditMember(member) && !isLastOwner(member)) {
-                  <select
-                    class="role-select"
-                    [attr.aria-label]="'Role for ' + member.name"
-                    [value]="member.role"
-                    (change)="onRoleChange(member, $event)"
-                  >
-                    @for (role of assignableRoles(); track role) {
-                      <option [value]="role" [selected]="role === member.role">
-                        {{ permissionService.getRoleLabel(role) }}
-                      </option>
-                    }
-                  </select>
-                } @else {
-                  <span class="badge badge-role">
-                    {{ permissionService.getRoleLabel(member.role) }}
-                  </span>
-                }
-
-                @if (canEditMember(member) && !isLastOwner(member)) {
-                  @if (confirmingRemoveId() === member.userId) {
-                    <span class="confirm-text">Remove?</span>
-                    <button
-                      class="button button-danger button-sm"
-                      type="button"
-                      (click)="removeMember(member)"
-                    >
-                      Yes
-                    </button>
-                    <button
-                      class="button button-secondary button-sm"
-                      type="button"
-                      (click)="confirmingRemoveId.set(null)"
-                    >
-                      No
-                    </button>
-                  } @else {
-                    <button
-                      class="text-remove"
-                      type="button"
-                      (click)="confirmingRemoveId.set(member.userId)"
-                    >
-                      Remove
-                    </button>
-                  }
-                }
-              </div>
-            </li>
-          }
-        </ul>
       }
     </section>
 

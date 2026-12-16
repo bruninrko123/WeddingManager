@@ -2,15 +2,24 @@
 
 :root {
   color-scheme: light;
-  --ink: #20342f;
-  --green: #31594d;
-  --green-deep: #203d35;
-  --coral: #d98268;
-  --coral-deep: #b45e49;
-  --muted: #73817b;
-  --line: #e2e8e3;
-  --line-strong: #ccd7d0;
-  --paper: #f7f9f6;
+  --paper: #faf8f5;
+  --surface-subtle: #f3efea;
+  --surface: #ffffff;
+  --ink: #1f1b18;
+  --muted: #665e58;
+  --line: #e6dfd7;
+  --line-strong: #d3c9be;
+  --accent: #9c6b49;
+  --accent-hover: #825537;
+  --accent-soft: #f6ede6;
+  --sage: #4a6b5d;
+  --sage-deep: #395549;
+  --sage-soft: #eaf1ee;
+  --danger: #b54d45;
+  --danger-hover: #963b34;
+  --danger-soft: #fceeeb;
+  --danger-border: #e9c4bf;
+  --focus-ring: rgba(156, 107, 73, 0.28);
   --font-body: 'DM Sans', sans-serif;
   --font-display: 'Playfair Display', Georgia, serif;
   font-family: var(--font-body);
@@ -29,6 +38,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background: var(--paper);
+  color: var(--ink);
 }
 button,
 input,
@@ -52,16 +63,17 @@ textarea {
   width: 30px;
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid var(--coral);
+  border: 1px solid var(--accent);
   border-radius: 50%;
-  color: var(--coral-deep);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
   font-size: 16px;
   font-style: italic;
 }
 
 .eyebrow {
   margin: 0 0 8px;
-  color: var(--green);
+  color: var(--accent);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -90,7 +102,7 @@ textarea {
   gap: 8px;
   padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -99,6 +111,7 @@ textarea {
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
+    color 160ms ease,
     transform 160ms ease;
 }
 
@@ -111,31 +124,32 @@ textarea {
 }
 
 .button-primary {
-  background: var(--green);
-  color: white;
+  background: var(--accent);
+  color: #ffffff;
 }
 .button-primary:hover:not(:disabled) {
-  background: var(--green-deep);
+  background: var(--accent-hover);
 }
 
 .button-secondary {
   border-color: var(--line-strong);
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
 }
 .button-secondary:hover:not(:disabled) {
-  border-color: var(--green);
-  background: white;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .button-danger {
-  border-color: #e4b5a7;
-  background: #fff5f2;
-  color: var(--coral-deep);
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 .button-danger:hover:not(:disabled) {
-  border-color: var(--coral-deep);
-  background: #ffe8e2;
+  border-color: var(--danger);
+  background: #f8dedb;
+  color: var(--danger-hover);
 }
 
 .button-sm {
@@ -151,7 +165,7 @@ textarea {
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: transparent;
+  background: var(--surface);
   color: var(--muted);
   cursor: pointer;
   font-size: 20px;
@@ -166,8 +180,9 @@ textarea {
   margin: 8px 0 24px;
   padding: 24px 28px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--coral);
-  background: white;
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 .field {
@@ -177,7 +192,7 @@ textarea {
 }
 .field label {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .field input,
@@ -185,25 +200,29 @@ textarea {
 .field textarea {
   width: 100%;
   min-height: 40px;
-  padding: 9px 11px;
+  padding: 9px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  background: #fcfdfb;
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
+}
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #8a8179;
 }
 .field textarea {
   min-height: 82px;
   resize: vertical;
 }
 .field-error {
-  color: #a44736;
-  font-size: 11px;
+  color: var(--danger);
+  font-size: 12px;
 }
 .form-error {
   margin: 8px 0 0;
-  color: #a44736;
-  font-size: 12px;
+  color: var(--danger);
+  font-size: 13px;
 }
 
 .pill-group {
@@ -213,57 +232,73 @@ textarea {
 }
 .pill-button {
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 13px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: white;
+  background: var(--surface);
   color: var(--muted);
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 .pill-button:hover {
-  border-color: var(--green);
+  border-color: var(--accent);
   color: var(--ink);
 }
 .pill-button.active {
-  border-color: var(--green);
-  background: var(--green);
-  color: white;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 .badge-researching {
-  background: #eef2ef;
-  color: #4b5d56;
+  background: var(--surface-subtle);
+  color: var(--muted);
 }
 .badge-quoted {
-  background: #fdf0eb;
-  color: var(--coral-deep);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
 }
 .badge-booked {
-  background: #e6f0ec;
-  color: var(--green-deep);
+  background: var(--sage-soft);
+  color: var(--sage-deep);
 }
 .badge-role {
   border: 1px solid var(--line-strong);
-  background: white;
+  background: var(--surface);
   color: var(--ink);
 }
 
 .notice {
   padding: 12px 14px;
-  border-left: 3px solid var(--coral);
-  background: #fff0eb;
-  color: #843f31;
+  border: 1px solid var(--danger-border);
+  border-left: 3px solid var(--danger);
+  border-radius: 6px;
+  background: var(--danger-soft);
+  color: var(--danger-hover);
+  font-size: 13px;
+}
+.save-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #c9dbd3;
+  border-left: 3px solid var(--sage);
+  border-radius: 6px;
+  background: var(--sage-soft);
+  color: var(--sage-deep);
   font-size: 13px;
 }
 .loading-state {
@@ -277,6 +312,6 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 a:focus-visible {
-  outline: 3px solid rgb(217 130 104 / 55%);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }

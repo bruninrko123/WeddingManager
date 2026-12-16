@@ -14,7 +14,7 @@
 }
 .field label {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -23,18 +23,18 @@
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  background: #fcfdfb;
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--ink);
   font-size: 14px;
 }
 
 .field input::placeholder {
-  color: #9aa59f;
+  color: #8a8179;
 }
 .field-error,
 .form-error {
-  color: #a44736;
+  color: var(--danger);
   font-size: 12px;
 }
 .form-error {

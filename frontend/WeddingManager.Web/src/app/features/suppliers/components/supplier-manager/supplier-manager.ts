@@ -1,18 +1,19 @@
-import { ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import { WeddingContextService } from '../../../wedding/services/wedding-context.service';
 import { SUPPLIER_STATUS_LABELS, Supplier, SupplierStatus } from '../../models/supplier';
 import { SupplierService } from '../../services/supplier';
-import { SupplierDrawerComponent } from '../supplier-drawer/supplier-drawer';
 import { SupplierFormComponent } from '../supplier-form/supplier-form';
 
 /**
- * Suppliers directory with Active/Archived view toggle, pipeline status filters, search, and detail drawer.
+ * Suppliers directory with Active/Archived view toggle, pipeline status filters, search, and navigation to details.
  */
 @Component({
   selector: 'app-supplier-manager',
-  imports: [FormsModule, SupplierFormComponent, SupplierDrawerComponent],
+  imports: [FormsModule, RouterLink, SupplierFormComponent],
   templateUrl: './supplier-manager.html',
   styleUrl: './supplier-manager.css',
 })
@@ -20,11 +21,12 @@ export class SupplierManagerComponent {
   readonly weddingContext = inject(WeddingContextService);
   private readonly supplierService = inject(SupplierService);
   private readonly permissionService = inject(WeddingPermissionService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly suppliers = signal<Supplier[]>([]);
-  readonly selectedSupplier = signal<Supplier | null>(null);
-  readonly editingSupplier = signal<Supplier | null>(null);
   readonly isFormOpen = signal(false);
   readonly showArchived = signal(false);
   readonly statusFilter = signal<'all' | SupplierStatus>('all');
@@ -51,12 +53,6 @@ export class SupplierManagerComponent {
       'ViewSupplierDocuments',
     ),
   );
-  readonly canManageDocuments = computed(() =>
-    this.permissionService.hasPermission(
-      this.weddingContext.currentUserRole(),
-      'ManageSupplierDocuments',
-    ),
-  );
 
   readonly filteredSuppliers = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -73,6 +69,10 @@ export class SupplierManagerComponent {
   });
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.showArchived.set(params.get('view') === 'archived');
+    });
+
     // Reload the supplier list whenever the active wedding or Active/Archived tab changes.
     effect(() => {
       const weddingId = this.weddingContext.activeWeddingId();
@@ -85,55 +85,33 @@ export class SupplierManagerComponent {
     });
   }
 
-  /** Switches between Active and Archived supplier views and clears open forms/drawers. */
+  /** Switches between Active and Archived supplier views and syncs the URL query param. */
   toggleArchived(archived: boolean): void {
     if (this.showArchived() === archived) return;
     this.showArchived.set(archived);
-    this.selectedSupplier.set(null);
     this.isFormOpen.set(false);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: archived ? { view: 'archived' } : { view: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   openCreateForm(): void {
-    this.editingSupplier.set(null);
-    this.isFormOpen.set(true);
-  }
-
-  openEditForm(supplier: Supplier): void {
-    this.selectedSupplier.set(null);
-    this.editingSupplier.set(supplier);
     this.isFormOpen.set(true);
   }
 
   closeForm(): void {
     this.isFormOpen.set(false);
-    this.editingSupplier.set(null);
   }
 
-  /** Reloads suppliers after a create/edit and selects the saved supplier in the drawer. */
+  /** Navigates directly to the newly created supplier's detail page. */
   onSupplierSaved(saved: Supplier): void {
     this.isFormOpen.set(false);
-    this.editingSupplier.set(null);
     const weddingId = this.weddingContext.activeWeddingId();
     if (weddingId) {
-      this.loadSuppliers(weddingId, this.showArchived(), saved.id);
-    }
-  }
-
-  /** Closes the drawer and reloads suppliers after archiving one. */
-  onSupplierArchived(): void {
-    this.selectedSupplier.set(null);
-    const weddingId = this.weddingContext.activeWeddingId();
-    if (weddingId) {
-      this.loadSuppliers(weddingId, this.showArchived());
-    }
-  }
-
-  /** Refreshes the list (and keeps the current drawer open) after document upload/archive. */
-  onDocumentsChanged(): void {
-    const weddingId = this.weddingContext.activeWeddingId();
-    const selectedId = this.selectedSupplier()?.id;
-    if (weddingId) {
-      this.loadSuppliers(weddingId, this.showArchived(), selectedId);
+      void this.router.navigate(['/weddings', weddingId, 'suppliers', saved.id]);
     }
   }
 
@@ -147,7 +125,7 @@ export class SupplierManagerComponent {
     return 'badge-researching';
   }
 
-  private loadSuppliers(weddingId: string, archived: boolean, selectId?: string): void {
+  private loadSuppliers(weddingId: string, archived: boolean): void {
     this.isLoading.set(true);
     this.errorMessage.set('');
     const request = archived
@@ -157,9 +135,6 @@ export class SupplierManagerComponent {
     request.subscribe({
       next: (items) => {
         this.suppliers.set(items);
-        if (selectId) {
-          this.selectedSupplier.set(items.find((s) => s.id === selectId) ?? null);
-        }
         this.isLoading.set(false);
         this.changeDetector.markForCheck();
       },
