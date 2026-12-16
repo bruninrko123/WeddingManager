@@ -16,6 +16,12 @@ using WeddingManager.Infraestructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port
+    && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://+:{port}");
+}
+
 // Allow local Angular dev server requests during development.
 builder.Services.AddCors(options =>
 {
@@ -111,6 +117,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 if (app.Environment.IsDevelopment())
 {
