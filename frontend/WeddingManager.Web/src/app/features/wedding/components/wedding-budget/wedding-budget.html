@@ -1,13 +1,553 @@
-<header class="placeholder-head">
-  <p class="eyebrow">FINANCIAL PLANNING</p>
-  <h1>Budget &amp; Expenses</h1>
-</header>
+@if (weddingContext.activeWeddingId()) {
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">FINANCIAL OVERVIEW</p>
+      <h1>Budget &amp; Expenses</h1>
+      <p class="page-subtitle">
+        Track planned spending, vendor commitments, and upcoming installment due dates.
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <button class="button button-primary" type="button" (click)="openAddExpenseModal()">
+        + Add Expense
+      </button>
+    </div>
+  </header>
 
-<section class="placeholder-card">
-  <span class="placeholder-mark" aria-hidden="true">✳</span>
-  <h2>Calm expense tracking is on its way.</h2>
-  <p>
-    Venue deposits, supplier quotes, and payment milestones will live here—visible only to
-    owners, partners, and planners.
-  </p>
-</section>
+  @if (errorMessage()) {
+    <p class="notice budget-error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isLoading() && !summary()) {
+    <div class="loading-state" role="status">Tallying your wedding budget…</div>
+  } @else if (summary(); as data) {
+    <section class="surface-card summary-card" aria-label="Budget summary">
+      <div class="donut-wrap">
+        <svg class="donut-svg" viewBox="0 0 110 110" aria-hidden="true">
+          <circle class="donut-track" cx="55" cy="55" r="44" />
+          <circle
+            class="donut-fill"
+            [class]="donutToneClass()"
+            cx="55"
+            cy="55"
+            r="44"
+            [attr.stroke-dasharray]="donutDashArray()"
+          />
+        </svg>
+        <div class="donut-center">
+          <strong>{{ data.percentageUsed | number: '1.0-0' }}%</strong>
+          <span>committed</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-cell">
+          <span class="kpi-label">Planned budget</span>
+          @if (isEditingPlanned()) {
+            <div class="planned-edit">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                aria-label="Planned budget amount"
+                [(ngModel)]="plannedBudgetInput"
+                placeholder="e.g. 25000"
+              />
+              <button
+                class="button button-primary button-sm"
+                type="button"
+                [disabled]="isSavingPlanned()"
+                (click)="savePlannedBudget()"
+              >
+                Save
+              </button>
+              <button
+                class="button button-secondary button-sm"
+                type="button"
+                (click)="isEditingPlanned.set(false)"
+              >
+                Cancel
+              </button>
+            </div>
+          } @else {
+            <div class="planned-display">
+              <strong class="kpi-num">
+                {{ data.plannedBudget !== null ? (data.plannedBudget | currency) : 'Not set' }}
+              </strong>
+              <button
+                class="button button-ghost button-sm"
+                type="button"
+                (click)="startEditPlannedBudget()"
+              >
+                {{ data.plannedBudget !== null ? 'Edit' : 'Set target' }}
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="kpi-cell">
+          <span class="kpi-label">Total committed</span>
+          <strong class="kpi-num">{{ data.totalCommitted | currency }}</strong>
+        </div>
+
+        <div class="kpi-cell">
+          <span class="kpi-label">Paid so far</span>
+          <strong class="kpi-num kpi-sage">{{ data.totalPaid | currency }}</strong>
+        </div>
+
+        <div class="kpi-cell">
+          <span class="kpi-label">Remaining to pay</span>
+          <strong class="kpi-num">{{ data.totalRemainingToPay | currency }}</strong>
+        </div>
+
+        @if (data.remainingBudget !== null) {
+          <div class="kpi-cell">
+            <span class="kpi-label">Budget headroom</span>
+            <strong class="kpi-num" [class.kpi-danger]="data.remainingBudget < 0">
+              {{ data.remainingBudget | currency }}
+            </strong>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="budget-section" aria-labelledby="upcoming-installments-heading">
+      <div class="section-heading budget-section-head">
+        <div>
+          <p class="eyebrow">PAYMENT SCHEDULE</p>
+          <h2 id="upcoming-installments-heading">Upcoming installments</h2>
+        </div>
+        @if (data.overdueInstallmentCount > 0) {
+          <span class="badge badge-overdue">
+            {{ data.overdueInstallmentCount }} overdue
+          </span>
+        }
+      </div>
+
+      @if (data.upcomingInstallments.length) {
+        <ul class="divider-list">
+          @for (item of data.upcomingInstallments; track item.id) {
+            <li
+              class="divider-row installment-due-row"
+              [class.due-overdue]="item.isOverdue"
+              [class.due-soon]="isDueSoon(item)"
+            >
+              <div class="due-info">
+                <strong>
+                  {{ item.expenseTitle }}
+                  <span class="inst-step">
+                    · Installment {{ item.installmentNumber }} of {{ item.totalInstallments }}
+                  </span>
+                </strong>
+                <span class="due-meta">
+                  {{ getCategoryLabel(item.category) }}
+                  @if (item.supplierName) {
+                    · {{ item.supplierName }}
+                  }
+                  · Due {{ item.dueDate | date: 'mediumDate' }}
+                </span>
+              </div>
+              <div class="due-right">
+                <strong class="due-amount">{{ item.amount | currency }}</strong>
+                @if (item.isOverdue) {
+                  <span class="badge badge-overdue">Overdue</span>
+                } @else if (isDueSoon(item)) {
+                  <span class="badge badge-quoted">Due soon</span>
+                }
+                <button
+                  class="button button-secondary button-sm"
+                  type="button"
+                  (click)="toggleInstallmentPaid(item.expenseId, item.id, true)"
+                >
+                  Mark paid
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-inline">No unpaid installments scheduled right now.</p>
+      }
+    </section>
+
+    <section class="budget-section" aria-labelledby="expenses-heading">
+      <div class="section-heading budget-section-head">
+        <div>
+          <p class="eyebrow">LEDGER</p>
+          <h2 id="expenses-heading">Expenses ({{ data.expenses.length }})</h2>
+        </div>
+
+        <div class="expense-filters">
+          <select
+            aria-label="Filter expenses by category"
+            [value]="categoryFilter()"
+            (change)="onCategoryFilterChange($any($event.target).value)"
+          >
+            <option value="all">All categories</option>
+            @for (cat of categoryOptions; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+
+          <select
+            aria-label="Filter expenses by status"
+            [value]="statusFilter()"
+            (change)="onStatusFilterChange($any($event.target).value)"
+          >
+            <option value="all">All statuses</option>
+            @for (st of statusOptions; track st.value) {
+              <option [value]="st.value">{{ st.label }}</option>
+            }
+          </select>
+
+          <input
+            type="search"
+            placeholder="Search expenses…"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            aria-label="Search expenses"
+          />
+        </div>
+      </div>
+
+      @if (filteredExpenses().length) {
+        <ul class="divider-list">
+          @for (expense of filteredExpenses(); track expense.id) {
+            <li class="divider-row expense-row">
+              <div class="expense-main">
+                <div class="expense-copy">
+                  <div class="expense-title-line">
+                    <h3>{{ expense.title }}</h3>
+                    <span class="badge" [class]="getStatusClass(expense.status)">
+                      {{ getStatusLabel(expense.status) }}
+                    </span>
+                  </div>
+                  <p class="expense-sub">
+                    {{ getCategoryLabel(expense.category) }}
+                    @if (expense.supplierName) {
+                      · {{ expense.supplierName }}
+                    }
+                    @if (expense.installments.length) {
+                      · {{ expense.installments.length }} installments
+                    } @else if (expense.dueDate) {
+                      · Due {{ expense.dueDate | date: 'mediumDate' }}
+                    }
+                  </p>
+                </div>
+
+                <div class="expense-amounts">
+                  <strong>{{ expense.totalAmount | currency }}</strong>
+                  <span>{{ expense.paidAmount | currency }} paid</span>
+                </div>
+
+                <div class="expense-actions">
+                  @if (expense.installments.length) {
+                    <button
+                      class="button button-secondary button-sm"
+                      type="button"
+                      (click)="toggleExpand(expense.id)"
+                    >
+                      {{ expandedExpenseIds()[expense.id] ? 'Hide schedule' : 'Installments' }}
+                    </button>
+                  } @else if (expense.status !== ExpenseStatus.Cancelled) {
+                    <button
+                      class="button button-secondary button-sm"
+                      type="button"
+                      (click)="toggleOneTimePaid(expense)"
+                    >
+                      {{ expense.status === ExpenseStatus.Paid ? 'Mark unpaid' : 'Mark paid' }}
+                    </button>
+                  }
+                  <button
+                    class="button button-secondary button-sm"
+                    type="button"
+                    (click)="openEditExpenseModal(expense)"
+                  >
+                    Edit
+                  </button>
+                  @if (confirmingDeleteId() === expense.id) {
+                    <button
+                      class="button button-danger button-sm"
+                      type="button"
+                      (click)="deleteExpense(expense.id)"
+                    >
+                      Remove
+                    </button>
+                    <button
+                      class="button button-secondary button-sm"
+                      type="button"
+                      (click)="confirmingDeleteId.set(null)"
+                    >
+                      Keep
+                    </button>
+                  } @else {
+                    <button
+                      class="button button-ghost button-sm delete-btn"
+                      type="button"
+                      (click)="confirmingDeleteId.set(expense.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (expense.installments.length && expandedExpenseIds()[expense.id]) {
+                <ul class="installment-sublist">
+                  @for (inst of expense.installments; track inst.id) {
+                    <li class="installment-item">
+                      <label class="inst-check">
+                        <input
+                          type="checkbox"
+                          [checked]="inst.isPaid"
+                          [disabled]="expense.status === ExpenseStatus.Cancelled"
+                          (change)="toggleInstallmentPaid(expense.id, inst.id)"
+                        />
+                        <span>
+                          #{{ inst.installmentNumber }} · Due {{ inst.dueDate | date: 'mediumDate' }}
+                        </span>
+                      </label>
+                      <div class="inst-right">
+                        @if (inst.isPaid && inst.paidDate) {
+                          <span class="badge badge-paid">Paid {{ inst.paidDate | date: 'mediumDate' }}</span>
+                        } @else if (inst.isOverdue) {
+                          <span class="badge badge-overdue">Overdue</span>
+                        }
+                        <strong>{{ inst.amount | currency }}</strong>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="empty-editorial">
+          <h2>{{ data.expenses.length ? 'No matching expenses.' : 'No expenses recorded yet.' }}</h2>
+          <p>
+            {{
+              data.expenses.length
+                ? 'Adjust your filters or search query above.'
+                : 'Add venue deposits, catering quotes, or installment plans to keep your wedding budget on track.'
+            }}
+          </p>
+          @if (!data.expenses.length) {
+            <button class="button button-primary" type="button" (click)="openAddExpenseModal()">
+              + Add your first expense
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (isModalOpen()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <section
+        class="modal-dialog modal-dialog-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-modal-heading"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">{{ editingExpenseId() ? 'UPDATE EXPENSE' : 'NEW EXPENSE' }}</p>
+            <h2 id="expense-modal-heading">
+              {{ editingExpenseId() ? 'Edit expense' : 'Add an expense' }}
+            </h2>
+          </div>
+          <button class="icon-button" type="button" aria-label="Close dialog" (click)="closeModal()">
+            ×
+          </button>
+        </div>
+
+        <form class="expense-form" (ngSubmit)="saveExpense()" novalidate>
+          <div class="expense-form-grid">
+            <div class="field field-wide">
+              <label for="exp-title">Expense title</label>
+              <input
+                id="exp-title"
+                name="formTitle"
+                type="text"
+                [(ngModel)]="formTitle"
+                placeholder="e.g. Reception Venue Deposit & Balance"
+              />
+            </div>
+
+            <div class="field">
+              <label for="exp-category">Category</label>
+              <select id="exp-category" name="formCategory" [(ngModel)]="formCategory">
+                @for (cat of categoryOptions; track cat.value) {
+                  <option [value]="cat.value">{{ cat.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="exp-amount">Total amount</label>
+              <input
+                id="exp-amount"
+                name="formTotalAmount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="formTotalAmount"
+                placeholder="0.00"
+              />
+            </div>
+
+            <div class="field">
+              <label for="exp-supplier">
+                Linked supplier <span class="field-optional">(optional)</span>
+              </label>
+              <select id="exp-supplier" name="formSupplierId" [(ngModel)]="formSupplierId">
+                <option value="">None</option>
+                @for (sup of suppliers(); track sup.id) {
+                  <option [value]="sup.id">{{ sup.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Payment schedule</label>
+              <div class="pill-group">
+                <button
+                  class="pill-button"
+                  type="button"
+                  [class.active]="paymentMode === 'one-time'"
+                  (click)="setPaymentMode('one-time')"
+                >
+                  One-time
+                </button>
+                <button
+                  class="pill-button"
+                  type="button"
+                  [class.active]="paymentMode === 'installments'"
+                  (click)="setPaymentMode('installments')"
+                >
+                  Split into installments
+                </button>
+              </div>
+            </div>
+
+            @if (paymentMode === 'one-time') {
+              <div class="field">
+                <label for="exp-status">Status</label>
+                <select id="exp-status" name="formStatus" [(ngModel)]="formStatus">
+                  @for (st of oneTimeStatusOptions; track st.value) {
+                    <option [value]="st.value">{{ st.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="exp-due">
+                  Due date <span class="field-optional">(optional)</span>
+                </label>
+                <input id="exp-due" name="formDueDate" type="date" [(ngModel)]="formDueDate" />
+              </div>
+            } @else {
+              <div class="field field-wide split-box">
+                <div class="split-controls">
+                  <div class="field">
+                    <label for="split-count">Number of installments</label>
+                    <input
+                      id="split-count"
+                      name="autoSplitCount"
+                      type="number"
+                      min="2"
+                      max="48"
+                      [(ngModel)]="autoSplitCount"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="split-start">First due date</label>
+                    <input
+                      id="split-start"
+                      name="firstInstallmentDate"
+                      type="date"
+                      [(ngModel)]="firstInstallmentDate"
+                    />
+                  </div>
+                  <button
+                    class="button button-secondary button-sm split-btn"
+                    type="button"
+                    (click)="applyAutoSplit()"
+                  >
+                    Auto-split evenly
+                  </button>
+                </div>
+
+                @if (installmentRows.length) {
+                  <div class="installment-editor-list">
+                    @for (row of installmentRows; track $index) {
+                      <div class="installment-editor-row">
+                        <span class="inst-num">#{{ $index + 1 }}</span>
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          [name]="'instAmt' + $index"
+                          [(ngModel)]="row.amount"
+                          aria-label="Installment amount"
+                        />
+                        <input
+                          type="date"
+                          [name]="'instDue' + $index"
+                          [(ngModel)]="row.dueDate"
+                          aria-label="Installment due date"
+                        />
+                        <label class="inst-paid-toggle">
+                          <input
+                            type="checkbox"
+                            [name]="'instPaid' + $index"
+                            [(ngModel)]="row.isPaid"
+                          />
+                          <span>Paid</span>
+                        </label>
+                      </div>
+                    }
+                    <p class="split-sum" [class.split-mismatch]="installmentDifference !== 0">
+                      Sum: {{ installmentSum | currency }}
+                      @if (installmentDifference !== 0) {
+                        <span>(difference {{ installmentDifference | currency }})</span>
+                      }
+                    </p>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="field field-wide">
+              <label for="exp-notes">
+                Notes <span class="field-optional">(optional)</span>
+              </label>
+              <textarea
+                id="exp-notes"
+                name="formNotes"
+                rows="2"
+                [(ngModel)]="formNotes"
+                placeholder="Payment method, contract reference, or reminders"
+              ></textarea>
+            </div>
+          </div>
+
+          @if (modalError()) {
+            <p class="notice" role="alert">{{ modalError() }}</p>
+          }
+
+          <div class="form-actions">
+            <button class="button button-secondary" type="button" (click)="closeModal()">
+              Cancel
+            </button>
+            <button class="button button-primary" type="submit" [disabled]="isSavingExpense()">
+              {{ isSavingExpense() ? 'Saving…' : editingExpenseId() ? 'Save changes' : 'Add expense' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+}

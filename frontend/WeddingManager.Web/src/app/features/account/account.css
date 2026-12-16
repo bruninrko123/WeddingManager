@@ -47,10 +47,9 @@
 .account-card {
   padding: 26px 28px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: 0 2px 10px rgb(31 27 24 / 4%);
+  box-shadow: var(--shadow-soft);
 }
 
 .card-head h2 {

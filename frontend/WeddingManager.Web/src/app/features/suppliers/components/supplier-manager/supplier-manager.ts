@@ -1,15 +1,31 @@
-import { ChangeDetectorRef, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import { WeddingContextService } from '../../../wedding/services/wedding-context.service';
-import { SUPPLIER_STATUS_LABELS, Supplier, SupplierStatus } from '../../models/supplier';
+import {
+  SUPPLIER_CATEGORY_LABELS,
+  SUPPLIER_STATUS_LABELS,
+  Supplier,
+  SupplierCategory,
+  SupplierStatus,
+} from '../../models/supplier';
 import { SupplierService } from '../../services/supplier';
 import { SupplierFormComponent } from '../supplier-form/supplier-form';
 
 /**
- * Suppliers directory with Active/Archived view toggle, pipeline status filters, search, and navigation to details.
+ * Clean divider-separated Suppliers directory with Active/Archived toggle,
+ * pipeline status & category filters, search, and navigation to details.
  */
 @Component({
   selector: 'app-supplier-manager',
@@ -30,20 +46,34 @@ export class SupplierManagerComponent {
   readonly isFormOpen = signal(false);
   readonly showArchived = signal(false);
   readonly statusFilter = signal<'all' | SupplierStatus>('all');
+  readonly categoryFilter = signal<'all' | SupplierCategory>('all');
   readonly searchQuery = signal('');
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
 
   readonly SupplierStatus = SupplierStatus;
+  readonly SupplierCategory = SupplierCategory;
 
   readonly statusOptions: { value: 'all' | SupplierStatus; label: string }[] = [
-    { value: 'all', label: 'All' },
+    { value: 'all', label: 'All stages' },
     { value: SupplierStatus.Researching, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Researching] },
     { value: SupplierStatus.Quoted, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Quoted] },
     { value: SupplierStatus.Booked, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Booked] },
   ];
 
-  // Role-based UI gates; backend policies enforce the same permissions on API calls.
+  readonly categoryOptions: { value: 'all' | SupplierCategory; label: string }[] = [
+    { value: 'all', label: 'All categories' },
+    { value: SupplierCategory.Venue, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Venue] },
+    { value: SupplierCategory.Catering, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Catering] },
+    { value: SupplierCategory.Photography, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Photography] },
+    { value: SupplierCategory.FloralsAndDecor, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.FloralsAndDecor] },
+    { value: SupplierCategory.MusicAndDj, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.MusicAndDj] },
+    { value: SupplierCategory.AttireAndBeauty, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.AttireAndBeauty] },
+    { value: SupplierCategory.Planning, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Planning] },
+    { value: SupplierCategory.Transport, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Transport] },
+    { value: SupplierCategory.Other, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Other] },
+  ];
+
   readonly canManageSuppliers = computed(() =>
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ManageSuppliers'),
   );
@@ -57,10 +87,21 @@ export class SupplierManagerComponent {
   readonly filteredSuppliers = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const status = this.statusFilter();
+    const category = this.categoryFilter();
     return this.suppliers().filter((supplier) => {
       if (status !== 'all' && supplier.status !== status) return false;
+      if (category !== 'all' && (supplier.category ?? SupplierCategory.Other) !== category) {
+        return false;
+      }
       if (!query) return true;
-      const haystack = [supplier.name, supplier.email, supplier.phoneNumber, supplier.description]
+      const categoryLabel = this.getCategoryLabel(supplier.category);
+      const haystack = [
+        supplier.name,
+        categoryLabel,
+        supplier.email,
+        supplier.phoneNumber,
+        supplier.description,
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -70,10 +111,19 @@ export class SupplierManagerComponent {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      this.showArchived.set(params.get('view') === 'archived');
+      const archived = params.get('view') === 'archived';
+      this.showArchived.set(archived);
+      if (params.get('compose') === '1' && !archived) {
+        this.isFormOpen.set(true);
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { compose: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
     });
 
-    // Reload the supplier list whenever the active wedding or Active/Archived tab changes.
     effect(() => {
       const weddingId = this.weddingContext.activeWeddingId();
       const archived = this.showArchived();
@@ -83,6 +133,13 @@ export class SupplierManagerComponent {
       }
       this.loadSuppliers(weddingId, archived);
     });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isFormOpen()) {
+      this.closeForm();
+    }
   }
 
   /** Switches between Active and Archived supplier views and syncs the URL query param. */
@@ -96,6 +153,10 @@ export class SupplierManagerComponent {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  onCategoryFilterChange(value: string): void {
+    this.categoryFilter.set(value === 'all' ? 'all' : (Number(value) as SupplierCategory));
   }
 
   openCreateForm(): void {
@@ -123,6 +184,10 @@ export class SupplierManagerComponent {
     if (status === SupplierStatus.Booked) return 'badge-booked';
     if (status === SupplierStatus.Quoted) return 'badge-quoted';
     return 'badge-researching';
+  }
+
+  getCategoryLabel(category: SupplierCategory | null | undefined): string {
+    return SUPPLIER_CATEGORY_LABELS[category ?? SupplierCategory.Other] ?? 'Other';
   }
 
   private loadSuppliers(weddingId: string, archived: boolean): void {

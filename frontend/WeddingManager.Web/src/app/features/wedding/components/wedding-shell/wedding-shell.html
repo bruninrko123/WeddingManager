@@ -7,11 +7,20 @@
       [attr.aria-expanded]="isMobileMenuOpen"
       (click)="isMobileMenuOpen = !isMobileMenuOpen"
     >
-      ☰
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </svg>
     </button>
     <a class="brand" routerLink="/weddings">
-      <span class="brand-mark" aria-hidden="true">V</span>
-      <span>vow &amp; venue</span>
+      <span class="brand-mark-svg" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65">
+          <circle cx="10.5" cy="14" r="6.5" />
+          <circle cx="17.5" cy="14" r="6.5" />
+        </svg>
+      </span>
+      <span>Vow &amp; Venue</span>
     </a>
   </header>
 
@@ -23,8 +32,13 @@
     <div class="sidebar-top">
       <div class="sidebar-brand-row">
         <a class="brand" routerLink="/weddings" (click)="closeMobileMenu()">
-          <span class="brand-mark" aria-hidden="true">V</span>
-          <span>vow &amp; venue</span>
+          <span class="brand-mark-svg" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65">
+              <circle cx="10.5" cy="14" r="6.5" />
+              <circle cx="17.5" cy="14" r="6.5" />
+            </svg>
+          </span>
+          <span>Vow &amp; Venue</span>
         </a>
         <button
           class="icon-button mobile-close"
@@ -37,11 +51,11 @@
       </div>
 
       <a class="all-weddings-link" routerLink="/weddings" (click)="closeMobileMenu()">
-        ← All my weddings
+        ← All weddings
       </a>
 
       <div class="switcher-box">
-        <label for="sidebar-wedding-switch">Active wedding</label>
+        <label for="sidebar-wedding-switch">Celebration</label>
         <select
           id="sidebar-wedding-switch"
           [value]="weddingContext.activeWeddingId() ?? ''"
@@ -59,16 +73,72 @@
       </div>
 
       <nav class="sidebar-nav">
-        <a routerLink="overview" routerLinkActive="active" (click)="closeMobileMenu()">Overview</a>
-        <a routerLink="tasks" routerLinkActive="active" (click)="closeMobileMenu()">Tasks</a>
-        <a routerLink="suppliers" routerLinkActive="active" (click)="closeMobileMenu()">Suppliers</a>
-        <a routerLink="people" routerLinkActive="active" (click)="closeMobileMenu()">People</a>
-        <a routerLink="gallery" routerLinkActive="active" (click)="closeMobileMenu()">Gallery</a>
+        <a routerLink="overview" routerLinkActive="active" (click)="closeMobileMenu()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          </svg>
+          <span>Overview</span>
+        </a>
+
+        <a routerLink="tasks" routerLinkActive="active" (click)="closeMobileMenu()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span class="nav-label">Tasks</span>
+          @if ((weddingContext.openTaskCount() ?? 0) > 0) {
+            <span class="nav-badge" aria-label="Open tasks">{{ weddingContext.openTaskCount() }}</span>
+          }
+        </a>
+
+        <a routerLink="suppliers" routerLinkActive="active" (click)="closeMobileMenu()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          <span>Suppliers</span>
+        </a>
+
+        <a routerLink="people" routerLinkActive="active" (click)="closeMobileMenu()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>People</span>
+        </a>
+
+        <a routerLink="gallery" routerLinkActive="active" (click)="closeMobileMenu()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2.5" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <span>Gallery</span>
+        </a>
+
         @if (canManageBudget()) {
-          <a routerLink="budget" routerLinkActive="active" (click)="closeMobileMenu()">Budget</a>
+          <a routerLink="budget" routerLinkActive="active" (click)="closeMobileMenu()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0" />
+              <line x1="12" y1="6" x2="12" y2="18" />
+            </svg>
+            <span>Budget</span>
+          </a>
         }
+
         <a routerLink="settings" routerLinkActive="active" (click)="closeMobileMenu()">
-          Wedding Settings
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Wedding Settings</span>
         </a>
       </nav>
     </div>
@@ -84,12 +154,12 @@
           ></app-user-avatar>
           <div class="user-summary">
             <strong>{{ user.name }}</strong>
-            <span>{{ user.email }}</span>
+            <span>My account</span>
           </div>
           <span class="account-cue" aria-hidden="true">→</span>
         </a>
       }
-      <button class="button button-secondary button-sm signout-btn" type="button" (click)="signOut()">
+      <button class="button button-ghost button-sm signout-btn" type="button" (click)="signOut()">
         Sign out
       </button>
     </div>
@@ -99,9 +169,11 @@
     @if (weddingContext.error()) {
       <p class="notice" role="alert">{{ weddingContext.error() }}</p>
     } @else if (weddingContext.isLoading() && !weddingContext.activeWedding()) {
-      <div class="loading-state" role="status">Opening your workspace…</div>
+      <div class="loading-state" role="status">Opening your celebration workspace…</div>
     } @else if (weddingContext.activeWedding()) {
-      <router-outlet></router-outlet>
+      <div class="workspace-content page-enter">
+        <router-outlet></router-outlet>
+      </div>
     }
   </main>
 </div>

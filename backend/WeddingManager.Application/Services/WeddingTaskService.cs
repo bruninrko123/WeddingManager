@@ -35,7 +35,7 @@ namespace WeddingManager.Application.Services
                 Id = Guid.NewGuid(),
                 WeddingId = weddingId,
                 Title = createWeddingTaskDto.Title,
-                Description = createWeddingTaskDto.Description,
+                Description = createWeddingTaskDto.Description ?? "",
                 DueDate = createWeddingTaskDto.DueDate
             };
 
@@ -72,7 +72,7 @@ namespace WeddingManager.Application.Services
             }
 
             weddingTask.Title = updateWeddingTaskDto.Title;
-            weddingTask.Description = updateWeddingTaskDto.Description;
+            weddingTask.Description = updateWeddingTaskDto.Description ?? "";
             weddingTask.DueDate = updateWeddingTaskDto.DueDate;
             weddingTask.IsCompleted = updateWeddingTaskDto.IsCompleted;
 

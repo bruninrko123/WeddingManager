@@ -22,6 +22,91 @@ namespace WeddingManager.Infraestructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.Expense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly?>("PaidDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("WeddingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("WeddingId");
+
+                    b.ToTable("Expenses");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.ExpenseInstallment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ExpenseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("InstallmentNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("PaidDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseId");
+
+                    b.ToTable("ExpenseInstallments");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.Supplier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -30,6 +115,11 @@ namespace WeddingManager.Infraestructure.Migrations
 
                     b.Property<DateTime?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Category")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(9);
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -151,12 +241,63 @@ namespace WeddingManager.Infraestructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<decimal?>("PlannedBudget")
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<DateOnly>("WeddingDate")
                         .HasColumnType("date");
 
                     b.HasKey("Id");
 
                     b.ToTable("Weddings");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Category")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(5);
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WeddingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("WeddingId", "UploadedAt");
+
+                    b.ToTable("WeddingImages");
                 });
 
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTask", b =>
@@ -169,7 +310,7 @@ namespace WeddingManager.Infraestructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateOnly>("DueDate")
+                    b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
                     b.Property<bool>("IsCompleted")
@@ -212,6 +353,35 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.ToTable("WeddingUsers");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.Expense", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
+                        .WithMany("Expenses")
+                        .HasForeignKey("WeddingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Supplier");
+
+                    b.Navigation("Wedding");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.ExpenseInstallment", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.Expense", "Expense")
+                        .WithMany("Installments")
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Expense");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.Supplier", b =>
                 {
                     b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
@@ -232,6 +402,25 @@ namespace WeddingManager.Infraestructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingImage", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.User", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
+                        .WithMany("WeddingImages")
+                        .HasForeignKey("WeddingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UploadedByUser");
+
+                    b.Navigation("Wedding");
                 });
 
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTask", b =>
@@ -264,6 +453,11 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("Wedding");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.Expense", b =>
+                {
+                    b.Navigation("Installments");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.Supplier", b =>
                 {
                     b.Navigation("SupplierDocuments");
@@ -276,6 +470,10 @@ namespace WeddingManager.Infraestructure.Migrations
 
             modelBuilder.Entity("WeddingManager.Domain.Entities.Wedding", b =>
                 {
+                    b.Navigation("Expenses");
+
+                    b.Navigation("WeddingImages");
+
                     b.Navigation("WeddingTasks");
 
                     b.Navigation("WeddingUsers");

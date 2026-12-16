@@ -9,8 +9,10 @@ import { WeddingContextService } from '../../../wedding/services/wedding-context
 import {
   DOCUMENT_TYPE_LABELS,
   DocumentType,
+  SUPPLIER_CATEGORY_LABELS,
   SUPPLIER_STATUS_LABELS,
   Supplier,
+  SupplierCategory,
   SupplierDocument,
   SupplierStatus,
 } from '../../models/supplier';
@@ -130,6 +132,10 @@ export class SupplierDetailComponent {
     return 'badge-researching';
   }
 
+  getCategoryLabel(category: SupplierCategory | null | undefined): string {
+    return SUPPLIER_CATEGORY_LABELS[category ?? SupplierCategory.Other] ?? 'Other';
+  }
+
   getDocTypeLabel(type: DocumentType | null): string {
     if (!type) return 'Document';
     return DOCUMENT_TYPE_LABELS[type] ?? 'Document';
@@ -151,6 +157,7 @@ export class SupplierDetailComponent {
         phoneNumber: current.phoneNumber ?? '',
         description: current.description ?? '',
         status: nextStatus,
+        category: current.category ?? SupplierCategory.Other,
       })
       .subscribe({
         next: (updated) => {

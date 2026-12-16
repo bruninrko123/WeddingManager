@@ -1,330 +1,143 @@
-:host {
-  display: block;
-}
-
-.tasks-page-head {
+.tasks-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
-.tasks-page-head h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 500;
-}
-
-.task-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.85fr);
-  gap: 32px;
-  padding-top: 22px;
-}
-
-.task-list {
-  display: flex;
-  flex-direction: column;
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin-bottom: 18px;
+}
+
+.tasks-error {
+  margin-bottom: 18px;
 }
 
 .task-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: start;
   gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 2px 8px rgb(31 27 24 / 4%);
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
 }
 
-.task-row.task-editing {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
-.completion-control {
+.task-check {
   position: relative;
-  display: block;
   width: 22px;
   height: 22px;
-  margin-top: 1px;
+  margin-top: 2px;
   cursor: pointer;
 }
-.completion-control input {
+
+.task-check input {
   position: absolute;
   width: 1px;
   height: 1px;
   opacity: 0;
 }
-.completion-control span {
-  display: block;
+
+.task-check span {
   width: 22px;
   height: 22px;
+  display: grid;
+  place-items: center;
   border: 1.5px solid var(--line-strong);
   border-radius: 50%;
   background: var(--surface);
+  color: transparent;
   transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
-}
-.completion-control:hover span {
-  border-color: var(--sage);
-}
-.completion-control input:checked + span {
-  border-color: var(--sage);
-  background: var(--sage);
-  animation: checkPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.completion-control input:checked + span::after {
-  content: '';
-  display: block;
-  width: 5px;
-  height: 10px;
-  margin: 3px 7px;
-  border: solid #ffffff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 }
 
-.task-title-row {
+.task-check input:checked + span {
+  border-color: var(--sage);
+  background: var(--sage);
+  color: #ffffff;
+  transform: scale(1.04);
+}
+
+.task-body {
+  min-width: 0;
+}
+
+.task-title-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: 10px;
 }
 
-.task-copy h3 {
+.task-title-line h3 {
   margin: 0;
-  color: var(--ink);
+  font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
+  transition: color 160ms ease;
 }
-.task-copy p {
-  margin: 0 0 6px;
+
+.task-complete .task-title-line h3 {
   color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.5;
+  text-decoration: line-through;
 }
+
 .task-due {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-hover);
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
 }
-.badge-editing {
-  background: var(--accent-soft);
-  border: 1px solid #dfc5b2;
-  color: var(--accent-hover);
+
+.task-due-overdue {
+  background: var(--danger-soft);
+  color: var(--danger-hover);
 }
-.task-complete .task-copy h3 {
+
+.task-notes {
+  margin: 4px 0 0;
   color: var(--muted);
-  text-decoration: line-through;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .task-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding-top: 1px;
+  gap: 6px;
 }
 
-.pill-action {
-  min-height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
-}
-.pill-action:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-hover);
-}
-.pill-action-danger {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
+.delete-trigger {
   color: var(--danger);
 }
-.pill-action-danger:hover {
-  border-color: var(--danger);
-  background: #f8dedb;
+
+.delete-trigger:hover {
+  background: var(--danger-soft);
   color: var(--danger-hover);
 }
-.pill-action-danger-solid {
-  border-color: var(--danger);
-  background: var(--danger);
-  color: #ffffff;
-}
-.pill-action-danger-solid:hover {
-  border-color: var(--danger-hover);
-  background: var(--danger-hover);
-  color: #ffffff;
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
-/* Sticky side-by-side editor stays visible while scrolling long task lists on >= 640px viewports. */
-.task-editor {
-  position: sticky;
-  top: 24px;
-  align-self: start;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 4px 14px rgb(31 27 24 / 5%);
-  transition: border-top-color 220ms ease;
-}
-.task-editor.is-editing {
-  border-top-color: var(--sage);
-}
-.task-editor.mode-animating {
-  animation: editorModeShift 220ms ease;
-}
-
-.editor-kicker {
-  margin: 0 0 8px;
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  transition: color 220ms ease;
-}
-.task-editor.is-editing .editor-kicker {
-  color: var(--sage);
-}
-.task-editor > h3 {
-  margin: 0 0 16px;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
-}
-.task-editor form {
+.composer-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-.task-editor label {
-  font-size: 13px;
-}
-.label-optional {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.task-editor input,
-.task-editor textarea {
-  border-color: var(--line-strong);
-  font-size: 14px;
-}
-.task-editor textarea {
-  min-height: 82px;
-}
-.editor-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 4px;
-}
-.save-task:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-.task-empty,
-.task-state {
-  padding: 40px 20px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-  text-align: center;
-}
-.empty-spark {
-  color: var(--accent);
-  font-size: 25px;
-}
-.task-empty h3 {
-  margin: 9px 0 5px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 500;
-}
-.task-empty p {
-  margin: 0;
-  font-size: 13px;
-}
-.starter-btn {
-  margin-top: 16px;
-}
-.task-error {
-  margin: 0 0 14px;
+  gap: 16px;
 }
 
-@keyframes checkPop {
-  0% {
-    transform: scale(0.85);
-  }
-  55% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes editorModeShift {
-  0% {
-    opacity: 0.65;
-    transform: translateY(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Below 640px, unstick the editor and move it to the first grid row above the task list. */
-@media (max-width: 639px) {
-  .task-layout {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .task-editor {
-    position: static;
-    grid-row: 1;
-  }
+@media (max-width: 640px) {
   .task-row {
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: 24px minmax(0, 1fr);
   }
   .task-actions {
     grid-column: 2;
-    padding-top: 0;
   }
 }

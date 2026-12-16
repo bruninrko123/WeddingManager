@@ -1,20 +1,21 @@
 @if (weddingContext.activeWedding(); as wedding) {
   <header class="page-head">
-    <p class="eyebrow">WORKSPACE ADMINISTRATION</p>
-    <h1>Wedding Settings</h1>
+    <div>
+      <p class="eyebrow">WORKSPACE ADMINISTRATION</p>
+      <h1>Wedding Settings</h1>
+      <p class="page-subtitle">Update your celebration details or manage wedding ownership.</p>
+    </div>
   </header>
 
   @if (errorMessage()) {
-    <p class="notice" role="alert">{{ errorMessage() }}</p>
+    <p class="notice settings-error" role="alert">{{ errorMessage() }}</p>
   }
 
-  <div class="settings-stack">
-    <section class="settings-card" aria-labelledby="details-heading">
+  <div class="settings-grid">
+    <section class="surface-card settings-card" aria-labelledby="details-heading">
       <div class="card-head">
-        <div>
-          <p class="eyebrow">CELEBRATION DETAILS</p>
-          <h2 id="details-heading">Wedding details</h2>
-        </div>
+        <p class="eyebrow">CELEBRATION DETAILS</p>
+        <h2 id="details-heading">Wedding details</h2>
       </div>
 
       @if (detailsSavedMessage()) {
@@ -46,31 +47,34 @@
     </section>
 
     @if (canDeleteWedding()) {
-      <section class="settings-card danger-card" aria-labelledby="danger-heading">
+      <section class="surface-card danger-card" aria-labelledby="danger-heading">
         <p class="eyebrow danger-eyebrow">DANGER ZONE</p>
-        <h2 id="danger-heading">Delete this wedding</h2>
+        <h2 id="danger-heading">Delete Wedding</h2>
         <p class="danger-copy">
-          Permanently removes this wedding and its tasks and suppliers. This cannot be undone.
+          Permanently deletes this wedding along with all tasks, suppliers, gallery photos, budget
+          expenses, and collaborator memberships. This action cannot be undone.
         </p>
 
         @if (confirmingDeleteWedding()) {
           <div class="danger-confirm">
-            <span>Delete "{{ wedding.name }}"?</span>
-            <button
-              class="button button-danger button-sm"
-              type="button"
-              [disabled]="isDeletingWedding()"
-              (click)="deleteWedding()"
-            >
-              {{ isDeletingWedding() ? 'Deleting…' : 'Yes, delete wedding' }}
-            </button>
-            <button
-              class="button button-secondary button-sm"
-              type="button"
-              (click)="confirmingDeleteWedding.set(false)"
-            >
-              Cancel
-            </button>
+            <span>Delete "{{ wedding.name }}" permanently?</span>
+            <div class="danger-actions">
+              <button
+                class="button button-danger button-sm"
+                type="button"
+                [disabled]="isDeletingWedding()"
+                (click)="deleteWedding()"
+              >
+                {{ isDeletingWedding() ? 'Deleting…' : 'Yes, delete wedding' }}
+              </button>
+              <button
+                class="button button-secondary button-sm"
+                type="button"
+                (click)="confirmingDeleteWedding.set(false)"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         } @else {
           <button
@@ -78,7 +82,7 @@
             type="button"
             (click)="confirmingDeleteWedding.set(true)"
           >
-            Delete wedding
+            Delete Wedding
           </button>
         }
       </section>

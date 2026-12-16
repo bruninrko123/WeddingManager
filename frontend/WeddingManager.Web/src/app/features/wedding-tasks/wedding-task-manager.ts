@@ -2,17 +2,22 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
+  DestroyRef,
+  HostListener,
   Input,
   OnChanges,
+  OnInit,
   SimpleChanges,
   effect,
   inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { WeddingPermissionService } from '../../core/auth/wedding-permission.service';
 import { WeddingContextService } from '../wedding/services/wedding-context.service';
-import { WeddingTask, CreateWeddingTask, UpdateWeddingTask } from './models/wedding-task';
+import { CreateWeddingTask, UpdateWeddingTask, WeddingTask } from './models/wedding-task';
 import { WeddingTaskService } from './services/wedding-task';
 
 type TaskFilter = 'all' | 'open' | 'done';
@@ -51,7 +56,8 @@ const STARTER_CHECKLIST: { title: string; description: string; offsetDays: numbe
 ];
 
 /**
- * Task list and inline editor supporting status filters, starter checklist seeding, and `DeleteTasks` gating.
+ * Full-width divider-based wedding checklist with optional due dates,
+ * modal composer, starter checklist seeding, and `DeleteTasks` gating.
  */
 @Component({
   selector: 'app-wedding-task-manager',
@@ -59,10 +65,13 @@ const STARTER_CHECKLIST: { title: string; description: string; offsetDays: numbe
   templateUrl: './wedding-task-manager.html',
   styleUrl: './wedding-task-manager.css',
 })
-export class WeddingTaskManager implements OnChanges {
+export class WeddingTaskManager implements OnInit, OnChanges {
   private readonly taskService = inject(WeddingTaskService);
   private readonly weddingContext = inject(WeddingContextService);
   private readonly permissionService = inject(WeddingPermissionService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   @Input() weddingId: string | null = null;
@@ -70,9 +79,8 @@ export class WeddingTaskManager implements OnChanges {
   tasks: WeddingTask[] = [];
   filter: TaskFilter = 'all';
   editingTaskId: string | null = null;
+  isComposerOpen = false;
   confirmingDeleteId: string | null = null;
-  isModeAnimating = false;
-  private modeAnimTimer: ReturnType<typeof setTimeout> | null = null;
   isLoading = false;
   isSaving = false;
   isAddingStarter = false;
@@ -81,21 +89,43 @@ export class WeddingTaskManager implements OnChanges {
   taskForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true }),
-    dueDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    dueDate: new FormControl('', { nonNullable: true }),
   });
 
   private lastLoadedWeddingId: string | null = null;
 
   constructor() {
-    // Only follow WeddingContextService when no explicit @Input() weddingId is passed (supports embedded & routed use).
     effect(() => {
       const contextWeddingId = this.weddingContext.activeWeddingId();
       if (!this.weddingId && contextWeddingId && contextWeddingId !== this.lastLoadedWeddingId) {
         this.lastLoadedWeddingId = contextWeddingId;
-        this.cancelEdit();
+        this.closeComposer();
         this.loadTasks();
       }
     });
+  }
+
+  ngOnInit(): void {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        if (params.get('compose') === '1') {
+          this.openCreateModal();
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { compose: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
+      });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isComposerOpen) {
+      this.closeComposer();
+    }
   }
 
   get activeWeddingId(): string | null {
@@ -104,7 +134,6 @@ export class WeddingTaskManager implements OnChanges {
 
   get canDeleteTasks(): boolean {
     const role = this.weddingContext.currentUserRole();
-    // Default open when embedded without WeddingContext role; backend enforces DeleteTasks either way.
     if (!role) return true;
     return this.permissionService.hasPermission(role, 'DeleteTasks');
   }
@@ -118,15 +147,22 @@ export class WeddingTaskManager implements OnChanges {
   }
 
   get filteredTasks(): WeddingTask[] {
-    if (this.filter === 'open') return this.tasks.filter((t) => !t.isCompleted);
-    if (this.filter === 'done') return this.tasks.filter((t) => t.isCompleted);
-    return this.tasks;
+    let list = this.tasks;
+    if (this.filter === 'open') list = list.filter((t) => !t.isCompleted);
+    if (this.filter === 'done') list = list.filter((t) => t.isCompleted);
+    return [...list].sort((a, b) => {
+      if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+      if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      if (a.dueDate) return -1;
+      if (b.dueDate) return 1;
+      return a.title.localeCompare(b.title);
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['weddingId']) {
       this.lastLoadedWeddingId = this.activeWeddingId;
-      this.cancelEdit();
+      this.closeComposer();
       this.loadTasks();
     }
   }
@@ -135,7 +171,37 @@ export class WeddingTaskManager implements OnChanges {
     this.filter = next;
   }
 
-  /** Fetches all tasks for the active wedding. */
+  isOverdue(task: WeddingTask): boolean {
+    if (task.isCompleted || !task.dueDate) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    return task.dueDate < today;
+  }
+
+  openCreateModal(): void {
+    this.editingTaskId = null;
+    this.confirmingDeleteId = null;
+    this.taskForm.reset({ title: '', description: '', dueDate: '' });
+    this.isComposerOpen = true;
+  }
+
+  editTask(task: WeddingTask): void {
+    this.editingTaskId = task.id;
+    this.confirmingDeleteId = null;
+    this.taskForm.reset({
+      title: task.title,
+      description: task.description ?? '',
+      dueDate: task.dueDate ?? '',
+    });
+    this.isComposerOpen = true;
+  }
+
+  closeComposer(): void {
+    this.editingTaskId = null;
+    this.isComposerOpen = false;
+    this.taskForm.reset({ title: '', description: '', dueDate: '' });
+  }
+
+  /** Fetches all tasks for the active wedding and updates the sidebar badge count. */
   loadTasks(): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId) {
@@ -148,12 +214,13 @@ export class WeddingTaskManager implements OnChanges {
     this.taskService.getTasks(weddingId).subscribe({
       next: (tasks) => {
         this.tasks = tasks;
+        this.syncOpenTaskBadge();
         this.isLoading = false;
         this.changeDetector.markForCheck();
       },
       error: () => {
         this.isLoading = false;
-        this.errorMessage = 'Tasks could not be loaded. Please try again.';
+        this.errorMessage = 'Could not load your tasks. Please try again.';
         this.changeDetector.markForCheck();
       },
     });
@@ -162,24 +229,25 @@ export class WeddingTaskManager implements OnChanges {
   /** Creates or updates the task currently bound to `taskForm`. */
   saveTask(): void {
     const weddingId = this.activeWeddingId;
-    if (!weddingId) return;
+    if (!weddingId || this.isSaving) return;
     if (this.taskForm.invalid) {
       this.taskForm.markAllAsTouched();
       return;
     }
 
     const values = this.taskForm.getRawValue();
-    const taskData = {
-      title: values.title.trim(),
-      description: values.description.trim() || null,
-      dueDate: values.dueDate,
-    };
-
-    if (!taskData.title) {
+    const trimmedTitle = values.title.trim();
+    if (!trimmedTitle) {
       this.taskForm.controls.title.setErrors({ required: true });
       this.taskForm.controls.title.markAsTouched();
       return;
     }
+
+    const taskData = {
+      title: trimmedTitle,
+      description: values.description.trim() || null,
+      dueDate: values.dueDate ? values.dueDate : null,
+    };
 
     this.isSaving = true;
     this.errorMessage = '';
@@ -194,13 +262,13 @@ export class WeddingTaskManager implements OnChanges {
     request.subscribe({
       next: () => {
         this.isSaving = false;
-        this.cancelEdit();
+        this.closeComposer();
         this.loadTasks();
         this.changeDetector.markForCheck();
       },
       error: () => {
         this.isSaving = false;
-        this.errorMessage = 'The task could not be saved. Please try again.';
+        this.errorMessage = 'Could not save the task. Please try again.';
         this.changeDetector.markForCheck();
       },
     });
@@ -214,7 +282,6 @@ export class WeddingTaskManager implements OnChanges {
     this.isAddingStarter = true;
     this.errorMessage = '';
 
-    // Fan out creation requests with staggered offsets from today, then reload once all settle.
     const requests = STARTER_CHECKLIST.map((item) => {
       const due = new Date();
       due.setDate(due.getDate() + item.offsetDays);
@@ -241,44 +308,7 @@ export class WeddingTaskManager implements OnChanges {
     });
   }
 
-  editTask(task: WeddingTask): void {
-    const modeChanged = this.editingTaskId !== task.id;
-    this.editingTaskId = task.id;
-    this.confirmingDeleteId = null;
-    this.taskForm.reset({
-      title: task.title,
-      description: task.description ?? '',
-      dueDate: task.dueDate ?? '',
-    });
-    if (modeChanged) {
-      this.triggerModeAnimation();
-    }
-  }
-
-  cancelEdit(): void {
-    const wasEditing = this.editingTaskId !== null;
-    this.editingTaskId = null;
-    this.confirmingDeleteId = null;
-    this.taskForm.reset({ title: '', description: '', dueDate: '' });
-    if (wasEditing) {
-      this.triggerModeAnimation();
-    }
-  }
-
-  private triggerModeAnimation(): void {
-    if (this.modeAnimTimer) {
-      clearTimeout(this.modeAnimTimer);
-    }
-    this.isModeAnimating = false;
-    this.changeDetector.detectChanges();
-    this.isModeAnimating = true;
-    this.modeAnimTimer = setTimeout(() => {
-      this.isModeAnimating = false;
-      this.changeDetector.markForCheck();
-    }, 240);
-  }
-
-  /** Toggles a task's completion status without opening the editor. */
+  /** Toggles a task's completion status inline. */
   toggleCompleted(task: WeddingTask): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId) return;
@@ -286,16 +316,17 @@ export class WeddingTaskManager implements OnChanges {
       .updateTask(weddingId, task.id, {
         title: task.title,
         description: task.description,
-        dueDate: task.dueDate ?? '',
+        dueDate: task.dueDate ?? null,
         isCompleted: !task.isCompleted,
       })
       .subscribe({
         next: (updatedTask) => {
           this.tasks = this.tasks.map((item) => (item.id === updatedTask.id ? updatedTask : item));
+          this.syncOpenTaskBadge();
           this.changeDetector.markForCheck();
         },
         error: () => {
-          this.errorMessage = 'The task status could not be updated.';
+          this.errorMessage = 'Could not update the task status.';
           this.changeDetector.markForCheck();
         },
       });
@@ -309,13 +340,20 @@ export class WeddingTaskManager implements OnChanges {
       next: () => {
         this.tasks = this.tasks.filter((task) => task.id !== taskId);
         this.confirmingDeleteId = null;
+        this.syncOpenTaskBadge();
         this.changeDetector.markForCheck();
       },
       error: () => {
-        this.errorMessage = 'The task could not be deleted.';
+        this.errorMessage = 'Could not delete the task.';
         this.confirmingDeleteId = null;
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  private syncOpenTaskBadge(): void {
+    if (!this.weddingId) {
+      this.weddingContext.setOpenTaskCount(this.openCount);
+    }
   }
 }

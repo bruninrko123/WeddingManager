@@ -47,7 +47,8 @@ namespace WeddingManager.Application.Services
                 Email = createSupplierDto.Email,
                 PhoneNumber = createSupplierDto.PhoneNumber,
                 Description = createSupplierDto.Description,
-                Status = Enum.IsDefined(createSupplierDto.Status) ? createSupplierDto.Status : SupplierStatus.Researching
+                Status = Enum.IsDefined(createSupplierDto.Status) ? createSupplierDto.Status : SupplierStatus.Researching,
+                Category = Enum.IsDefined(createSupplierDto.Category) ? createSupplierDto.Category : SupplierCategory.Other
             };
             
                 return await _supplierRepository.AddAsync(supplier);
@@ -148,6 +149,10 @@ namespace WeddingManager.Application.Services
             if (Enum.IsDefined(updateSupplierDto.Status))
             {
                 supplier.Status = updateSupplierDto.Status;
+            }
+            if (Enum.IsDefined(updateSupplierDto.Category))
+            {
+                supplier.Category = updateSupplierDto.Category;
             }
 
             return await _supplierRepository.UpdateAsync(supplier);

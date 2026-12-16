@@ -26,6 +26,12 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         public DbSet<SupplierDocument> SupplierDocuments { get ; set; }
 
+        public DbSet<WeddingImage> WeddingImages { get; set; }
+
+        public DbSet<Expense> Expenses { get; set; }
+
+        public DbSet<ExpenseInstallment> ExpenseInstallments { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
         // Enforce unique account emails at the database level.
@@ -67,10 +73,14 @@ namespace WeddingManager.Infraestructure.Persistence;
             .WithMany(w => w.WeddingUsers)
             .HasForeignKey(wu => wu.WeddingId);
 
-        // New suppliers start in the Researching pipeline stage unless specified.
+        // New suppliers start in the Researching pipeline stage and default to Other category unless specified.
         modelBuilder.Entity<Supplier>()
             .Property(s => s.Status)
             .HasDefaultValue(SupplierStatus.Researching);
+
+        modelBuilder.Entity<Supplier>()
+            .Property(s => s.Category)
+            .HasDefaultValue(SupplierCategory.Other);
 
         // Deleting a supplier cascades to its document metadata rows.
         modelBuilder.Entity<Supplier>()
@@ -78,6 +88,59 @@ namespace WeddingManager.Infraestructure.Persistence;
             .WithOne(d => d.Supplier)
             .HasForeignKey(d => d.SupplierId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<WeddingImage>(entity =>
+        {
+            entity.Property(i => i.FileName).HasMaxLength(255);
+            entity.Property(i => i.StorageKey).HasMaxLength(500);
+            entity.Property(i => i.ContentType).HasMaxLength(100);
+            entity.Property(i => i.Caption).HasMaxLength(300);
+            entity.Property(i => i.Category).HasDefaultValue(WeddingImageCategory.Other);
+            entity.HasIndex(i => new { i.WeddingId, i.UploadedAt });
+
+            entity.HasOne(i => i.Wedding)
+                .WithMany(w => w.WeddingImages)
+                .HasForeignKey(i => i.WeddingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(i => i.UploadedByUser)
+                .WithMany()
+                .HasForeignKey(i => i.UploadedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Wedding>()
+            .Property(w => w.PlannedBudget)
+            .HasColumnType("numeric(18,2)");
+
+        modelBuilder.Entity<Expense>(entity =>
+        {
+            entity.Property(e => e.Title).HasMaxLength(150);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.TotalAmount).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Status).HasDefaultValue(ExpenseStatus.Pending);
+
+            entity.HasOne(e => e.Wedding)
+                .WithMany(w => w.Expenses)
+                .HasForeignKey(e => e.WeddingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Supplier)
+                .WithMany()
+                .HasForeignKey(e => e.SupplierId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ExpenseInstallment>(entity =>
+        {
+            entity.Property(i => i.Amount).HasColumnType("numeric(18,2)");
+            entity.Property(i => i.Notes).HasMaxLength(200);
+
+            entity.HasOne(i => i.Expense)
+                .WithMany(e => e.Installments)
+                .HasForeignKey(i => i.ExpenseId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         }
     }

@@ -104,7 +104,8 @@ Role management enforces hierarchy checks (`WeddingRolePermissions.CanManageTarg
 | `api/weddings/{weddingId}/tasks` | List, get, create, update/complete, and delete checklist tasks |
 | `api/weddings/{weddingId}/suppliers` | List active/archived suppliers, view details (including read-only archived), create, update, soft-archive |
 | `api/weddings/{weddingId}/suppliers/{supplierId}/documents` | List, upload, stream/download, and soft-archive supplier documents |
-| `api/weddings/{weddingId}/images` | Upload, update, and delete wedding gallery images in S3 |
+| `api/weddings/{weddingId}/images` | List, stream, upload, update/replace, and delete wedding gallery images in S3 |
+| `api/weddings/{weddingId}/budget` & `api/weddings/{weddingId}/expenses` | Manage planned budget, expenses, and installment schedules (`ManageBudget`) |
 
 ### Supplier Pipeline, Document Vault & In-App Preview
 - Track vendors across pipeline stages (**Researching → Quoted → Booked**), filter by active/archived state or stage, and open a dedicated **Supplier Details** view (`/weddings/:weddingId/suppliers/:supplierId`) with inline editing and quick status updates.
@@ -197,13 +198,14 @@ This is an **active, ongoing project**.
 
 - **Working end-to-end (Backend + Frontend):**
   - JWT registration/login, persistent sessions, and `/account` profile/avatar/email/password management
-  - Multi-wedding workspaces with 4-role per-wedding authorization (`Owner`, `Partner`, `Planner`, `Member`)
-  - Dedicated **People** directory (invites, role updates, removals) and focused **Wedding Settings**
-  - **Overview** dashboard (countdown, completion KPIs, upcoming tasks) & **Wedding Tasks** checklist
-  - **Suppliers** pipeline, **Supplier Details** page (inline editing, archived read-only mode), and S3 **Document Vault** with in-app PDF/image preview
-- **Backend complete, Frontend UI pending:**
-  - **Wedding Gallery:** `WeddingImageController` supports S3 upload, update, and delete; `WeddingGalleryComponent` is currently a placeholder.
+  - Multi-wedding workspaces with 4-role per-wedding authorization (`Owner`, `Partner`, `Planner`, `Member`) and Warm Editorial UI
+  - **Overview** dashboard (live countdown, completion KPIs, upcoming tasks, recent suppliers, and budget snapshot)
+  - **Wedding Tasks** checklist (optional due dates, modal composer, starter checklist)
+  - **Suppliers** directory & **Supplier Details** (categories, pipeline status, archived read-only mode, S3 **Document Vault** with in-app PDF/image preview)
+  - **People** directory (invites, role updates, removals) & **Wedding Settings**
+  - **Wedding Gallery** (Instagram-style photo grid, category filters, S3 upload/replace/delete, and split lightbox viewer)
+  - **Budget, Expenses & Installments** (planned budget, donut progress, auto-split installments with live status recalculation, and upcoming payment tracker)
 - **Planned:**
-  - **Budget & Expenses module** (`ExpenseStatus` and `ExpenseType` enums are scaffolded in `WeddingManager.Domain`)
+  - **Gallery social interactions** (emoji reactions & comments on photos)
   - **Automated backend test suite** (unit & integration tests for services and authorization handlers)
   - **Containerized setup** (`Dockerfile` + `docker-compose.yml` for one-command local API + DB startup)

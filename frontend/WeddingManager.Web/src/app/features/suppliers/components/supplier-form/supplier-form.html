@@ -14,6 +14,15 @@
     </div>
 
     <div class="field">
+      <label for="supplier-category">Category</label>
+      <select id="supplier-category" formControlName="category">
+        @for (cat of categories; track cat.value) {
+          <option [value]="cat.value">{{ cat.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
       <label for="supplier-status">Pipeline status</label>
       <select id="supplier-status" formControlName="status">
         @for (item of statuses; track item.value) {
@@ -23,7 +32,9 @@
     </div>
 
     <div class="field">
-      <label for="supplier-email">Email</label>
+      <label for="supplier-email">
+        Email <span class="field-optional">(optional)</span>
+      </label>
       <input
         id="supplier-email"
         type="email"
@@ -33,7 +44,9 @@
     </div>
 
     <div class="field">
-      <label for="supplier-phone">Phone</label>
+      <label for="supplier-phone">
+        Phone <span class="field-optional">(optional)</span>
+      </label>
       <input
         id="supplier-phone"
         type="text"
@@ -43,7 +56,9 @@
     </div>
 
     <div class="field field-wide">
-      <label for="supplier-notes">Notes</label>
+      <label for="supplier-notes">
+        Notes <span class="field-optional">(optional)</span>
+      </label>
       <textarea
         id="supplier-notes"
         rows="3"
@@ -57,7 +72,7 @@
     <p class="form-error" role="alert">{{ errorMessage }}</p>
   }
 
-  <div class="supplier-form-actions">
+  <div class="form-actions">
     <button class="button button-secondary" type="button" (click)="cancelled.emit()">Cancel</button>
     <button class="button button-primary" type="submit" [disabled]="isSaving">
       {{ isSaving ? 'Saving…' : supplier ? 'Save changes' : 'Add supplier' }}

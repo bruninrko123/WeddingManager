@@ -5,6 +5,19 @@ export enum SupplierStatus {
   Booked = 3,
 }
 
+/** Supplier category; numeric values match backend `SupplierCategory`. */
+export enum SupplierCategory {
+  Venue = 1,
+  Catering = 2,
+  Photography = 3,
+  FloralsAndDecor = 4,
+  MusicAndDj = 5,
+  AttireAndBeauty = 6,
+  Planning = 7,
+  Transport = 8,
+  Other = 9,
+}
+
 /** Supplier document category; numeric values match backend `DocumentType`. */
 export enum DocumentType {
   Contract = 1,
@@ -31,6 +44,7 @@ export interface Supplier {
   phoneNumber: string | null;
   description: string | null;
   status: SupplierStatus;
+  category: SupplierCategory;
   createdAt: string;
   isArchived: boolean;
   archivedAt: string | null;
@@ -44,6 +58,7 @@ export interface CreateSupplier {
   phoneNumber: string;
   description: string;
   status: SupplierStatus;
+  category: SupplierCategory;
 }
 
 /** Payload for updating an active supplier. */
@@ -53,6 +68,7 @@ export interface UpdateSupplier {
   phoneNumber: string;
   description: string;
   status: SupplierStatus;
+  category: SupplierCategory;
 }
 
 /** Display labels keyed by `SupplierStatus`. */
@@ -60,6 +76,19 @@ export const SUPPLIER_STATUS_LABELS: Record<SupplierStatus, string> = {
   [SupplierStatus.Researching]: 'Researching',
   [SupplierStatus.Quoted]: 'Quoted',
   [SupplierStatus.Booked]: 'Booked',
+};
+
+/** Display labels keyed by `SupplierCategory`. */
+export const SUPPLIER_CATEGORY_LABELS: Record<SupplierCategory, string> = {
+  [SupplierCategory.Venue]: 'Venue',
+  [SupplierCategory.Catering]: 'Catering',
+  [SupplierCategory.Photography]: 'Photography & Video',
+  [SupplierCategory.FloralsAndDecor]: 'Florals & Decor',
+  [SupplierCategory.MusicAndDj]: 'Music & DJ',
+  [SupplierCategory.AttireAndBeauty]: 'Attire & Beauty',
+  [SupplierCategory.Planning]: 'Planning & Coordination',
+  [SupplierCategory.Transport]: 'Transport',
+  [SupplierCategory.Other]: 'Other',
 };
 
 /** Display labels keyed by `DocumentType`. */

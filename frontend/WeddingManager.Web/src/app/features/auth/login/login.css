@@ -4,96 +4,105 @@
   grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.15fr);
   background: var(--paper);
 }
+
 .auth-brand-panel {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 40px 48px;
-  background: #241e1a;
-  color: #faf8f5;
+  background: #eae3d9;
+  border-right: 1px solid var(--line);
+  color: var(--ink);
 }
+
 .auth-brand {
-  color: #faf8f5;
+  color: var(--ink);
 }
-.auth-brand .brand-mark {
-  border-color: #d7b49a;
-  background: rgb(215 180 154 / 14%);
-  color: #ebd2be;
-}
+
 .auth-kicker {
   margin: 0 0 12px;
-  color: #d7b49a;
+  color: var(--accent);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.14em;
 }
+
 .auth-editorial h1 {
   margin: 0 0 14px;
   font-family: var(--font-display);
-  font-size: clamp(30px, 3.6vw, 44px);
-  font-weight: 500;
+  font-size: clamp(32px, 3.6vw, 44px);
   line-height: 1.12;
+  color: var(--ink);
 }
+
 .auth-editorial p {
   max-width: 420px;
   margin: 0;
-  color: rgb(250 248 245 / 80%);
+  color: #5c5750;
   font-size: 15px;
   line-height: 1.6;
 }
+
 .auth-footnote {
   margin: 0;
-  color: rgb(250 248 245 / 60%);
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
+
 .auth-main {
   display: grid;
   place-items: center;
   padding: 32px 24px;
 }
+
 .auth-card {
-  width: min(420px, 100%);
+  width: min(430px, 100%);
   padding: 34px 32px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(31 27 24 / 5%);
+  box-shadow: var(--shadow-soft);
 }
+
 .auth-card h2 {
   margin: 0 0 6px;
   font-family: var(--font-display);
   font-size: 30px;
-  font-weight: 500;
 }
+
 .auth-subtitle {
   margin: 0 0 22px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
 }
+
 .auth-card form {
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin-top: 14px;
 }
+
 .auth-submit {
   width: 100%;
   margin-top: 4px;
 }
+
 .auth-switch {
   margin: 22px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
 }
+
 .auth-switch a {
   color: var(--accent);
   font-weight: 600;
   text-decoration: none;
 }
+
 .auth-switch a:hover {
   color: var(--accent-hover);
   text-decoration: underline;
@@ -106,6 +115,8 @@
   .auth-brand-panel {
     padding: 28px 24px;
     gap: 20px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
   }
   .auth-footnote {
     display: none;

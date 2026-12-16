@@ -197,6 +197,7 @@ namespace WeddingManager.Api.Controllers
                 PhoneNumber = supplier.PhoneNumber,
                 Description = supplier.Description,
                 Status = supplier.Status,
+                Category = supplier.Category,
                 CreatedAt = supplier.CreatedAt,
                 IsArchived = supplier.IsArchived,
                 ArchivedAt = supplier.ArchivedAt,

@@ -68,10 +68,18 @@
   flex-direction: column;
   padding: 24px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: 0 2px 10px rgb(31 27 24 / 4%);
+  box-shadow: var(--shadow-soft);
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.wedding-card:hover {
+  border-color: var(--accent-muted);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(52, 51, 47, 0.08);
 }
 .card-top {
   display: flex;

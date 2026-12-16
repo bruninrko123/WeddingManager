@@ -14,15 +14,22 @@ export class WeddingContextService {
 
   private readonly weddingsSignal = signal<Wedding[]>([]);
   private readonly activeWeddingSignal = signal<Wedding | null>(null);
+  private readonly openTaskCountSignal = signal<number | null>(null);
   private readonly isLoadingSignal = signal(false);
   private readonly errorSignal = signal('');
 
   readonly weddings = this.weddingsSignal.asReadonly();
   readonly activeWedding = this.activeWeddingSignal.asReadonly();
+  readonly openTaskCount = this.openTaskCountSignal.asReadonly();
   readonly isLoading = this.isLoadingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
   readonly activeWeddingId = computed(() => this.activeWeddingSignal()?.id ?? null);
   readonly currentUserRole = computed(() => this.activeWeddingSignal()?.currentUserRole ?? null);
+
+  /** Updates the live open-task badge displayed in the sidebar navigation. */
+  setOpenTaskCount(count: number | null): void {
+    this.openTaskCountSignal.set(count);
+  }
 
   /** Loads all weddings for the current user and refreshes `activeWedding` if it is in the list. */
   loadWeddings(): Observable<Wedding[]> {
@@ -106,6 +113,7 @@ export class WeddingContextService {
   clear(): void {
     this.weddingsSignal.set([]);
     this.activeWeddingSignal.set(null);
+    this.openTaskCountSignal.set(null);
     this.errorSignal.set('');
     this.isLoadingSignal.set(false);
   }

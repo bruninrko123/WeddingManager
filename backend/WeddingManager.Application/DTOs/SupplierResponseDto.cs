@@ -11,6 +11,7 @@ namespace WeddingManager.Application.DTOs
         public string? PhoneNumber { get; set; }
         public string? Description { get; set; }
         public SupplierStatus Status { get; set; } = SupplierStatus.Researching;
+        public SupplierCategory Category { get; set; } = SupplierCategory.Other;
         public DateTime CreatedAt { get; set; }
         public bool IsArchived { get; set; }
         public DateTime? ArchivedAt { get; set; }

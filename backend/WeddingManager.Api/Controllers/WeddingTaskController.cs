@@ -37,14 +37,14 @@ namespace WeddingManager.Api.Controllers
 
                 var tasks = await _weddingTaskService.GetTasksByWeddingIdAsync(weddingId);
 
-                var response = tasks.Select(t => new
+                var response = tasks.Select(t => new TaskResponseDto
                 {
-                    t.Id,
-                    t.Title,
-                    t.Description,
-                    t.DueDate,
-                    t.IsCompleted,
-                    t.WeddingId
+                    Id = t.Id,
+                    Title = t.Title,
+                    Description = t.Description,
+                    DueDate = t.DueDate,
+                    IsCompleted = t.IsCompleted,
+                    WeddingId = t.WeddingId
                 });
 
                 return Ok(response);
@@ -130,7 +130,15 @@ namespace WeddingManager.Api.Controllers
             {
                 var updatedTask = await _weddingTaskService.UpdateWeddingTaskAsync(taskId, weddingId, updateWeddingTaskDto);
 
-                return Ok(updatedTask);
+                return Ok(new TaskResponseDto
+                {
+                    Id = updatedTask.Id,
+                    Title = updatedTask.Title,
+                    Description = updatedTask.Description,
+                    DueDate = updatedTask.DueDate,
+                    IsCompleted = updatedTask.IsCompleted,
+                    WeddingId = updatedTask.WeddingId
+                });
             }
             catch (Exception ex)
             {

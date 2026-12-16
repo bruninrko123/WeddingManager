@@ -16,9 +16,9 @@
   } @else if (supplier(); as item) {
     @if (item.isArchived) {
       <div class="archived-banner" role="status">
-        <strong>Archived</strong>
+        <strong>Archived vendor</strong>
         <span>
-          This vendor is read-only. Details and uploads are locked, while existing contracts remain
+          Details and uploads are locked for historical reference, while existing contracts remain
           available to preview or download.
         </span>
       </div>
@@ -28,9 +28,9 @@
       <p class="notice detail-error" role="alert">{{ errorMessage() }}</p>
     }
 
-    <header class="detail-header-card">
+    <header class="detail-header">
       <div class="header-main">
-        <p class="eyebrow">VENDOR PROFILE</p>
+        <p class="eyebrow">{{ getCategoryLabel(item.category) }}</p>
         <h1>{{ item.name }}</h1>
         <p class="header-created">Added {{ item.createdAt | date: 'mediumDate' }}</p>
       </div>
@@ -38,7 +38,7 @@
       <div class="header-right">
         <div class="status-section">
           @if (canManageSuppliers() && !item.isArchived) {
-            <span class="status-label">Pipeline status</span>
+            <span class="status-label">Stage</span>
             <div class="pill-group" role="group" aria-label="Supplier status">
               @for (option of statusOptions; track option.value) {
                 <button
@@ -124,14 +124,18 @@
       </section>
     }
 
-    <div class="detail-grid">
+    <div class="detail-columns">
       <div class="detail-left">
-        <section class="detail-card" aria-labelledby="contact-heading">
-          <p class="eyebrow">DIRECT CONTACT</p>
+        <section class="detail-section" aria-labelledby="contact-heading">
+          <p class="eyebrow">CONTACT</p>
           <h2 id="contact-heading">Contact information</h2>
 
           <dl class="contact-list">
-            <div>
+            <div class="divider-row">
+              <dt>Category</dt>
+              <dd>{{ getCategoryLabel(item.category) }}</dd>
+            </div>
+            <div class="divider-row">
               <dt>Email</dt>
               <dd>
                 @if (item.email) {
@@ -141,7 +145,7 @@
                 }
               </dd>
             </div>
-            <div>
+            <div class="divider-row">
               <dt>Phone</dt>
               <dd>
                 @if (item.phoneNumber) {
@@ -152,7 +156,7 @@
               </dd>
             </div>
             @if (item.isArchived && item.archivedAt) {
-              <div>
+              <div class="divider-row">
                 <dt>Archived on</dt>
                 <dd>{{ item.archivedAt | date: 'mediumDate' }}</dd>
               </div>
@@ -160,9 +164,9 @@
           </dl>
         </section>
 
-        <section class="detail-card" aria-labelledby="notes-heading">
-          <p class="eyebrow">NEGOTIATION &amp; SCOPE</p>
-          <h2 id="notes-heading">Notes</h2>
+        <section class="detail-section" aria-labelledby="notes-heading">
+          <p class="eyebrow">NOTES</p>
+          <h2 id="notes-heading">Negotiation &amp; scope</h2>
           @if (item.description) {
             <p class="notes-body">{{ item.description }}</p>
           } @else {
@@ -171,11 +175,11 @@
         </section>
       </div>
 
-      <section class="detail-card vault-card" aria-labelledby="vault-heading">
+      <section class="surface-card vault-card" aria-labelledby="vault-heading">
         <div class="vault-head">
           <div>
             <p class="eyebrow">CONTRACTS &amp; FILES</p>
-            <h2 id="vault-heading">Contracts &amp; Documents</h2>
+            <h2 id="vault-heading">Documents vault</h2>
           </div>
           @if (canViewDocuments()) {
             <span class="badge badge-role">
@@ -186,7 +190,7 @@
 
         @if (!canViewDocuments()) {
           <p class="empty-value">
-            Your current role does not have permission to view supplier documents.
+            Your role does not have access to view confidential supplier documents.
           </p>
         } @else {
           @if (docErrorMessage()) {
@@ -222,9 +226,9 @@
           @if (isLoadingDocs()) {
             <p class="empty-value" role="status">Loading documents…</p>
           } @else if (documents().length) {
-            <ul class="doc-list">
+            <ul class="divider-list">
               @for (doc of documents(); track doc.id) {
-                <li class="doc-row">
+                <li class="divider-row doc-row">
                   <div class="doc-meta">
                     <button
                       class="doc-name-btn"
@@ -286,7 +290,7 @@
               }
             </ul>
           } @else {
-            <p class="empty-value">No documents uploaded for this vendor yet.</p>
+            <p class="empty-value">No contracts or invoices uploaded yet.</p>
           }
         }
       </section>

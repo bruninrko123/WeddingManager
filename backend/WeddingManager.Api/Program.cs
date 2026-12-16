@@ -80,6 +80,8 @@ builder.Services.AddScoped<IWeddingRepository, WeddingRepository>();
 builder.Services.AddScoped<IWeddingTaskRepository, WeddingTaskRepository>();
 builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
 builder.Services.AddScoped<ISupplierDocumentRepository, SupplierDocumentRepository>();
+builder.Services.AddScoped<IWeddingImageRepository, WeddingImageRepository>();
+builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
 
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AccountService>();
@@ -88,6 +90,8 @@ builder.Services.AddScoped<WeddingService>();
 builder.Services.AddScoped<WeddingTaskService>();
 builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<SupplierDocumentService>();
+builder.Services.AddScoped<WeddingImageService>();
+builder.Services.AddScoped<BudgetService>();
 
 builder.Services.AddControllers();
 

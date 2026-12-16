@@ -1,15 +1,25 @@
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { distinctUntilChanged, map, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { UserAvatarService } from '../../../../core/account/user-avatar.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
+import { WeddingTaskService } from '../../../wedding-tasks/services/wedding-task';
 import { WeddingContextService } from '../../services/wedding-context.service';
+import { WeddingImageService } from '../../services/wedding-image';
 
 /**
- * Left-sidebar workspace layout hosting all nested `/weddings/:weddingId/*` feature routes.
+ * Left-sidebar workspace layout (~232px) hosting all nested `/weddings/:weddingId/*` feature routes.
  */
 @Component({
   selector: 'app-wedding-shell',
@@ -22,6 +32,8 @@ export class WeddingShellComponent implements OnInit {
   readonly weddingContext = inject(WeddingContextService);
   readonly permissionService = inject(WeddingPermissionService);
   private readonly avatarService = inject(UserAvatarService);
+  private readonly taskService = inject(WeddingTaskService);
+  private readonly imageService = inject(WeddingImageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -44,13 +56,26 @@ export class WeddingShellComponent implements OnInit {
       .pipe(
         map((params) => params.get('weddingId') ?? ''),
         distinctUntilChanged(),
-        switchMap((weddingId) => this.weddingContext.loadActiveWedding(weddingId)),
+        switchMap((weddingId) => {
+          this.weddingContext.setOpenTaskCount(null);
+          return this.weddingContext.loadActiveWedding(weddingId);
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => {
+      .subscribe((wedding) => {
         this.isMobileMenuOpen = false;
+        if (wedding) {
+          this.refreshOpenTaskBadge(wedding.id);
+        }
         this.changeDetector.markForCheck();
       });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isMobileMenuOpen) {
+      this.isMobileMenuOpen = false;
+    }
   }
 
   /** Navigates to the chosen wedding's overview when changed from the sidebar switcher. */
@@ -71,6 +96,22 @@ export class WeddingShellComponent implements OnInit {
   signOut(): void {
     this.weddingContext.clear();
     this.avatarService.clearAll();
+    this.imageService.clearAll();
     this.authService.logout(true);
+  }
+
+  private refreshOpenTaskBadge(weddingId: string): void {
+    this.taskService
+      .getTasks(weddingId)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((tasks) => {
+        if (tasks && this.weddingContext.activeWeddingId() === weddingId) {
+          this.weddingContext.setOpenTaskCount(tasks.filter((t) => !t.isCompleted).length);
+          this.changeDetector.markForCheck();
+        }
+      });
   }
 }

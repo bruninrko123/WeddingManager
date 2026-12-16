@@ -1,15 +1,21 @@
 @if (weddingContext.activeWedding(); as wedding) {
-  <header class="people-head">
-    <div>
+  <header class="people-hero">
+    <div class="people-hero-copy">
       <p class="eyebrow">TEAM &amp; ROLES</p>
       <h1>People</h1>
-      <p class="people-subtitle">
-        Everyone collaborating on {{ wedding.name }} and what their role can do.
+      <p class="page-subtitle">
+        Everyone collaborating on {{ wedding.name }} and what each role can help manage.
       </p>
+      <span class="badge badge-role count-pill">
+        {{ members().length }} {{ members().length === 1 ? 'collaborator' : 'collaborators' }}
+      </span>
     </div>
-    <span class="badge badge-role count-pill">
-      {{ members().length }} {{ members().length === 1 ? 'person' : 'people' }}
-    </span>
+    <div class="people-hero-media">
+      <img
+        src="/images/people-rings.jpg"
+        alt="Gold wedding bands resting on ivory silk ribbon with olive sprigs"
+      />
+    </div>
   </header>
 
   @if (memberError()) {
@@ -20,7 +26,7 @@
   }
 
   @if (canManageMembers()) {
-    <section class="invite-panel" aria-labelledby="invite-heading">
+    <section class="surface-card invite-panel" aria-labelledby="invite-heading">
       <div class="invite-copy">
         <p class="eyebrow">INVITE A COLLABORATOR</p>
         <h2 id="invite-heading">Add someone to this wedding</h2>
@@ -28,7 +34,7 @@
 
       <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="inviteMember()" novalidate>
         <div class="field invite-email">
-          <label for="invite-email">Member email</label>
+          <label for="invite-email">Collaborator email</label>
           <input
             id="invite-email"
             type="email"
@@ -48,7 +54,7 @@
           </select>
         </div>
         <button class="button button-primary invite-btn" type="submit" [disabled]="isInviting()">
-          {{ isInviting() ? 'Adding…' : 'Add person' }}
+          {{ isInviting() ? 'Sending…' : 'Send Invite' }}
         </button>
       </form>
     </section>
@@ -57,90 +63,90 @@
   @if (isLoadingMembers()) {
     <div class="loading-state" role="status">Loading team directory…</div>
   } @else if (members().length) {
-    <section class="people-grid" aria-label="Collaborators directory">
+    <ul class="divider-list people-list" aria-label="Collaborators directory">
       @for (member of members(); track member.userId) {
-        <article class="person-card">
-          <div class="person-header">
-            <app-user-avatar
-              [userId]="member.userId"
-              [name]="member.name"
-              [hasProfileImage]="member.hasProfileImage"
-              size="md"
-            ></app-user-avatar>
+        <li class="divider-row person-row">
+          <app-user-avatar
+            [userId]="member.userId"
+            [name]="member.name"
+            [hasProfileImage]="member.hasProfileImage"
+            size="md"
+          ></app-user-avatar>
 
-            <div class="person-identity">
-              <div class="person-name-row">
-                <h2>
-                  {{ member.name }}
-                  @if (isCurrentUser(member)) {
-                    <span class="you-tag">(You)</span>
-                  }
-                </h2>
-                <span class="badge badge-role">
-                  {{ permissionService.getRoleLabel(member.role) }}
-                </span>
-              </div>
-              <p class="person-email">{{ member.email }}</p>
+          <div class="person-main">
+            <div class="person-name-row">
+              <h2>
+                {{ member.name }}
+                @if (isCurrentUser(member)) {
+                  <span class="you-tag">(You)</span>
+                }
+              </h2>
+              <span class="badge badge-role">
+                {{ permissionService.getRoleLabel(member.role) }}
+              </span>
+              <span class="person-email">{{ member.email }}</span>
             </div>
+
+            @if (member.bio) {
+              <p class="person-bio">{{ member.bio }}</p>
+            }
+
+            <p class="role-summary">
+              {{ permissionService.getRoleDescription(member.role) }} · Joined
+              {{ member.joinedAt | date: 'mediumDate' }}
+            </p>
           </div>
 
-          @if (member.bio) {
-            <p class="person-bio">{{ member.bio }}</p>
-          }
-
-          <p class="role-summary">
-            {{ permissionService.getRoleDescription(member.role) }}
-          </p>
-
-          <div class="person-footer">
-            <span class="joined-date">Joined {{ member.joinedAt | date: 'mediumDate' }}</span>
-
+          <div class="person-actions">
             @if (canEditMember(member) && !isLastOwner(member)) {
-              <div class="person-controls">
-                <select
-                  class="role-select"
-                  [attr.aria-label]="'Role for ' + member.name"
-                  [value]="member.role"
-                  (change)="onRoleChange(member, $event)"
-                >
-                  @for (role of assignableRoles(); track role) {
-                    <option [value]="role" [selected]="role === member.role">
-                      {{ permissionService.getRoleLabel(role) }}
-                    </option>
-                  }
-                </select>
-
-                @if (confirmingRemoveId() === member.userId) {
-                  <button
-                    class="button button-danger button-sm"
-                    type="button"
-                    (click)="removeMember(member)"
-                  >
-                    Remove
-                  </button>
-                  <button
-                    class="button button-secondary button-sm"
-                    type="button"
-                    (click)="confirmingRemoveId.set(null)"
-                  >
-                    Keep
-                  </button>
-                } @else {
-                  <button
-                    class="button button-danger button-sm"
-                    type="button"
-                    (click)="confirmingRemoveId.set(member.userId)"
-                  >
-                    Remove
-                  </button>
+              <select
+                class="role-select"
+                [attr.aria-label]="'Role for ' + member.name"
+                [value]="member.role"
+                (change)="onRoleChange(member, $event)"
+              >
+                @for (role of assignableRoles(); track role) {
+                  <option [value]="role" [selected]="role === member.role">
+                    {{ permissionService.getRoleLabel(role) }}
+                  </option>
                 }
-              </div>
+              </select>
+
+              @if (confirmingRemoveId() === member.userId) {
+                <button
+                  class="button button-danger button-sm"
+                  type="button"
+                  (click)="removeMember(member)"
+                >
+                  Remove
+                </button>
+                <button
+                  class="button button-secondary button-sm"
+                  type="button"
+                  (click)="confirmingRemoveId.set(null)"
+                >
+                  Keep
+                </button>
+              } @else {
+                <button
+                  class="button button-danger button-sm"
+                  type="button"
+                  (click)="confirmingRemoveId.set(member.userId)"
+                >
+                  Remove
+                </button>
+              }
             } @else if (isLastOwner(member)) {
               <span class="last-owner-note">Primary owner</span>
             }
           </div>
-        </article>
+        </li>
       }
-    </section>
+    </ul>
+  } @else {
+    <div class="empty-editorial">
+      <h2>Just getting started.</h2>
+      <p>Invite your partner, planner, or family helpers using the form above.</p>
+    </div>
   }
 }
