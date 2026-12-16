@@ -37,7 +37,7 @@ This is a **self-directed learning and portfolio project** created to deepen my 
 | **Database** | PostgreSQL (hosted locally in Docker during development) with EF Core Code-First Migrations |
 | **Cloud Storage** | AWS S3 (`AWSSDK.S3`, `AWSSDK.Extensions.NETCore.Setup`) for private vendor documents, user avatars, and wedding images |
 
-> **Note on Docker:** PostgreSQL is run in a Docker container for local development; a repository-wide `docker-compose.yml` for containerized full-stack deployment is planned on the roadmap.
+> **Note on Docker:** Full-stack containerization is available via `docker-compose.yml` (`db`, `api`, and `web` containers), while AWS S3 storage remains in AWS.
 
 ---
 
@@ -145,13 +145,43 @@ Role management enforces hierarchy checks (`WeddingRolePermissions.CanManageTarg
 
 ## 7. Running Locally
 
-### Prerequisites
+### Option A: Docker Compose (Full Stack)
+
+#### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose v2)
+- An AWS S3 bucket + IAM credentials (with `PutObject`, `GetObject`, `DeleteObject`)
+
+#### 1. Configure Environment Variables
+Copy `.env.example` to `.env` (gitignored) and fill in your PostgreSQL password, a 32+ character `JWT_KEY`, and your AWS S3 credentials/bucket:
+
+```bash
+cp .env.example .env
+```
+
+#### 2. Build & Start All Containers
+```bash
+docker compose up --build
+```
+- `db` (`postgres:16-alpine`) stores data in the `postgres_data` named volume and waits until `pg_isready` passes.
+- `api` (`.NET 10`) connects to `db:5432`, automatically applies EF Core migrations (`RUN_MIGRATIONS=true`), and accesses AWS S3 over HTTPS.
+- `web` (`Angular 21` + `Nginx`) serves the production SPA at `http://localhost:8080` (or `WEB_PORT` in `.env`) and proxies `/api/*` requests to `http://api:8080`.
+
+To stop the containers while keeping database data:
+```bash
+docker compose down
+```
+
+---
+
+### Option B: Manual Local Development
+
+#### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/)
 - [Node.js & npm](https://nodejs.org/)
 - PostgreSQL (e.g., via Docker: `docker run --name weddingmanager-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=WeddingManager -p 5432:5432 -d postgres:16`)
 - An AWS S3 bucket + IAM credentials (with `PutObject`, `GetObject`, `DeleteObject`)
 
-### 1. Configure Backend Secrets
+#### 1. Configure Backend Secrets
 Create `backend/WeddingManager.Api/appsettings.Development.json` (gitignored) with your local PostgreSQL, JWT, and AWS settings:
 
 ```json
@@ -172,14 +202,14 @@ Create `backend/WeddingManager.Api/appsettings.Development.json` (gitignored) wi
 }
 ```
 
-### 2. Apply Migrations & Start the API
+#### 2. Apply Migrations & Start the API
 ```bash
 dotnet ef database update --project backend/WeddingManager.Infraestructure --startup-project backend/WeddingManager.Api
 dotnet run --project backend/WeddingManager.Api
 ```
 The API listens on `http://localhost:5056` / `https://localhost:7131` (with CORS configured for `http://localhost:4200`).
 
-### 3. Start the Angular Frontend & Run Tests
+#### 3. Start the Angular Frontend & Run Tests
 ```bash
 cd frontend/WeddingManager.Web
 npm install
@@ -205,7 +235,7 @@ This is an **active, ongoing project**.
   - **People** directory (invites, role updates, removals) & **Wedding Settings**
   - **Wedding Gallery** (Instagram-style photo grid, category filters, S3 upload/replace/delete, and split lightbox viewer)
   - **Budget, Expenses & Installments** (planned budget, donut progress, auto-split installments with live status recalculation, and upcoming payment tracker)
+  - **Containerized Full-Stack Setup** (`docker-compose.yml`, `.env.example`, multi-stage `.NET 10` & `Angular 21 + Nginx` Dockerfiles, and PostgreSQL persistence)
 - **Planned:**
   - **Gallery social interactions** (emoji reactions & comments on photos)
   - **Automated backend test suite** (unit & integration tests for services and authorization handlers)
-  - **Containerized setup** (`Dockerfile` + `docker-compose.yml` for one-command local API + DB startup)

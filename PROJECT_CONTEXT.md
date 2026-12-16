@@ -12,6 +12,7 @@
   - Backend: `http://localhost:5056` / `https://localhost:7131` (CORS policy `AngularPolicy` allows `http://localhost:4200`).
   - Frontend: `http://localhost:4200` (`environment.development.ts` → `apiUrl: 'http://localhost:5056'`; `environment.ts` → `apiUrl: ''`).
   - Secrets/connection strings live in gitignored `backend/WeddingManager.Api/appsettings.Development.json` (`ConnectionStrings:DefaultConnection`, `AWS` options + `AWS:BucketName`, `Jwt:Key`/`Issuer`/`Audience`).
+- **Docker Compose**: `docker-compose.yml` + `.env.example` orchestrate `db` (`postgres:16-alpine` with `postgres_data` volume & `pg_isready` healthcheck), `api` (`backend/Dockerfile`, multi-stage .NET 10 on internal HTTP `8080` with `DISABLE_HTTPS_REDIRECTION` & `RUN_MIGRATIONS`), and `web` (`frontend/WeddingManager.Web/Dockerfile` + `nginx.conf`, multi-stage Angular 21 → `nginx:alpine` on `${WEB_PORT:-8080}:80` with SPA fallback, `/api/` reverse proxy to `http://api:8080`, and `client_max_body_size 15m`); AWS S3 remains in AWS.
 
 ## 2. Repository Map & Architecture
 
@@ -62,7 +63,7 @@
 - `Migrations/`: `InitialCreate`, `ChangeWeddingDateToDateOnly`, `AddWeddingTasks`, `AddUserWeddingRelationship`, `AddSuppliersAndDocuments`, `AddAuthRolesAndSupplierStatus`, `AddUserProfileFields`, `MakeTaskDueDateNullableAndAddSupplierCategory`, `AddWeddingGalleryImages`, `AddBudgetExpensesAndInstallments`.
 
 ### `backend/WeddingManager.Api`
-- `Program.cs`: CORS (`AngularPolicy`), OpenAPI (dev), Npgsql `AppDbContext`, AWS S3, `AddHttpContextAccessor`, JWT Bearer auth, Policy-Based Authorization (1 policy per `WeddingPermission` backed by `WeddingPermissionHandler`), DI registrations.
+- `Program.cs`: CORS (`AngularPolicy`), OpenAPI (dev), Npgsql `AppDbContext`, AWS S3, `AddHttpContextAccessor`, JWT Bearer auth, Policy-Based Authorization (1 policy per `WeddingPermission` backed by `WeddingPermissionHandler`), DI registrations, plus optional `RUN_MIGRATIONS` startup migration and `DISABLE_HTTPS_REDIRECTION` env flags for container HTTP mode behind Nginx.
 - **Controllers & Endpoints**:
   - `AuthController` (`api/auth`): `POST register`, `POST login`, `GET me`
   - `AccountController` (`[Authorize]`): `PUT api/account/profile`, `PUT api/account/email`, `PUT api/account/password`, `POST/DELETE api/account/avatar`, `GET api/users/{userId:guid}/avatar`

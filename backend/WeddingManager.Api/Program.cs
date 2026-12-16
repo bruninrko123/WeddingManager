@@ -97,6 +97,13 @@ builder.Services.AddControllers();
 
 var app = builder.Build();
 
+if (builder.Configuration.GetValue<bool>("RUN_MIGRATIONS"))
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    dbContext.Database.Migrate();
+}
+
 // CORS must run before authentication/authorization so preflight OPTIONS requests succeed.
 app.UseCors("AngularPolicy");
 
@@ -110,6 +117,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+if (!builder.Configuration.GetValue<bool>("DISABLE_HTTPS_REDIRECTION"))
+{
+    app.UseHttpsRedirection();
+}
 
 app.Run();
