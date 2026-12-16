@@ -5,6 +5,9 @@ using WeddingManager.Application.Interfaces;
 
 namespace WeddingManager.Api.Controllers
 {
+    /// <summary>
+    /// S3-backed wedding gallery image endpoints under <c>api/weddings/{weddingId}/images</c>.
+    /// </summary>
     [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId}/images")]
@@ -17,6 +20,9 @@ namespace WeddingManager.Api.Controllers
             _fileStorage = fileStorage;
         }
 
+        /// <summary>
+        /// Verifies the storage key is prefixed with this wedding's image folder to prevent cross-wedding access.
+        /// </summary>
         public async Task<bool> KeyBelongsToWedding(string key, Guid weddingId)
         {
             var weddingImagePrefix = $"weddings/{weddingId}/images/";
@@ -28,6 +34,9 @@ namespace WeddingManager.Api.Controllers
             return true;
         }
 
+        /// <summary>
+        /// Uploads a wedding image to S3 (requires <see cref="WeddingPolicies.UploadImages"/>).
+        /// </summary>
         [HttpPost("upload")]
         [Authorize(Policy = WeddingPolicies.UploadImages)]
         public async Task<IActionResult> Upload(Guid weddingId, IFormFile file)
@@ -48,6 +57,9 @@ namespace WeddingManager.Api.Controllers
             return Ok(new { FileName = result });
         }
 
+        /// <summary>
+        /// Replaces an existing wedding image in S3 (requires <see cref="WeddingPolicies.ManageImages"/>).
+        /// </summary>
         [HttpPut("update")]
         [Authorize(Policy = WeddingPolicies.ManageImages)]
         public async Task<IActionResult> Update(Guid weddingId, [FromQuery] string key, IFormFile file)
@@ -75,6 +87,9 @@ namespace WeddingManager.Api.Controllers
             return Ok(new { FileName = result });
         }
 
+        /// <summary>
+        /// Deletes a wedding image from S3 (requires <see cref="WeddingPolicies.ManageImages"/>).
+        /// </summary>
         [HttpDelete("delete")]
         [Authorize(Policy = WeddingPolicies.ManageImages)]
         public async Task<IActionResult> Delete(Guid weddingId, [FromQuery] string key)

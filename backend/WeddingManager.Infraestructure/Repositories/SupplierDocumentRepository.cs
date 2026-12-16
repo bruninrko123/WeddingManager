@@ -7,6 +7,9 @@ using System.Linq;
 
 namespace WeddingManager.Infraestructure.Repositories
 {
+    /// <summary>
+    /// EF Core repository for <see cref="SupplierDocument"/> metadata records.
+    /// </summary>
     public class SupplierDocumentRepository : ISupplierDocumentRepository
     {
         private readonly AppDbContext _context;
@@ -16,6 +19,7 @@ namespace WeddingManager.Infraestructure.Repositories
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<SupplierDocument> AddAsync(SupplierDocument supplierDocument)
         {
             _context.SupplierDocuments.Add(supplierDocument);
@@ -24,11 +28,13 @@ namespace WeddingManager.Infraestructure.Repositories
             return supplierDocument;
         }
 
+        /// <inheritdoc />
         public async Task<SupplierDocument?> GetByIdAsync(Guid id)
         {
             return await _context.SupplierDocuments.FirstOrDefaultAsync(sd => sd.Id == id);
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<SupplierDocumentDto>> GetAllBySupplierIdAsync(Guid supplierId)
         {
             return await _context.SupplierDocuments.Where(sd => sd.SupplierId == supplierId && !sd.IsArchived)
@@ -42,6 +48,7 @@ namespace WeddingManager.Infraestructure.Repositories
             .ToListAsync();
         }
 
+        /// <inheritdoc />
         public async Task<SupplierDocument> UpdateAsync(SupplierDocument supplierDocument)
         {
             
@@ -50,6 +57,7 @@ namespace WeddingManager.Infraestructure.Repositories
             return supplierDocument;
         }
 
+        /// <inheritdoc />
         public async Task SoftDeleteAsync(SupplierDocument supplierDocument)
         {
             

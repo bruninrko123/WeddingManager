@@ -1,5 +1,8 @@
 namespace WeddingManager.Domain.Entities
 {
+    /// <summary>
+    /// Checklist item scoped to a specific wedding with a due date and completion state.
+    /// </summary>
     public class WeddingTask
     {
         public Guid Id { get; set; } = Guid.NewGuid();

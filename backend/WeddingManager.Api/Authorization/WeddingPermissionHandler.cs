@@ -5,6 +5,9 @@ using WeddingManager.Domain.Security;
 
 namespace WeddingManager.Api.Authorization;
 
+/// <summary>
+/// Evaluates per-wedding authorization policies by resolving the current user's membership and role.
+/// </summary>
 public class WeddingPermissionHandler : AuthorizationHandler<WeddingPermissionRequirement>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -18,6 +21,7 @@ public class WeddingPermissionHandler : AuthorizationHandler<WeddingPermissionRe
         _weddingUserRepository = weddingUserRepository;
     }
 
+    /// <inheritdoc />
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
         WeddingPermissionRequirement requirement)
@@ -56,6 +60,7 @@ public class WeddingPermissionHandler : AuthorizationHandler<WeddingPermissionRe
         weddingId = Guid.Empty;
         var rawWeddingId = httpContext.GetRouteValue("weddingId")?.ToString();
 
+        // Most nested endpoints use {weddingId}; WeddingController routes use {id} instead.
         if (string.IsNullOrEmpty(rawWeddingId))
         {
             var controller = httpContext.GetRouteValue("controller")?.ToString();

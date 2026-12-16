@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WeddingManager.Infraestructure.Repositories
 {
+    /// <summary>
+    /// EF Core repository for <see cref="WeddingTask"/> checklist items.
+    /// </summary>
     public class WeddingTaskRepository: IWeddingTaskRepository
     {
         private readonly AppDbContext _context;
@@ -14,6 +17,7 @@ namespace WeddingManager.Infraestructure.Repositories
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<WeddingTask> AddAsync(WeddingTask weddingTask)
         {
             _context.WeddingTasks.Add(weddingTask);
@@ -22,6 +26,7 @@ namespace WeddingManager.Infraestructure.Repositories
             return weddingTask;
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<WeddingTask>> GetTasksByWeddingIdAsync(Guid weddingId)
         {
             return await _context.WeddingTasks
@@ -39,6 +44,7 @@ namespace WeddingManager.Infraestructure.Repositories
                 .ToListAsync();
         }
 
+        /// <inheritdoc />
         public async Task<WeddingTask> GetByIdAsync(Guid id, Guid weddingId)
         {
             return await _context.WeddingTasks
@@ -46,6 +52,7 @@ namespace WeddingManager.Infraestructure.Repositories
                 .FirstOrDefaultAsync(t => t.Id == id && t.WeddingId == weddingId);
         }
 
+        /// <inheritdoc />
         public async Task<WeddingTask> UpdateAsync(WeddingTask weddingTask)
         {
             _context.WeddingTasks.Update(weddingTask);
@@ -53,6 +60,7 @@ namespace WeddingManager.Infraestructure.Repositories
             return weddingTask;
         }
 
+        /// <inheritdoc />
         public async Task<Guid> DeleteAsync(Guid id, Guid weddingId)
         {
             var weddingTask = await _context.WeddingTasks

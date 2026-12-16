@@ -6,6 +6,9 @@ using WeddingManager.Application.DTOs;
 
 namespace WeddingManager.Application.Services
 {
+    /// <summary>
+    /// Coordinates supplier document uploads/downloads in object storage alongside DB metadata.
+    /// </summary>
     public class SupplierDocumentService
     {
         private readonly ISupplierDocumentRepository _supplierDocumentRepository;
@@ -22,6 +25,9 @@ namespace WeddingManager.Application.Services
             _logger = logger;
         }
 
+        /// <summary>
+        /// Uploads a document to object storage and records its metadata, cleaning up S3 if the DB save fails.
+        /// </summary>
         public async Task<SupplierDocument> UploadSupplierDocumentAsync(
             Guid supplierId,
             Guid weddingId,
@@ -62,6 +68,7 @@ namespace WeddingManager.Application.Services
                 throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
             }
 
+            // Prefix with a GUID to avoid S3 key collisions while preserving the original FileName in the DB.
             var uniqueFileName = $"{Guid.NewGuid()}{Path.GetExtension(fileName)}";
             var key = $"suppliers/{supplierId}/documents/{uniqueFileName}";
 
@@ -95,6 +102,7 @@ namespace WeddingManager.Application.Services
                 }
                 catch (Exception cleanupException)
                 {
+                    // Log and swallow cleanup errors so the original DB failure is surfaced to the caller.
                     _logger.LogError(cleanupException, "Failed to cleanup the uploaded file {StorageKey} from storage after a database save failure.", storageKey);
                 }
 
@@ -103,6 +111,9 @@ namespace WeddingManager.Application.Services
         }
 
 
+        /// <summary>
+        /// Lists active documents for a supplier after verifying the supplier belongs to <paramref name="weddingId"/>.
+        /// </summary>
         public async Task<IEnumerable<SupplierDocumentDto>> GetAllSupplierDocumentsAsync(Guid supplierId, Guid weddingId)
         {
             if (supplierId == Guid.Empty)
@@ -124,6 +135,9 @@ namespace WeddingManager.Application.Services
             return await _supplierDocumentRepository.GetAllBySupplierIdAsync(supplierId);
         }
 
+        /// <summary>
+        /// Downloads a non-archived document from storage after verifying supplier and wedding ownership.
+        /// </summary>
         public async Task<StoredFile> DownloadSupplierDocumentAsync(Guid documentId, Guid supplierId, Guid weddingId)
         {
             if (documentId == Guid.Empty)
@@ -148,11 +162,13 @@ namespace WeddingManager.Application.Services
                 throw new KeyNotFoundException($"Document with ID {documentId} not found.");
             }
 
+            // Archived documents are excluded from active downloads.
             if (document.IsArchived)
             {
                 throw new InvalidOperationException($"Document with ID {documentId} is archived and cannot be downloaded.");
             }
 
+            // Verify both wedding scoping and supplier ownership to prevent cross-supplier IDOR access.
             var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId);
             if (!supplierExists)
             {
@@ -168,6 +184,9 @@ namespace WeddingManager.Application.Services
             return await _fileStorage.DownloadAsync(document.StorageKey);
         }
 
+        /// <summary>
+        /// Soft-archives a supplier document after verifying supplier and wedding ownership.
+        /// </summary>
         public async Task ArchiveSupplierDocumentAsync(Guid documentId, Guid supplierId, Guid weddingId)
         {
             if (documentId == Guid.Empty)

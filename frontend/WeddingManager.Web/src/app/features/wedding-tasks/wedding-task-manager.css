@@ -121,6 +121,7 @@
   font-size: 11px;
 }
 
+/* Sticky side-by-side editor stays visible while scrolling long task lists on >= 640px viewports. */
 .task-editor {
   position: sticky;
   top: 24px;
@@ -236,6 +237,7 @@
   font-size: 12px;
 }
 
+/* Below 640px, unstick the editor and move it to the first grid row above the task list. */
 @media (max-width: 639px) {
   .task-layout {
     grid-template-columns: 1fr;

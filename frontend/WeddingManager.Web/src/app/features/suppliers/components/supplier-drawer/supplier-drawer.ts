@@ -21,6 +21,9 @@ import {
 import { SupplierService } from '../../services/supplier';
 import { SupplierDocumentService } from '../../services/supplier-document';
 
+/**
+ * Slide-in supplier detail drawer showing contact info, archive actions, and permission-gated documents.
+ */
 @Component({
   selector: 'app-supplier-drawer',
   imports: [DatePipe, FormsModule],
@@ -91,7 +94,9 @@ export class SupplierDrawerComponent implements OnChanges {
     this.selectedFile = input.files?.[0] ?? null;
   }
 
+  /** Uploads the selected file for an active supplier when `canManageDocuments` is granted. */
   uploadDocument(fileInput: HTMLInputElement): void {
+    // Archived suppliers are read-only; document mutations are blocked.
     if (!this.supplier || !this.selectedFile || this.supplier.isArchived || !this.canManageDocuments) {
       return;
     }
@@ -119,12 +124,14 @@ export class SupplierDrawerComponent implements OnChanges {
       });
   }
 
+  /** Downloads a document blob and triggers a browser save via a temporary object URL. */
   downloadDocument(doc: SupplierDocument): void {
     if (!this.supplier || this.supplier.isArchived) return;
     this.errorMessage = '';
 
     this.documentService.downloadDocument(this.weddingId, this.supplier.id, doc.id).subscribe({
       next: (blob) => {
+        // Trigger a client-side file download and immediately revoke the temporary blob URL.
         const objectUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = objectUrl;
@@ -141,6 +148,7 @@ export class SupplierDrawerComponent implements OnChanges {
     });
   }
 
+  /** Soft-archives a document on an active supplier when `canManageDocuments` is granted. */
   archiveDocument(docId: string): void {
     if (!this.supplier || this.supplier.isArchived || !this.canManageDocuments) return;
 
@@ -160,6 +168,7 @@ export class SupplierDrawerComponent implements OnChanges {
     });
   }
 
+  /** Soft-archives the currently viewed supplier when `canManageSuppliers` is granted. */
   archiveSupplier(): void {
     if (!this.supplier || this.supplier.isArchived || !this.canManageSuppliers) return;
 
@@ -183,11 +192,14 @@ export class SupplierDrawerComponent implements OnChanges {
   }
 
   private loadDocuments(): void {
+    // Omit documents entirely when the user's role lacks ViewSupplierDocuments (e.g. Member).
     if (!this.supplier || !this.canViewDocuments) {
       this.documents = [];
       return;
     }
 
+    // Archived suppliers are read-only and excluded from active supplier queries on the backend,
+    // so display the document list already attached to the archived supplier payload.
     if (this.supplier.isArchived) {
       this.documents = this.supplier.documents ?? [];
       return;

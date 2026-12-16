@@ -4,6 +4,9 @@ using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Domain.Entities
 {
+    /// <summary>
+    /// Vendor or service provider linked to a wedding, supporting soft-archiving.
+    /// </summary>
     public class Supplier
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -26,6 +29,9 @@ namespace WeddingManager.Domain.Entities
 
         
 
+        /// <summary>
+        /// Soft-deletes the supplier by marking it archived with a UTC timestamp instead of removing the row.
+        /// </summary>
         public void Archive()
         {
             if (IsArchived)

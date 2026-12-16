@@ -1,5 +1,8 @@
 namespace WeddingManager.Domain.Entities
 {
+    /// <summary>
+    /// Core wedding aggregate holding event metadata, tasks, and member associations.
+    /// </summary>
     public class Wedding
     {
         public Guid Id { get; set; } = Guid.NewGuid();

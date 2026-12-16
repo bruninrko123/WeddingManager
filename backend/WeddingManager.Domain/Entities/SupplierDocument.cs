@@ -2,6 +2,9 @@ using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Domain.Entities
 {
+    /// <summary>
+    /// Metadata for a file uploaded to object storage for a supplier (contract, invoice, proposal, etc.).
+    /// </summary>
     public class SupplierDocument
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -22,6 +25,9 @@ namespace WeddingManager.Domain.Entities
 
 
 
+     /// <summary>
+     /// Soft-deletes the document metadata by marking it archived rather than deleting the record.
+     /// </summary>
      public void Archive()
         {
             if (IsArchived)

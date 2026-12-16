@@ -6,6 +6,9 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import { WeddingContextService } from '../../services/wedding-context.service';
 
+/**
+ * Left-sidebar workspace layout hosting all nested `/weddings/:weddingId/*` feature routes.
+ */
 @Component({
   selector: 'app-wedding-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -23,11 +26,13 @@ export class WeddingShellComponent implements OnInit {
 
   isMobileMenuOpen = false;
 
+  // Hides the Budget nav link for Members who lack ManageBudget permission.
   readonly canManageBudget = computed(() =>
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ManageBudget'),
   );
 
   ngOnInit(): void {
+    // Sync WeddingContextService whenever :weddingId changes and collapse the mobile drawer.
     this.route.paramMap
       .pipe(
         map((params) => params.get('weddingId') ?? ''),
@@ -41,6 +46,7 @@ export class WeddingShellComponent implements OnInit {
       });
   }
 
+  /** Navigates to the chosen wedding's overview when changed from the sidebar switcher. */
   onSwitchWedding(event: Event): void {
     const select = event.target as HTMLSelectElement;
     if (select.value) {
@@ -49,10 +55,12 @@ export class WeddingShellComponent implements OnInit {
     }
   }
 
+  /** Closes the responsive mobile navigation drawer. */
   closeMobileMenu(): void {
     this.isMobileMenuOpen = false;
   }
 
+  /** Clears cached wedding state and logs the user out. */
   signOut(): void {
     this.weddingContext.clear();
     this.authService.logout(true);

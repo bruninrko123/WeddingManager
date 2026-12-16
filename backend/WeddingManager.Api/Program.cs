@@ -16,6 +16,7 @@ using WeddingManager.Infraestructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Allow local Angular dev server requests during development.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularPolicy", policy =>
@@ -29,12 +30,14 @@ builder.Services.AddCors(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 
+// Database (PostgreSQL) and AWS S3 storage configuration.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDefaultAWSOptions(builder.Configuration.GetAWSOptions());
 builder.Services.AddAWSService<IAmazonS3>();
 
+// Symmetric HS256 JWT bearer authentication.
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key configuration is missing.");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "WeddingManager";
@@ -55,6 +58,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+// Register one authorization policy per WeddingPermission enum value, backed by WeddingPermissionHandler.
 var authorizationBuilder = builder.Services.AddAuthorizationBuilder();
 foreach (var permission in Enum.GetValues<WeddingPermission>())
 {
@@ -65,6 +69,7 @@ foreach (var permission in Enum.GetValues<WeddingPermission>())
 
 builder.Services.AddScoped<IAuthorizationHandler, WeddingPermissionHandler>();
 
+// Infrastructure, repositories, and application services.
 builder.Services.AddScoped<IFileStorage, S3FileStorage>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
@@ -87,6 +92,7 @@ builder.Services.AddControllers();
 
 var app = builder.Build();
 
+// CORS must run before authentication/authorization so preflight OPTIONS requests succeed.
 app.UseCors("AngularPolicy");
 
 app.UseAuthentication();

@@ -1,5 +1,8 @@
 namespace WeddingManager.Domain.Entities
 {
+    /// <summary>
+    /// Registered application user who can belong to one or more weddings.
+    /// </summary>
     public class User
     {
         public Guid Id { get; set; } = Guid.NewGuid();

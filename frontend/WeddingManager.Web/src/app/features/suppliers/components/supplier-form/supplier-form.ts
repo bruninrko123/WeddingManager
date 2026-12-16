@@ -3,6 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { SUPPLIER_STATUS_LABELS, Supplier, SupplierStatus } from '../../models/supplier';
 import { SupplierService } from '../../services/supplier';
 
+/** Form component for creating a new supplier or editing an active supplier's details. */
 @Component({
   selector: 'app-supplier-form',
   imports: [ReactiveFormsModule],
@@ -46,6 +47,7 @@ export class SupplierFormComponent implements OnChanges {
     });
   }
 
+  /** Validates and submits supplier details, trimming fields and emitting the saved supplier. */
   onSubmit(): void {
     if (this.supplierForm.invalid) {
       this.supplierForm.markAllAsTouched();

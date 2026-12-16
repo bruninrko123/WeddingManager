@@ -8,6 +8,9 @@ import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from './auth.mo
 const TOKEN_STORAGE_KEY = 'wedding_manager_token';
 const USER_STORAGE_KEY = 'wedding_manager_user';
 
+/**
+ * Manages JWT session state, login/registration requests, and persistent `localStorage` auth state.
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -23,18 +26,21 @@ export class AuthService {
   readonly currentUser = this.userSignal.asReadonly();
   readonly isAuthenticated = computed(() => Boolean(this.tokenSignal()));
 
+  /** Authenticates with email/password and persists the returned JWT session. */
   login(payload: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}/api/auth/login`, payload)
       .pipe(tap((response) => this.persistSession(response)));
   }
 
+  /** Registers a new user account and immediately starts a persisted session. */
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}/api/auth/register`, payload)
       .pipe(tap((response) => this.persistSession(response)));
   }
 
+  /** Refreshes the cached user profile from `/api/auth/me`. */
   refreshMe(): Observable<AuthUser> {
     return this.http.get<AuthUser>(`${this.apiUrl}/api/auth/me`).pipe(
       tap((user) => {
@@ -44,6 +50,7 @@ export class AuthService {
     );
   }
 
+  /** Clears stored credentials and optionally navigates back to `/login`. */
   logout(redirectToLogin = true): void {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
@@ -65,6 +72,7 @@ export class AuthService {
     try {
       return localStorage.getItem(TOKEN_STORAGE_KEY);
     } catch {
+      // Fall back safely in SSR/restricted test environments without localStorage.
       return null;
     }
   }

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { WeddingPermission, WeddingRole } from './auth.models';
 
+// Mirrors backend WeddingRolePermissions.cs for client-side UI gating; the API remains authoritative.
 const ROLE_PERMISSIONS: Record<WeddingRole, ReadonlySet<WeddingPermission>> = {
   [WeddingRole.Owner]: new Set<WeddingPermission>([
     'ViewWedding',
@@ -58,15 +59,20 @@ const ROLE_LABELS: Record<WeddingRole, string> = {
   [WeddingRole.Member]: 'Member',
 };
 
+/**
+ * Evaluates per-wedding role permissions and role-management rules in the UI.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class WeddingPermissionService {
+  /** Returns true if `role` includes the given `permission`. */
   hasPermission(role: WeddingRole | null | undefined, permission: WeddingPermission): boolean {
     if (!role) return false;
     return ROLE_PERMISSIONS[role]?.has(permission) ?? false;
   }
 
+  /** Returns true if `actorRole` may assign, edit, or remove a member with `targetRole`. */
   canManageTargetRole(
     actorRole: WeddingRole | null | undefined,
     targetRole: WeddingRole,
@@ -78,6 +84,7 @@ export class WeddingPermissionService {
     return false;
   }
 
+  /** Lists the roles `actorRole` is allowed to assign when inviting or editing members. */
   getAssignableRoles(actorRole: WeddingRole | null | undefined): WeddingRole[] {
     if (actorRole === WeddingRole.Owner) {
       return [WeddingRole.Owner, WeddingRole.Partner, WeddingRole.Planner, WeddingRole.Member];
@@ -88,6 +95,7 @@ export class WeddingPermissionService {
     return [];
   }
 
+  /** Returns the human-readable display label for a `WeddingRole`. */
   getRoleLabel(role: WeddingRole | null | undefined): string {
     if (!role) return '';
     return ROLE_LABELS[role] ?? 'Member';

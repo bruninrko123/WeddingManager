@@ -1,4 +1,7 @@
 namespace WeddingManager.Domain.Enums;
+/// <summary>
+/// Categories for uploaded supplier documents.
+/// </summary>
 public enum DocumentType
 {
     Contract = 1,

@@ -3,6 +3,9 @@ import { catchError, forkJoin, map, Observable, of, tap } from 'rxjs';
 import { Wedding } from '../models/wedding';
 import { WeddingService } from './wedding';
 
+/**
+ * Shared signal store holding the user's wedding list and currently open workspace wedding.
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -21,6 +24,7 @@ export class WeddingContextService {
   readonly activeWeddingId = computed(() => this.activeWeddingSignal()?.id ?? null);
   readonly currentUserRole = computed(() => this.activeWeddingSignal()?.currentUserRole ?? null);
 
+  /** Loads all weddings for the current user and refreshes `activeWedding` if it is in the list. */
   loadWeddings(): Observable<Wedding[]> {
     this.isLoadingSignal.set(true);
     this.errorSignal.set('');
@@ -44,10 +48,15 @@ export class WeddingContextService {
     );
   }
 
+  /**
+   * Loads `weddingId` as the active workspace wedding and ensures the switcher list is populated.
+   * Returns `null` on failure (missing wedding or no membership access) without throwing.
+   */
   loadActiveWedding(weddingId: string): Observable<Wedding | null> {
     this.isLoadingSignal.set(true);
     this.errorSignal.set('');
 
+    // Avoid re-fetching the switcher list when it is already cached from the hub or prior navigation.
     const weddingsRequest =
       this.weddingsSignal().length > 0
         ? of(this.weddingsSignal())
@@ -63,6 +72,7 @@ export class WeddingContextService {
       map(({ wedding }) => wedding),
       tap((wedding) => {
         this.activeWeddingSignal.set(wedding);
+        // Upsert the freshly fetched wedding into the cached list so switcher labels/roles stay current.
         const existing = this.weddingsSignal();
         const idx = existing.findIndex((w) => w.id === wedding.id);
         if (idx >= 0) {
@@ -83,6 +93,7 @@ export class WeddingContextService {
     );
   }
 
+  /** Re-fetches the currently active wedding (e.g. after editing details or changing own role). */
   refreshActiveWedding(): Observable<Wedding | null> {
     const id = this.activeWeddingSignal()?.id;
     if (!id) {
@@ -91,6 +102,7 @@ export class WeddingContextService {
     return this.loadActiveWedding(id);
   }
 
+  /** Resets all cached wedding state (called on sign-out or wedding deletion). */
   clear(): void {
     this.weddingsSignal.set([]);
     this.activeWeddingSignal.set(null);

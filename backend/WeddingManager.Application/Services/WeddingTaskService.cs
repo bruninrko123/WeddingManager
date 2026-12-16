@@ -4,6 +4,9 @@ using WeddingManager.Application.DTOs;
 
 namespace WeddingManager.Application.Services
 {
+    /// <summary>
+    /// Manages checklist tasks scoped to a wedding.
+    /// </summary>
     public class WeddingTaskService
     {
         private readonly IWeddingTaskRepository _weddingTaskRepository;
@@ -15,6 +18,9 @@ namespace WeddingManager.Application.Services
             _weddingRepository = weddingRepository;
         }
 
+        /// <summary>
+        /// Creates a new task after verifying the target wedding exists.
+        /// </summary>
         public async Task<WeddingTask> CreateWeddingTaskAsync(Guid weddingId, CreateWeddingTaskDto createWeddingTaskDto)
         {
             var wedding = await _weddingRepository.GetByIdAsync(weddingId);
@@ -37,16 +43,25 @@ namespace WeddingManager.Application.Services
             return weddingTask;
         }
 
+        /// <summary>
+        /// Lists all tasks belonging to <paramref name="weddingId"/>.
+        /// </summary>
         public async Task<IEnumerable<WeddingTask>> GetTasksByWeddingIdAsync(Guid weddingId)
         {
             return await _weddingTaskRepository.GetTasksByWeddingIdAsync(weddingId);
         }
 
+        /// <summary>
+        /// Retrieves a single task scoped to <paramref name="weddingId"/>.
+        /// </summary>
         public async Task<WeddingTask> GetSingleWeddingTaskByIdAsync(Guid id, Guid weddingId)
         {
             return await _weddingTaskRepository.GetByIdAsync(id, weddingId);
         }
 
+        /// <summary>
+        /// Updates a task's fields and completion state within <paramref name="weddingId"/>.
+        /// </summary>
         public async Task<WeddingTask> UpdateWeddingTaskAsync(Guid id, Guid weddingId, UpdateWeddingTaskDto updateWeddingTaskDto)
         {
             var weddingTask = await _weddingTaskRepository.GetByIdAsync(id, weddingId);
@@ -64,6 +79,9 @@ namespace WeddingManager.Application.Services
             return await _weddingTaskRepository.UpdateAsync(weddingTask);
         }
 
+        /// <summary>
+        /// Permanently deletes a task scoped to <paramref name="weddingId"/>.
+        /// </summary>
         public async Task<Guid> DeleteWeddingTaskAsync(Guid id, Guid weddingId)
         {
             return await _weddingTaskRepository.DeleteAsync(id, weddingId);

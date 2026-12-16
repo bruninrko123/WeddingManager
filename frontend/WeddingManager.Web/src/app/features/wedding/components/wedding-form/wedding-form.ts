@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 import { Wedding } from '../../../wedding/models/wedding';
 import { WeddingService } from '../../../wedding/services/wedding';
 
+/** Reusable reactive form for creating a wedding or editing an existing wedding's details. */
 @Component({
   selector: 'app-wedding-form',
   imports: [ReactiveFormsModule],
@@ -35,6 +36,7 @@ export class WeddingForm implements OnChanges {
     });
   }
 
+  /** Saves either a new wedding or updates the provided `wedding`, emitting its ID on success. */
   onSubmit(): void {
     if (this.weddingForm.invalid || !this.weddingForm.controls.weddingDate.value) {
       this.weddingForm.markAllAsTouched();

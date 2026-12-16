@@ -1,4 +1,7 @@
 namespace WeddingManager.Domain.Enums;
+/// <summary>
+/// Spending categories scaffolding the upcoming Budget/Expenses module.
+/// </summary>
 public enum ExpenseType
 {
     Venue = 1,

@@ -7,6 +7,9 @@ using WeddingManager.Application.Services;
 
 namespace WeddingManager.Api.Controllers
 {
+    /// <summary>
+    /// Checklist task endpoints scoped to a wedding under <c>api/weddings/{weddingId}/tasks</c>.
+    /// </summary>
     [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId}/tasks")]
@@ -21,6 +24,9 @@ namespace WeddingManager.Api.Controllers
         }
 
 
+        /// <summary>
+        /// Lists all tasks for a wedding (requires <see cref="WeddingPolicies.ViewWedding"/>).
+        /// </summary>
         [HttpGet]
         [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetTasksByWeddingId(Guid weddingId)
@@ -48,6 +54,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Creates a new task in a wedding (requires <see cref="WeddingPolicies.ManageTasks"/>).
+        /// </summary>
         [HttpPost]
         [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> CreateWeddingTask(Guid weddingId, [FromBody] CreateWeddingTaskDto createWeddingTaskDto)
@@ -75,6 +84,9 @@ namespace WeddingManager.Api.Controllers
 
         }
 
+        /// <summary>
+        /// Retrieves a single task by ID (requires <see cref="WeddingPolicies.ViewWedding"/>).
+        /// </summary>
         [HttpGet("{taskId:guid}")]
         [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetSingleTaskByWeddingId(Guid weddingId, Guid taskId)
@@ -107,6 +119,9 @@ namespace WeddingManager.Api.Controllers
             
         }
 
+        /// <summary>
+        /// Updates task fields or completion status (requires <see cref="WeddingPolicies.ManageTasks"/>).
+        /// </summary>
         [HttpPut("{taskId:guid}")]
         [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> UpdateWeddingTask(Guid weddingId, Guid taskId, [FromBody] UpdateWeddingTaskDto updateWeddingTaskDto)
@@ -123,6 +138,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
         
+        /// <summary>
+        /// Permanently deletes a task (requires <see cref="WeddingPolicies.DeleteTasks"/>).
+        /// </summary>
         [HttpDelete("{taskId:guid}")]
         [Authorize(Policy = WeddingPolicies.DeleteTasks)]
         public async Task<IActionResult> DeleteWeddingTask(Guid weddingId, Guid taskId)

@@ -8,6 +8,9 @@ using WeddingManager.Domain.Entities;
 
 namespace WeddingManager.Api.Controllers
 {
+    /// <summary>
+    /// Supplier management endpoints under <c>api/weddings/{weddingId}/suppliers</c>.
+    /// </summary>
     [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId:guid}/suppliers")]
@@ -22,6 +25,9 @@ namespace WeddingManager.Api.Controllers
             _authorizationService = authorizationService;
         }
 
+        /// <summary>
+        /// Lists archived suppliers for a wedding (requires <see cref="WeddingPolicies.ViewSuppliers"/>).
+        /// </summary>
         [HttpGet("GetArchivedSuppliers")]
         [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
         public async Task<IActionResult> GetArchivedSuppliers([FromRoute] Guid weddingId)
@@ -38,6 +44,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Updates an active supplier's details or status (requires <see cref="WeddingPolicies.ManageSuppliers"/>).
+        /// </summary>
         [HttpPut("{supplierId:guid}")]
         [Authorize(Policy = WeddingPolicies.ManageSuppliers)]
         public async Task<IActionResult> UpdateSupplier([FromRoute] Guid weddingId, [FromRoute] Guid supplierId, [FromBody] UpdateSupplierDto updateSupplierDto)
@@ -68,6 +77,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Soft-archives a supplier (requires <see cref="WeddingPolicies.ManageSuppliers"/>).
+        /// </summary>
         [HttpDelete("{supplierId:guid}")]
         [Authorize(Policy = WeddingPolicies.ManageSuppliers)]
         public async Task<IActionResult> SoftDeleteSupplier([FromRoute] Guid weddingId, [FromRoute] Guid supplierId)
@@ -95,6 +107,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Lists active suppliers for a wedding (requires <see cref="WeddingPolicies.ViewSuppliers"/>).
+        /// </summary>
         [HttpGet("GetAllSuppliers")]
         [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
         public async Task<IActionResult> GetAllSuppliers([FromRoute] Guid weddingId)
@@ -111,6 +126,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves an active supplier by ID (requires <see cref="WeddingPolicies.ViewSuppliers"/>).
+        /// </summary>
         [HttpGet("{supplierId:guid}")]
         [Authorize(Policy = WeddingPolicies.ViewSuppliers)]
         public async Task<IActionResult> GetSupplierById([FromRoute] Guid weddingId, [FromRoute] Guid supplierId)
@@ -135,6 +153,9 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Creates a new supplier for a wedding (requires <see cref="WeddingPolicies.ManageSuppliers"/>).
+        /// </summary>
         [HttpPost("CreateSupplier")]
         [Authorize(Policy = WeddingPolicies.ManageSuppliers)]
         public async Task<IActionResult> CreateSupplier([FromBody] CreateSupplierDto createSupplierDto, [FromRoute] Guid weddingId)
@@ -157,6 +178,8 @@ namespace WeddingManager.Api.Controllers
             }
         }
 
+        // Roles with ViewSuppliers (such as Member) may not hold ViewSupplierDocuments;
+        // check explicitly so document metadata is omitted from supplier responses when unauthorized.
         private async Task<bool> CanViewSupplierDocumentsAsync()
         {
             var result = await _authorizationService.AuthorizeAsync(User, WeddingPolicies.ViewSupplierDocuments);
@@ -177,6 +200,7 @@ namespace WeddingManager.Api.Controllers
                 CreatedAt = supplier.CreatedAt,
                 IsArchived = supplier.IsArchived,
                 ArchivedAt = supplier.ArchivedAt,
+                // Hide all documents if caller lacks ViewSupplierDocuments, and exclude archived docs.
                 Documents = includeDocuments
                     ? (supplier.SupplierDocuments ?? Enumerable.Empty<SupplierDocument>())
                         .Where(d => !d.IsArchived)

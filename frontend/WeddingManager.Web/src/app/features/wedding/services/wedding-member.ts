@@ -8,6 +8,9 @@ import {
   WeddingMember,
 } from '../models/wedding-member';
 
+/**
+ * HTTP client for wedding member listing, invitations, role updates, and removals.
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -15,10 +18,12 @@ export class WeddingMemberService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
+  /** Lists all members belonging to `weddingId`. */
   getMembers(weddingId: string): Observable<WeddingMember[]> {
     return this.http.get<WeddingMember[]>(`${this.apiUrl}/api/weddings/${weddingId}/members`);
   }
 
+  /** Invites an existing user by email with the requested role. */
   addMember(weddingId: string, payload: AddWeddingMember): Observable<WeddingMember> {
     return this.http.post<WeddingMember>(
       `${this.apiUrl}/api/weddings/${weddingId}/members`,
@@ -26,6 +31,7 @@ export class WeddingMemberService {
     );
   }
 
+  /** Changes a member's role within the actor's hierarchy permissions. */
   updateMemberRole(
     weddingId: string,
     userId: string,
@@ -37,6 +43,7 @@ export class WeddingMemberService {
     );
   }
 
+  /** Removes a member from `weddingId`. */
   removeMember(weddingId: string, userId: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/api/weddings/${weddingId}/members/${userId}`);
   }

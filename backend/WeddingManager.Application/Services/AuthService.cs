@@ -4,6 +4,9 @@ using WeddingManager.Domain.Entities;
 
 namespace WeddingManager.Application.Services;
 
+/// <summary>
+/// Handles user registration, credential login, and profile lookup.
+/// </summary>
 public class AuthService
 {
     private readonly IUserRepository _userRepository;
@@ -20,6 +23,9 @@ public class AuthService
         _tokenService = tokenService;
     }
 
+    /// <summary>
+    /// Creates a new user account, hashes the password, and issues a JWT session response.
+    /// </summary>
     public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto dto)
     {
         if (dto == null)
@@ -42,6 +48,7 @@ public class AuthService
             throw new ArgumentException("Password must be at least 6 characters.", nameof(dto.Password));
         }
 
+        // Normalize email before uniqueness checks so casing/whitespace variants map to one account.
         var normalizedEmail = NormalizeEmail(dto.Email);
         if (await _userRepository.EmailExistsAsync(normalizedEmail))
         {
@@ -62,6 +69,9 @@ public class AuthService
         return CreateAuthResponse(user);
     }
 
+    /// <summary>
+    /// Validates user credentials and returns a signed JWT session response.
+    /// </summary>
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto dto)
     {
         if (dto == null)
@@ -74,6 +84,7 @@ public class AuthService
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
+        // Normalize email before uniqueness checks so casing/whitespace variants map to one account.
         var normalizedEmail = NormalizeEmail(dto.Email);
         var user = await _userRepository.GetByEmailAsync(normalizedEmail);
         if (user == null || !_passwordHasher.VerifyPassword(user, user.PasswordHash, dto.Password))
@@ -84,6 +95,9 @@ public class AuthService
         return CreateAuthResponse(user);
     }
 
+    /// <summary>
+    /// Loads the authenticated user's profile summary.
+    /// </summary>
     public async Task<UserDto> GetCurrentUserAsync(Guid userId)
     {
         var user = await _userRepository.GetByIdAsync(userId);

@@ -6,6 +6,9 @@ using WeddingManager.Application.DTOs;
 
 namespace WeddingManager.Application.Services
 {
+    /// <summary>
+    /// Coordinates wedding lifecycle operations and user-scoped wedding queries.
+    /// </summary>
     public class WeddingService
     {
         private readonly IWeddingRepository _weddingRepository;
@@ -17,6 +20,9 @@ namespace WeddingManager.Application.Services
             _weddingUserRepository = weddingUserRepository;
         }
 
+        /// <summary>
+        /// Creates a wedding and atomically assigns <paramref name="creatorUserId"/> as its <see cref="Domain.Enums.WeddingRole.Owner"/>.
+        /// </summary>
         public async Task<Guid> CreateWeddingAsync(CreateWeddingDto createWeddingDto, Guid creatorUserId)
         {
             var wedding = new Wedding
@@ -32,11 +38,17 @@ namespace WeddingManager.Application.Services
             return wedding.Id;
         }
 
+        /// <summary>
+        /// Retrieves a wedding by ID.
+        /// </summary>
         public async Task<Wedding> GetWeddingByIdAsync(Guid id)
         {
             return await _weddingRepository.GetByIdAsync(id);
         }
 
+        /// <summary>
+        /// Loads a wedding together with the requesting user's role, or null if inaccessible.
+        /// </summary>
         public async Task<WeddingResponseDto?> GetWeddingWithRoleAsync(Guid weddingId, Guid userId)
         {
             var wedding = await _weddingRepository.GetByIdAsync(weddingId);
@@ -61,11 +73,17 @@ namespace WeddingManager.Application.Services
             };
         }
 
+        /// <summary>
+        /// Retrieves all weddings without user filtering.
+        /// </summary>
         public async Task<IEnumerable<Wedding>> GetAllWeddingsAsync()
         {
             return await _weddingRepository.GetAllAsync();
         }
 
+        /// <summary>
+        /// Lists all weddings the specified user belongs to, including their role in each.
+        /// </summary>
         public async Task<IEnumerable<WeddingResponseDto>> GetAllWeddingsForUserAsync(Guid userId)
         {
             var weddingsWithRoles = await _weddingRepository.GetAllByUserIdAsync(userId);
@@ -79,6 +97,9 @@ namespace WeddingManager.Application.Services
             });
         }
 
+        /// <summary>
+        /// Updates a wedding's core metadata.
+        /// </summary>
         public async Task UpdateWeddingAsync(Guid id, UpdateWeddingDto updateWeddingDto)
         {
             var wedding = await _weddingRepository.GetByIdAsync(id);
@@ -95,6 +116,9 @@ namespace WeddingManager.Application.Services
             await _weddingRepository.UpdateAsync(wedding);
         }
 
+        /// <summary>
+        /// Permanently deletes a wedding.
+        /// </summary>
         public async Task DeleteWeddingAsync(Guid id)
         {
             var wedding = await _weddingRepository.GetByIdAsync(id);

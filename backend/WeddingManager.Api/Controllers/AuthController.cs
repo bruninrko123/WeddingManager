@@ -6,6 +6,9 @@ using WeddingManager.Application.Services;
 
 namespace WeddingManager.Api.Controllers;
 
+/// <summary>
+/// Public registration/login endpoints and authenticated user profile lookup.
+/// </summary>
 [ApiController]
 [Route("api/auth")]
 public class AuthController : ControllerBase
@@ -17,6 +20,9 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
+    /// <summary>
+    /// Registers a new user account and returns a JWT session.
+    /// </summary>
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto dto)
     {
@@ -35,6 +41,9 @@ public class AuthController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Authenticates an existing user and returns a JWT session.
+    /// </summary>
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
     {
@@ -49,6 +58,9 @@ public class AuthController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Returns the currently authenticated user's profile from their JWT <c>NameIdentifier</c> claim.
+    /// </summary>
     [Authorize]
     [HttpGet("me")]
     public async Task<IActionResult> Me()

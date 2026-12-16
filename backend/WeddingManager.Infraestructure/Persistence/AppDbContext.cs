@@ -6,6 +6,9 @@ namespace WeddingManager.Infraestructure.Persistence;
 
 
 
+    /// <summary>
+    /// Entity Framework Core database context for WeddingManager (PostgreSQL).
+    /// </summary>
     public class AppDbContext : DbContext
     {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
@@ -25,16 +28,19 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+        // Enforce unique account emails at the database level.
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)
             .IsUnique();
 
+        // Deleting a wedding cascades to its checklist tasks.
         modelBuilder.Entity<WeddingTask>()
             .HasOne(t => t.Wedding)
             .WithMany(w => w.WeddingTasks)
             .HasForeignKey(t => t.WeddingId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Composite key ensures at most one membership record per (User, Wedding) pair.
         modelBuilder.Entity<WeddingUser>()
             .HasKey(wu => new { wu.UserId, wu.WeddingId });
 
@@ -53,10 +59,12 @@ namespace WeddingManager.Infraestructure.Persistence;
             .WithMany(w => w.WeddingUsers)
             .HasForeignKey(wu => wu.WeddingId);
 
+        // New suppliers start in the Researching pipeline stage unless specified.
         modelBuilder.Entity<Supplier>()
             .Property(s => s.Status)
             .HasDefaultValue(SupplierStatus.Researching);
 
+        // Deleting a supplier cascades to its document metadata rows.
         modelBuilder.Entity<Supplier>()
             .HasMany(s => s.SupplierDocuments)
             .WithOne(d => d.Supplier)

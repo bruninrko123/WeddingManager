@@ -12,6 +12,9 @@ import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingMemberService } from '../../services/wedding-member';
 import { WeddingForm } from '../wedding-form/wedding-form';
 
+/**
+ * Wedding settings workspace: edits wedding details, manages member roles, and allows Owner-only deletion.
+ */
 @Component({
   selector: 'app-wedding-settings',
   imports: [DatePipe, ReactiveFormsModule, WeddingForm],
@@ -67,6 +70,7 @@ export class WeddingSettingsComponent {
   });
 
   constructor() {
+    // Sync default invite role and reload members whenever the active wedding or role changes.
     effect(() => {
       const wedding = this.weddingContext.activeWedding();
       if (!wedding) return;
@@ -78,6 +82,7 @@ export class WeddingSettingsComponent {
     });
   }
 
+  /** Refreshes the active wedding context after saving wedding metadata. */
   onDetailsSaved(): void {
     this.detailsSavedMessage.set('Wedding details updated.');
     this.weddingContext.refreshActiveWedding().subscribe(() => {
@@ -85,6 +90,7 @@ export class WeddingSettingsComponent {
     });
   }
 
+  /** Invites an existing user to the wedding with the selected role. */
   inviteMember(): void {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId) return;
@@ -120,6 +126,7 @@ export class WeddingSettingsComponent {
       });
   }
 
+  /** Returns true if the current user can change or remove `member` per role hierarchy. */
   canEditMember(member: WeddingMember): boolean {
     if (!this.canManageMembers()) return false;
     return this.permissionService.canManageTargetRole(
@@ -128,14 +135,17 @@ export class WeddingSettingsComponent {
     );
   }
 
+  /** Flags the sole remaining Owner so the UI blocks demotion/removal. */
   isLastOwner(member: WeddingMember): boolean {
     return member.role === WeddingRole.Owner && this.ownerCount() <= 1;
   }
 
+  /** Identifies whether a member row represents the signed-in user. */
   isCurrentUser(member: WeddingMember): boolean {
     return this.authService.currentUser()?.id === member.userId;
   }
 
+  /** Persists a role dropdown change, reverting the `<select>` value if the API rejects it. */
   onRoleChange(member: WeddingMember, event: Event): void {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId) return;
@@ -151,6 +161,7 @@ export class WeddingSettingsComponent {
         this.members.update((list) =>
           list.map((item) => (item.userId === updated.userId ? updated : item)),
         );
+        // Re-fetch active wedding so permission-gated UI reflects the user's new role immediately.
         if (this.isCurrentUser(updated)) {
           this.weddingContext.refreshActiveWedding().subscribe();
         }
@@ -158,6 +169,7 @@ export class WeddingSettingsComponent {
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
+        // Restore previous role in the DOM select when the server rejects the change.
         select.value = String(member.role);
         this.memberError.set(this.extractError(err, 'Could not update role.'));
         this.changeDetector.markForCheck();
@@ -165,6 +177,7 @@ export class WeddingSettingsComponent {
     });
   }
 
+  /** Removes a member from the wedding, exiting to `/weddings` if the user removed themselves. */
   removeMember(member: WeddingMember): void {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId) return;
@@ -175,6 +188,7 @@ export class WeddingSettingsComponent {
       next: () => {
         this.confirmingRemoveId.set(null);
         this.members.update((list) => list.filter((item) => item.userId !== member.userId));
+        // Leave the workspace if the signed-in user removed themselves.
         if (this.isCurrentUser(member)) {
           void this.router.navigate(['/weddings']);
           return;
@@ -190,6 +204,7 @@ export class WeddingSettingsComponent {
     });
   }
 
+  /** Permanently deletes the active wedding and returns to the weddings hub. */
   deleteWedding(): void {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId) return;

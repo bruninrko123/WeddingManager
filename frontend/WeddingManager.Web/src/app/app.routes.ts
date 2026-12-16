@@ -11,7 +11,9 @@ import { WeddingSettingsComponent } from './features/wedding/components/wedding-
 import { WeddingShellComponent } from './features/wedding/components/wedding-shell/wedding-shell';
 import { WeddingTaskManager } from './features/wedding-tasks/wedding-task-manager';
 
+/** Top-level route table separating guest auth screens, wedding hub, and workspace routes. */
 export const routes: Routes = [
+  // Public auth routes redirect authenticated users away to /weddings.
   {
     path: 'login',
     component: LoginComponent,
@@ -27,6 +29,7 @@ export const routes: Routes = [
     component: WeddingHubComponent,
     canActivate: [authGuard],
   },
+  // Workspace shell loads the active wedding context from :weddingId for child feature views.
   {
     path: 'weddings/:weddingId',
     component: WeddingShellComponent,
@@ -56,6 +59,7 @@ export const routes: Routes = [
       {
         path: 'budget',
         component: WeddingBudgetComponent,
+        // Member role lacks ManageBudget and is redirected to overview by this guard.
         canActivate: [weddingPermissionGuard('ManageBudget')],
       },
       {

@@ -2,6 +2,9 @@ using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Api.Authorization;
 
+/// <summary>
+/// Policy name constants matching <see cref="WeddingPermission"/> enum names for <c>[Authorize(Policy = ...)]</c>.
+/// </summary>
 public static class WeddingPolicies
 {
     public const string ViewWedding = nameof(WeddingPermission.ViewWedding);

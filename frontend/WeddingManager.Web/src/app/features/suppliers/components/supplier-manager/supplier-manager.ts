@@ -7,6 +7,9 @@ import { SupplierService } from '../../services/supplier';
 import { SupplierDrawerComponent } from '../supplier-drawer/supplier-drawer';
 import { SupplierFormComponent } from '../supplier-form/supplier-form';
 
+/**
+ * Suppliers directory with Active/Archived view toggle, pipeline status filters, search, and detail drawer.
+ */
 @Component({
   selector: 'app-supplier-manager',
   imports: [FormsModule, SupplierFormComponent, SupplierDrawerComponent],
@@ -38,6 +41,7 @@ export class SupplierManagerComponent {
     { value: SupplierStatus.Booked, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Booked] },
   ];
 
+  // Role-based UI gates; backend policies enforce the same permissions on API calls.
   readonly canManageSuppliers = computed(() =>
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ManageSuppliers'),
   );
@@ -69,6 +73,7 @@ export class SupplierManagerComponent {
   });
 
   constructor() {
+    // Reload the supplier list whenever the active wedding or Active/Archived tab changes.
     effect(() => {
       const weddingId = this.weddingContext.activeWeddingId();
       const archived = this.showArchived();
@@ -80,6 +85,7 @@ export class SupplierManagerComponent {
     });
   }
 
+  /** Switches between Active and Archived supplier views and clears open forms/drawers. */
   toggleArchived(archived: boolean): void {
     if (this.showArchived() === archived) return;
     this.showArchived.set(archived);
@@ -103,6 +109,7 @@ export class SupplierManagerComponent {
     this.editingSupplier.set(null);
   }
 
+  /** Reloads suppliers after a create/edit and selects the saved supplier in the drawer. */
   onSupplierSaved(saved: Supplier): void {
     this.isFormOpen.set(false);
     this.editingSupplier.set(null);
@@ -112,6 +119,7 @@ export class SupplierManagerComponent {
     }
   }
 
+  /** Closes the drawer and reloads suppliers after archiving one. */
   onSupplierArchived(): void {
     this.selectedSupplier.set(null);
     const weddingId = this.weddingContext.activeWeddingId();
@@ -120,6 +128,7 @@ export class SupplierManagerComponent {
     }
   }
 
+  /** Refreshes the list (and keeps the current drawer open) after document upload/archive. */
   onDocumentsChanged(): void {
     const weddingId = this.weddingContext.activeWeddingId();
     const selectedId = this.selectedSupplier()?.id;

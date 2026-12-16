@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Wedding } from '../../../wedding/models/wedding';
 
+/** Standalone dropdown selector emitting the chosen wedding ID when changed. */
 @Component({
   selector: 'app-wedding-selector',
   standalone: true,
@@ -14,6 +15,7 @@ export class WeddingSelectorComponent {
 
   @Output() weddingSelected = new EventEmitter<string>();
 
+  /** Emits the selected wedding ID when a non-empty option is picked. */
   onWeddingChange(event: Event): void {
     const weddingId = (event.target as HTMLSelectElement).value;
     if (weddingId) {

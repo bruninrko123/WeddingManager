@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 
+/** Sign-in page component backed by `AuthService.login`. */
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink],
@@ -29,6 +30,7 @@ export class LoginComponent {
   isSubmitting = false;
   errorMessage = '';
 
+  /** Submits user credentials and navigates to `/weddings` on success. */
   onSubmit(): void {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();

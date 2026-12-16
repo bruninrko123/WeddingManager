@@ -1,5 +1,8 @@
 namespace WeddingManager.Domain.Enums;
 
+/// <summary>
+/// Granular per-wedding capabilities evaluated by authorization policies and UI permission checks.
+/// </summary>
 public enum WeddingPermission
 {
     ViewWedding = 1,

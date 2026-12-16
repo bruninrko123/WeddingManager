@@ -50,6 +50,9 @@ const STARTER_CHECKLIST: { title: string; description: string; offsetDays: numbe
   },
 ];
 
+/**
+ * Task list and inline editor supporting status filters, starter checklist seeding, and `DeleteTasks` gating.
+ */
 @Component({
   selector: 'app-wedding-task-manager',
   imports: [DatePipe, ReactiveFormsModule],
@@ -82,6 +85,7 @@ export class WeddingTaskManager implements OnChanges {
   private lastLoadedWeddingId: string | null = null;
 
   constructor() {
+    // Only follow WeddingContextService when no explicit @Input() weddingId is passed (supports embedded & routed use).
     effect(() => {
       const contextWeddingId = this.weddingContext.activeWeddingId();
       if (!this.weddingId && contextWeddingId && contextWeddingId !== this.lastLoadedWeddingId) {
@@ -98,6 +102,7 @@ export class WeddingTaskManager implements OnChanges {
 
   get canDeleteTasks(): boolean {
     const role = this.weddingContext.currentUserRole();
+    // Default open when embedded without WeddingContext role; backend enforces DeleteTasks either way.
     if (!role) return true;
     return this.permissionService.hasPermission(role, 'DeleteTasks');
   }
@@ -128,6 +133,7 @@ export class WeddingTaskManager implements OnChanges {
     this.filter = next;
   }
 
+  /** Fetches all tasks for the active wedding. */
   loadTasks(): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId) {
@@ -151,6 +157,7 @@ export class WeddingTaskManager implements OnChanges {
     });
   }
 
+  /** Creates or updates the task currently bound to `taskForm`. */
   saveTask(): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId) return;
@@ -197,6 +204,7 @@ export class WeddingTaskManager implements OnChanges {
     });
   }
 
+  /** Seeds an opt-in 6-item starter checklist with staggered due dates in parallel. */
   addStarterChecklist(): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId || this.isAddingStarter) return;
@@ -204,6 +212,7 @@ export class WeddingTaskManager implements OnChanges {
     this.isAddingStarter = true;
     this.errorMessage = '';
 
+    // Fan out creation requests with staggered offsets from today, then reload once all settle.
     const requests = STARTER_CHECKLIST.map((item) => {
       const due = new Date();
       due.setDate(due.getDate() + item.offsetDays);
@@ -246,6 +255,7 @@ export class WeddingTaskManager implements OnChanges {
     this.taskForm.reset({ title: '', description: '', dueDate: '' });
   }
 
+  /** Toggles a task's completion status without opening the editor. */
   toggleCompleted(task: WeddingTask): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId) return;
@@ -268,6 +278,7 @@ export class WeddingTaskManager implements OnChanges {
       });
   }
 
+  /** Permanently deletes a task when `canDeleteTasks` permits. */
   deleteTask(taskId: string): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId || !this.canDeleteTasks) return;

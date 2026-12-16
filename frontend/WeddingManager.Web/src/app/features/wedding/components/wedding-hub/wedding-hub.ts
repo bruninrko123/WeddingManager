@@ -7,6 +7,7 @@ import { Wedding } from '../../models/wedding';
 import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingForm } from '../wedding-form/wedding-form';
 
+/** Landing hub displaying the user's weddings and a drawer/modal to create a new wedding. */
 @Component({
   selector: 'app-wedding-hub',
   imports: [DatePipe, RouterLink, WeddingForm],
@@ -29,16 +30,19 @@ export class WeddingHubComponent implements OnInit {
     });
   }
 
+  /** Navigates directly into the newly created wedding's overview. */
   onWeddingCreated(weddingId: string): void {
     this.isCreateOpen = false;
     void this.router.navigate(['/weddings', weddingId, 'overview']);
   }
 
+  /** Clears wedding state and logs the user out. */
   signOut(): void {
     this.weddingContext.clear();
     this.authService.logout(true);
   }
 
+  /** Formats the day countdown relative to local midnight for a wedding card. */
   getCountdownLabel(wedding: Wedding): string {
     if (!wedding.weddingDate) return 'Date to be set';
     const today = new Date();

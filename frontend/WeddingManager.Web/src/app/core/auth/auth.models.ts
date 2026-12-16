@@ -1,3 +1,4 @@
+/** Per-wedding membership roles; numeric values match backend `WeddingRole`. */
 export enum WeddingRole {
   Owner = 1,
   Partner = 2,
@@ -5,6 +6,7 @@ export enum WeddingRole {
   Member = 4,
 }
 
+/** Fine-grained per-wedding capabilities matching backend `WeddingPermission`. */
 export type WeddingPermission =
   | 'ViewWedding'
   | 'EditWeddingDetails'
@@ -20,22 +22,26 @@ export type WeddingPermission =
   | 'ManageBudget'
   | 'ManageMembers';
 
+/** Authenticated user profile returned by `/api/auth/*`. */
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
 }
 
+/** Session payload returned after login or registration. */
 export interface AuthResponse {
   token: string;
   user: AuthUser;
 }
 
+/** Credentials payload for `POST /api/auth/login`. */
 export interface LoginRequest {
   email: string;
   password: string;
 }
 
+/** Registration payload for `POST /api/auth/register`. */
 export interface RegisterRequest {
   name: string;
   email: string;

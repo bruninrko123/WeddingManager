@@ -5,6 +5,9 @@ using WeddingManager.Application.DTOs;
 
 namespace WeddingManager.Application.Services
 {
+    /// <summary>
+    /// Manages wedding suppliers, pipeline statuses, and soft-archiving.
+    /// </summary>
     public class SupplierService
     {
         private readonly ISupplierRepository _supplierRepository;
@@ -14,6 +17,9 @@ namespace WeddingManager.Application.Services
             _supplierRepository = supplierRepository;
         }
 
+        /// <summary>
+        /// Creates a supplier for a wedding, defaulting invalid statuses to <see cref="SupplierStatus.Researching"/>.
+        /// </summary>
         public async Task<Supplier> CreateSupplierAsync(CreateSupplierDto createSupplierDto, Guid weddingId)
         {
             if (createSupplierDto == null)
@@ -48,6 +54,9 @@ namespace WeddingManager.Application.Services
             
         }
 
+        /// <summary>
+        /// Retrieves a supplier scoped to <paramref name="weddingId"/>.
+        /// </summary>
         public async Task<Supplier> GetSupplierByIdAsync(Guid id, Guid weddingId)
         {
             if (id == Guid.Empty)
@@ -69,6 +78,9 @@ namespace WeddingManager.Application.Services
             return supplier;
         }
 
+        /// <summary>
+        /// Lists active (non-archived) suppliers for a wedding.
+        /// </summary>
         public async Task<IEnumerable<Supplier>> GetAllSuppliersAsync(Guid weddingId)
         {
             if(weddingId == Guid.Empty)
@@ -79,6 +91,9 @@ namespace WeddingManager.Application.Services
             return await _supplierRepository.GetAllAsync(weddingId);
         }
 
+        /// <summary>
+        /// Lists archived suppliers for a wedding.
+        /// </summary>
         public async Task<IEnumerable<Supplier>> GetArchivedSuppliersAsync(Guid weddingId)
         {
             if (weddingId == Guid.Empty)
@@ -89,6 +104,9 @@ namespace WeddingManager.Application.Services
             return await _supplierRepository.GetArchivedAsync(weddingId);
         }
 
+        /// <summary>
+        /// Updates an active supplier; archived suppliers are treated as read-only.
+        /// </summary>
         public async Task<Supplier> UpdateSupplierAsync(Guid id, UpdateSupplierDto updateSupplierDto, Guid weddingId)
         {
             if (id == Guid.Empty)
@@ -137,6 +155,9 @@ namespace WeddingManager.Application.Services
 
         }
 
+        /// <summary>
+        /// Soft-deletes a supplier via <see cref="Supplier.Archive"/> without removing historical data.
+        /// </summary>
         public async Task SoftDeleteSupplierAsync(Guid id, Guid weddingId)
         {
             if (id == Guid.Empty)

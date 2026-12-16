@@ -7,6 +7,9 @@ using WeddingManager.Application.Services;
 
 namespace WeddingManager.Api.Controllers;
 
+/// <summary>
+/// Manages wedding member invitations, role changes, and removals under <c>api/weddings/{weddingId}/members</c>.
+/// </summary>
 [Authorize]
 [ApiController]
 [Route("api/weddings/{weddingId:guid}/members")]
@@ -19,6 +22,9 @@ public class WeddingMemberController : ControllerBase
         _weddingMemberService = weddingMemberService;
     }
 
+    /// <summary>
+    /// Lists all members of a wedding (requires <see cref="WeddingPolicies.ViewWedding"/>).
+    /// </summary>
     [HttpGet]
     [Authorize(Policy = WeddingPolicies.ViewWedding)]
     public async Task<IActionResult> GetMembers([FromRoute] Guid weddingId)
@@ -27,6 +33,9 @@ public class WeddingMemberController : ControllerBase
         return Ok(members);
     }
 
+    /// <summary>
+    /// Invites an existing registered user to the wedding with a role (requires <see cref="WeddingPolicies.ManageMembers"/>).
+    /// </summary>
     [HttpPost]
     [Authorize(Policy = WeddingPolicies.ManageMembers)]
     public async Task<IActionResult> AddMember([FromRoute] Guid weddingId, [FromBody] AddWeddingMemberDto dto)
@@ -59,6 +68,9 @@ public class WeddingMemberController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Updates a member's role within hierarchy and last-owner constraints (requires <see cref="WeddingPolicies.ManageMembers"/>).
+    /// </summary>
     [HttpPut("{userId:guid}")]
     [Authorize(Policy = WeddingPolicies.ManageMembers)]
     public async Task<IActionResult> UpdateMemberRole(
@@ -94,6 +106,9 @@ public class WeddingMemberController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Removes a member from a wedding, blocking removal of the last owner (requires <see cref="WeddingPolicies.ManageMembers"/>).
+    /// </summary>
     [HttpDelete("{userId:guid}")]
     [Authorize(Policy = WeddingPolicies.ManageMembers)]
     public async Task<IActionResult> RemoveMember([FromRoute] Guid weddingId, [FromRoute] Guid userId)

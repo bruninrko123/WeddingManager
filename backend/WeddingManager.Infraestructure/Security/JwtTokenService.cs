@@ -8,6 +8,9 @@ using WeddingManager.Domain.Entities;
 
 namespace WeddingManager.Infraestructure.Security;
 
+/// <summary>
+/// Generates 7-day HS256 JWT bearer tokens for authenticated users.
+/// </summary>
 public class JwtTokenService : ITokenService
 {
     private readonly IConfiguration _configuration;
@@ -17,6 +20,9 @@ public class JwtTokenService : ITokenService
         _configuration = configuration;
     }
 
+    /// <summary>
+    /// Issues a signed JWT carrying the user's <see cref="ClaimTypes.NameIdentifier"/>, email, and name claims.
+    /// </summary>
     public string GenerateToken(User user)
     {
         var key = _configuration["Jwt:Key"]
@@ -24,6 +30,7 @@ public class JwtTokenService : ITokenService
         var issuer = _configuration["Jwt:Issuer"] ?? "WeddingManager";
         var audience = _configuration["Jwt:Audience"] ?? "WeddingManager.Web";
 
+        // NameIdentifier is read by WeddingPermissionHandler to resolve the actor's UserId.
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),

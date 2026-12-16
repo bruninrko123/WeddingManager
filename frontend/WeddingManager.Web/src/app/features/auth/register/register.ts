@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 
+/** Account registration page component backed by `AuthService.register`. */
 @Component({
   selector: 'app-register',
   imports: [ReactiveFormsModule, RouterLink],
@@ -30,6 +31,7 @@ export class RegisterComponent {
   isSubmitting = false;
   errorMessage = '';
 
+  /** Creates the account, starts an authenticated session, and opens the weddings hub. */
   onSubmit(): void {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();

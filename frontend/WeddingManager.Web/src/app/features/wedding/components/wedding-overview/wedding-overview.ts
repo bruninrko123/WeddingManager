@@ -5,6 +5,7 @@ import { WeddingTask } from '../../../wedding-tasks/models/wedding-task';
 import { WeddingTaskService } from '../../../wedding-tasks/services/wedding-task';
 import { WeddingContextService } from '../../services/wedding-context.service';
 
+/** Workspace dashboard showing the wedding countdown, task progress, and next upcoming tasks. */
 @Component({
   selector: 'app-wedding-overview',
   imports: [DatePipe, RouterLink],
@@ -49,6 +50,7 @@ export class WeddingOverviewComponent {
   });
 
   constructor() {
+    // Reload tasks whenever the user switches to a different active wedding.
     effect(() => {
       const weddingId = this.weddingContext.activeWeddingId();
       if (!weddingId) {
@@ -59,6 +61,7 @@ export class WeddingOverviewComponent {
     });
   }
 
+  /** Toggles a task's completion status inline from the overview "Next tasks" list. */
   toggleTask(task: WeddingTask): void {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId) return;

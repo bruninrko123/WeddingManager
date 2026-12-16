@@ -1,9 +1,11 @@
+/** Supplier pipeline stage; numeric values match backend `SupplierStatus`. */
 export enum SupplierStatus {
   Researching = 1,
   Quoted = 2,
   Booked = 3,
 }
 
+/** Supplier document category; numeric values match backend `DocumentType`. */
 export enum DocumentType {
   Contract = 1,
   Invoice = 2,
@@ -12,6 +14,7 @@ export enum DocumentType {
   Other = 5,
 }
 
+/** Active document summary attached to a supplier. */
 export interface SupplierDocument {
   id: string;
   fileName: string;
@@ -19,6 +22,7 @@ export interface SupplierDocument {
   uploadedAt: string;
 }
 
+/** Supplier record returned by the API (with `documents` omitted if caller lacks `ViewSupplierDocuments`). */
 export interface Supplier {
   id: string;
   weddingId: string;
@@ -33,6 +37,7 @@ export interface Supplier {
   documents: SupplierDocument[];
 }
 
+/** Payload for creating a supplier. */
 export interface CreateSupplier {
   name: string;
   email: string;
@@ -41,6 +46,7 @@ export interface CreateSupplier {
   status: SupplierStatus;
 }
 
+/** Payload for updating an active supplier. */
 export interface UpdateSupplier {
   name: string;
   email: string;
@@ -49,12 +55,14 @@ export interface UpdateSupplier {
   status: SupplierStatus;
 }
 
+/** Display labels keyed by `SupplierStatus`. */
 export const SUPPLIER_STATUS_LABELS: Record<SupplierStatus, string> = {
   [SupplierStatus.Researching]: 'Researching',
   [SupplierStatus.Quoted]: 'Quoted',
   [SupplierStatus.Booked]: 'Booked',
 };
 
+/** Display labels keyed by `DocumentType`. */
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   [DocumentType.Contract]: 'Contract',
   [DocumentType.Invoice]: 'Invoice',

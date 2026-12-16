@@ -2,6 +2,9 @@ using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Domain.Entities
 {
+    /// <summary>
+    /// Join entity linking a <see cref="User"/> to a <see cref="Wedding"/> with a per-wedding <see cref="WeddingRole"/>.
+    /// </summary>
     public class WeddingUser
     {
         public Guid UserId { get; set; }
