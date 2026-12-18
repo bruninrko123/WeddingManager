@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { WeddingRole } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { extractApiErrorMessage } from '../../../../core/errors/api-error';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { WeddingInvitation } from '../../models/wedding-invitation';
 import { WeddingMember } from '../../models/wedding-member';
@@ -133,7 +133,7 @@ export class WeddingPeopleComponent {
         },
         error: (err: unknown) => {
           this.isInviting.set(false);
-          this.memberError.set(this.extractError(err, 'Could not create invitation.'));
+          this.memberError.set(extractApiErrorMessage(err, 'Could not create invitation.'));
           this.changeDetector.markForCheck();
         },
       });
@@ -169,7 +169,7 @@ export class WeddingPeopleComponent {
       },
       error: (err: unknown) => {
         this.resendingId.set(null);
-        this.memberError.set(this.extractError(err, 'Could not resend invitation.'));
+        this.memberError.set(extractApiErrorMessage(err, 'Could not resend invitation.'));
         this.changeDetector.markForCheck();
       },
     });
@@ -196,7 +196,7 @@ export class WeddingPeopleComponent {
       },
       error: (err: unknown) => {
         this.revokingId.set(null);
-        this.memberError.set(this.extractError(err, 'Could not revoke invitation.'));
+        this.memberError.set(extractApiErrorMessage(err, 'Could not revoke invitation.'));
         this.changeDetector.markForCheck();
       },
     });
@@ -270,7 +270,7 @@ export class WeddingPeopleComponent {
       },
       error: (err: unknown) => {
         select.value = String(member.role);
-        this.memberError.set(this.extractError(err, 'Could not update role.'));
+        this.memberError.set(extractApiErrorMessage(err, 'Could not update role.'));
         this.changeDetector.markForCheck();
       },
     });
@@ -296,7 +296,7 @@ export class WeddingPeopleComponent {
       },
       error: (err: unknown) => {
         this.confirmingRemoveId.set(null);
-        this.memberError.set(this.extractError(err, 'Could not remove member.'));
+        this.memberError.set(extractApiErrorMessage(err, 'Could not remove member.'));
         this.changeDetector.markForCheck();
       },
     });
@@ -332,12 +332,5 @@ export class WeddingPeopleComponent {
         this.changeDetector.markForCheck();
       },
     });
-  }
-
-  private extractError(err: unknown, fallback: string): string {
-    if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-      return err.error;
-    }
-    return fallback;
   }
 }

@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { extractApiErrorMessage } from '../../../core/errors/api-error';
 
 /** Forgot-password request page backed by `AuthService.forgotPassword`. */
 @Component({
@@ -47,11 +47,10 @@ export class ForgotPasswordComponent {
       },
       error: (err: unknown) => {
         this.isSubmitting = false;
-        if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-          this.errorMessage = err.error;
-        } else {
-          this.errorMessage = 'We could not process your request right now. Please try again.';
-        }
+        this.errorMessage = extractApiErrorMessage(
+          err,
+          'We could not process your request right now. Please try again.',
+        );
         this.changeDetector.markForCheck();
       },
     });

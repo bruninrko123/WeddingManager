@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../core/auth/wedding-permission.service';
+import { extractApiErrorMessage } from '../../../core/errors/api-error';
 import { InvitationPreview } from '../../wedding/models/wedding-invitation';
 import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
@@ -55,11 +55,9 @@ export class InviteAcceptComponent {
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
-        if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-          this.loadError.set(err.error);
-        } else {
-          this.loadError.set('This invitation link could not be found.');
-        }
+        this.loadError.set(
+          extractApiErrorMessage(err, 'This invitation link could not be found.'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -78,11 +76,9 @@ export class InviteAcceptComponent {
       },
       error: (err: unknown) => {
         this.isAccepting.set(false);
-        if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-          this.acceptError.set(err.error);
-        } else {
-          this.acceptError.set('We could not accept this invitation right now.');
-        }
+        this.acceptError.set(
+          extractApiErrorMessage(err, 'We could not accept this invitation right now.'),
+        );
         this.changeDetector.markForCheck();
       },
     });

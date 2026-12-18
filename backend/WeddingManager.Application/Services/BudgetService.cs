@@ -13,15 +13,18 @@ public class BudgetService
     private readonly IWeddingRepository _weddingRepository;
     private readonly IExpenseRepository _expenseRepository;
     private readonly ISupplierRepository _supplierRepository;
+    private readonly IRequestDiagnostics _diagnostics;
 
     public BudgetService(
         IWeddingRepository weddingRepository,
         IExpenseRepository expenseRepository,
-        ISupplierRepository supplierRepository)
+        ISupplierRepository supplierRepository,
+        IRequestDiagnostics diagnostics)
     {
         _weddingRepository = weddingRepository;
         _expenseRepository = expenseRepository;
         _supplierRepository = supplierRepository;
+        _diagnostics = diagnostics;
     }
 
     public async Task<BudgetSummaryDto> GetBudgetSummaryAsync(Guid weddingId)
@@ -95,7 +98,28 @@ public class BudgetService
             ? Math.Round(dto.PlannedBudget.Value, 2)
             : null;
 
-        await _weddingRepository.UpdateAsync(wedding);
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Updating planned budget in PostgreSQL.",
+            new { entity = "Wedding", entityId = weddingId, operation = "UpdatePlannedBudget", changedFields = new[] { nameof(Wedding.PlannedBudget) }, transactionStatus = "Pending" });
+
+        try
+        {
+            await _weddingRepository.UpdateAsync(wedding);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Planned budget update committed.",
+                new { entity = "Wedding", entityId = weddingId, operation = "UpdatePlannedBudget", transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to update planned budget in PostgreSQL.",
+                new { entity = "Wedding", entityId = weddingId, operation = "UpdatePlannedBudget", transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
+
         return await GetBudgetSummaryAsync(weddingId);
     }
 
@@ -135,7 +159,28 @@ public class BudgetService
         };
 
         ApplyStatusRules(expense, todayUtc);
-        await _expenseRepository.AddAsync(expense);
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Creating expense and installment schedule in PostgreSQL.",
+            new { entity = "Expense", entityId = expense.Id, weddingId, installmentCount = installments.Count, transactionStatus = "Pending" });
+
+        try
+        {
+            await _expenseRepository.AddAsync(expense);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Expense and installment schedule committed.",
+                new { entity = "Expense", entityId = expense.Id, weddingId, installmentCount = installments.Count, transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to create expense in PostgreSQL.",
+                new { entity = "Expense", entityId = expense.Id, weddingId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
+
         return MapExpenseDto(expense, todayUtc);
     }
 
@@ -165,9 +210,29 @@ public class BudgetService
         expense.DueDate = newInstallments.Count > 0 ? newInstallments.First().DueDate : dto.DueDate;
         expense.PaidDate = dto.PaidDate;
 
-        await _expenseRepository.ReplaceInstallmentsAsync(expense, newInstallments);
-        ApplyStatusRules(expense, todayUtc);
-        await _expenseRepository.SaveChangesAsync();
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Updating expense and replacing installments in PostgreSQL.",
+            new { entity = "Expense", entityId = expense.Id, weddingId, installmentCount = newInstallments.Count, transactionStatus = "Pending" });
+
+        try
+        {
+            await _expenseRepository.ReplaceInstallmentsAsync(expense, newInstallments);
+            ApplyStatusRules(expense, todayUtc);
+            await _expenseRepository.SaveChangesAsync();
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Expense update committed.",
+                new { entity = "Expense", entityId = expense.Id, weddingId, installmentCount = newInstallments.Count, transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to update expense in PostgreSQL.",
+                new { entity = "Expense", entityId = expense.Id, weddingId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
 
         return MapExpenseDto(expense, todayUtc);
     }
@@ -177,7 +242,27 @@ public class BudgetService
         var expense = await _expenseRepository.GetByIdAsync(expenseId, weddingId)
             ?? throw new KeyNotFoundException("Expense not found.");
 
-        await _expenseRepository.DeleteAsync(expense);
+        _diagnostics.Record(
+            "DatabaseDeleteStarted",
+            "Deleting expense from PostgreSQL.",
+            new { entity = "Expense", entityId = expenseId, weddingId, transactionStatus = "Pending" });
+
+        try
+        {
+            await _expenseRepository.DeleteAsync(expense);
+            _diagnostics.Record(
+                "DatabaseDeleteCompleted",
+                "Expense deleted from PostgreSQL.",
+                new { entity = "Expense", entityId = expenseId, weddingId, transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseDeleteFailed",
+                "Failed to delete expense from PostgreSQL.",
+                new { entity = "Expense", entityId = expenseId, weddingId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
     }
 
     public async Task<ExpenseDto> ToggleInstallmentAsync(
@@ -204,7 +289,28 @@ public class BudgetService
         installment.PaidDate = nextPaid ? (dto?.PaidDate ?? todayUtc) : null;
 
         expense.RecalculateStatusFromInstallments(todayUtc);
-        await _expenseRepository.SaveChangesAsync();
+
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Toggling expense installment status in PostgreSQL.",
+            new { entity = "ExpenseInstallment", entityId = installmentId, expenseId, weddingId, isPaid = nextPaid, expenseStatus = expense.Status.ToString(), transactionStatus = "Pending" });
+
+        try
+        {
+            await _expenseRepository.SaveChangesAsync();
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Expense installment toggle committed.",
+                new { entity = "ExpenseInstallment", entityId = installmentId, expenseId, weddingId, expenseStatus = expense.Status.ToString(), transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to persist expense installment toggle.",
+                new { entity = "ExpenseInstallment", entityId = installmentId, expenseId, weddingId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
 
         return MapExpenseDto(expense, todayUtc);
     }

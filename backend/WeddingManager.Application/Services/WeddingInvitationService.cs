@@ -23,6 +23,7 @@ public class WeddingInvitationService
     private readonly IEmailTemplateRenderer _emailTemplateRenderer;
     private readonly IEmailSender _emailSender;
     private readonly AppSettings _appSettings;
+    private readonly IRequestDiagnostics _diagnostics;
     private readonly ILogger<WeddingInvitationService> _logger;
 
     public WeddingInvitationService(
@@ -33,6 +34,7 @@ public class WeddingInvitationService
         IEmailTemplateRenderer emailTemplateRenderer,
         IEmailSender emailSender,
         AppSettings appSettings,
+        IRequestDiagnostics diagnostics,
         ILogger<WeddingInvitationService> logger)
     {
         _invitationRepository = invitationRepository;
@@ -42,6 +44,7 @@ public class WeddingInvitationService
         _emailTemplateRenderer = emailTemplateRenderer;
         _emailSender = emailSender;
         _appSettings = appSettings;
+        _diagnostics = diagnostics;
         _logger = logger;
     }
 
@@ -126,7 +129,28 @@ public class WeddingInvitationService
             ExpiresAt = now.AddDays(7)
         };
 
-        await _invitationRepository.AddAsync(invitation);
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Persisting wedding invitation to PostgreSQL.",
+            new { entity = "WeddingInvitation", entityId = invitation.Id, weddingId, role = dto.Role.ToString(), transactionStatus = "Pending" });
+
+        try
+        {
+            await _invitationRepository.AddAsync(invitation);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Wedding invitation committed to PostgreSQL.",
+                new { entity = "WeddingInvitation", entityId = invitation.Id, weddingId, transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to persist wedding invitation to PostgreSQL.",
+                new { entity = "WeddingInvitation", entityId = invitation.Id, weddingId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
+
         invitation.Wedding = wedding;
         if (actorUser != null)
         {
@@ -171,23 +195,44 @@ public class WeddingInvitationService
             throw new UnauthorizedAccessException("You do not have permission to resend this invitation.");
         }
 
-        var rawToken = TokenSecurityHelper.GenerateUrlSafeToken();
-        invitation.TokenHash = TokenSecurityHelper.ComputeSha256Hex(rawToken);
-        invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
-        await _invitationRepository.SaveChangesAsync();
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Rotating invitation token hash and extending expiry.",
+            new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "ResendInvitation", transactionStatus = "Pending" });
 
-        var inviteUrl = BuildInviteUrl(rawToken);
-        var weddingName = invitation.Wedding?.Name ?? "a wedding";
-        var inviterName = invitation.InvitedByUser?.Name ?? "A collaborator";
-        var emailDelivered = await TrySendInvitationEmailAsync(
-            invitation.Email,
-            weddingName,
-            inviterName,
-            invitation.Role,
-            inviteUrl,
-            cancellationToken);
+        try
+        {
+            var rawToken = TokenSecurityHelper.GenerateUrlSafeToken();
+            invitation.TokenHash = TokenSecurityHelper.ComputeSha256Hex(rawToken);
+            invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
+            await _invitationRepository.SaveChangesAsync();
 
-        return MapToDto(invitation, inviteUrl, emailDelivered);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Rotated invitation token hash committed.",
+                new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "ResendInvitation", transactionStatus = "Committed" });
+
+            var inviteUrl = BuildInviteUrl(rawToken);
+            var weddingName = invitation.Wedding?.Name ?? "a wedding";
+            var inviterName = invitation.InvitedByUser?.Name ?? "A collaborator";
+            var emailDelivered = await TrySendInvitationEmailAsync(
+                invitation.Email,
+                weddingName,
+                inviterName,
+                invitation.Role,
+                inviteUrl,
+                cancellationToken);
+
+            return MapToDto(invitation, inviteUrl, emailDelivered);
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to rotate invitation token hash.",
+                new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "ResendInvitation", transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
     }
 
     /// <summary>
@@ -212,8 +257,28 @@ public class WeddingInvitationService
             throw new UnauthorizedAccessException("You do not have permission to revoke this invitation.");
         }
 
-        invitation.RevokedAt = DateTime.UtcNow;
-        await _invitationRepository.SaveChangesAsync();
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Revoking wedding invitation in PostgreSQL.",
+            new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "RevokeInvitation", transactionStatus = "Pending" });
+
+        try
+        {
+            invitation.RevokedAt = DateTime.UtcNow;
+            await _invitationRepository.SaveChangesAsync();
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Wedding invitation revocation committed.",
+                new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "RevokeInvitation", transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to revoke wedding invitation.",
+                new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "RevokeInvitation", transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
     }
 
     /// <summary>
@@ -315,8 +380,28 @@ public class WeddingInvitationService
         };
 
         // AddAsync calls SaveChangesAsync on the shared scoped AppDbContext, persisting AcceptedAt too.
-        await _weddingUserRepository.AddAsync(membership);
-        await _invitationRepository.SaveChangesAsync();
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Accepting invitation and creating WeddingUser membership.",
+            new { entity = "WeddingInvitation", entityId = invitation.Id, weddingId = invitation.WeddingId, userId, role = invitation.Role.ToString(), transactionStatus = "Pending" });
+
+        try
+        {
+            await _weddingUserRepository.AddAsync(membership);
+            await _invitationRepository.SaveChangesAsync();
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Invitation acceptance and membership committed.",
+                new { entity = "WeddingInvitation", entityId = invitation.Id, weddingId = invitation.WeddingId, userId, transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to persist invitation acceptance.",
+                new { entity = "WeddingInvitation", entityId = invitation.Id, weddingId = invitation.WeddingId, userId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
 
         return new AcceptInvitationResponseDto
         {
@@ -338,6 +423,11 @@ public class WeddingInvitationService
         string inviteUrl,
         CancellationToken cancellationToken)
     {
+        _diagnostics.Record(
+            "EmailDeliveryStarted",
+            "Rendering and sending wedding invitation email.",
+            new { operation = "SendInvitationEmail", role = role.ToString() });
+
         try
         {
             var renderedEmail = await _emailTemplateRenderer.RenderAsync(
@@ -355,10 +445,20 @@ public class WeddingInvitationService
                 renderedEmail.HtmlBody,
                 renderedEmail.PlainTextBody,
                 cancellationToken);
+
+            _diagnostics.Record(
+                "EmailDeliveryCompleted",
+                "Wedding invitation email delivered.",
+                new { operation = "SendInvitationEmail", role = role.ToString() });
             return true;
         }
         catch (Exception ex)
         {
+            _diagnostics.Record(
+                "EmailDeliveryFailed",
+                "Wedding invitation email delivery failed; returning copyable link fallback.",
+                new { operation = "SendInvitationEmail", exceptionType = ex.GetType().Name });
+
             _logger.LogWarning(
                 ex,
                 "Failed to deliver wedding invitation email to {RecipientEmail} for wedding {WeddingName}. Returning copyable invite URL.",

@@ -1,5 +1,4 @@
 import { Location } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -13,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountService } from '../../core/account/account.service';
 import { UserAvatarService } from '../../core/account/user-avatar.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { extractApiErrorMessage } from '../../core/errors/api-error';
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar';
 import { WeddingContextService } from '../wedding/services/wedding-context.service';
 
@@ -167,7 +167,7 @@ export class AccountComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isUploadingAvatar.set(false);
-        this.avatarError.set(this.extractError(err, 'Could not upload profile photo.'));
+        this.avatarError.set(extractApiErrorMessage(err, 'Could not upload profile photo.'));
         input.value = '';
         this.changeDetector.markForCheck();
       },
@@ -188,7 +188,7 @@ export class AccountComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isUploadingAvatar.set(false);
-        this.avatarError.set(this.extractError(err, 'Could not remove profile photo.'));
+        this.avatarError.set(extractApiErrorMessage(err, 'Could not remove profile photo.'));
         this.changeDetector.markForCheck();
       },
     });
@@ -227,7 +227,7 @@ export class AccountComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.isSavingProfile.set(false);
-          this.profileError.set(this.extractError(err, 'Could not update profile details.'));
+          this.profileError.set(extractApiErrorMessage(err, 'Could not update profile details.'));
           this.changeDetector.markForCheck();
         },
       });
@@ -259,7 +259,7 @@ export class AccountComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.isSavingEmail.set(false);
-          this.emailError.set(this.extractError(err, 'Could not update email address.'));
+          this.emailError.set(extractApiErrorMessage(err, 'Could not update email address.'));
           this.changeDetector.markForCheck();
         },
       });
@@ -291,7 +291,7 @@ export class AccountComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.isSavingPassword.set(false);
-          this.passwordError.set(this.extractError(err, 'Could not update password.'));
+          this.passwordError.set(extractApiErrorMessage(err, 'Could not update password.'));
           this.changeDetector.markForCheck();
         },
       });
@@ -302,12 +302,5 @@ export class AccountComponent implements OnInit {
     if (!this.emailForm.dirty) {
       this.emailForm.controls.newEmail.setValue(email);
     }
-  }
-
-  private extractError(err: unknown, fallback: string): string {
-    if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-      return err.error;
-    }
-    return fallback;
   }
 }

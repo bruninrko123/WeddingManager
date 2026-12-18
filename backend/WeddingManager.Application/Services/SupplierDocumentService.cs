@@ -15,13 +15,20 @@ namespace WeddingManager.Application.Services
         private readonly IFileStorage _fileStorage;
 
         private readonly ISupplierRepository _supplierRepository;
+        private readonly IRequestDiagnostics _diagnostics;
         private readonly ILogger<SupplierDocumentService> _logger;
 
-        public SupplierDocumentService(ISupplierDocumentRepository supplierDocumentRepository, IFileStorage fileStorage, ISupplierRepository supplierRepository, ILogger<SupplierDocumentService> logger)
+        public SupplierDocumentService(
+            ISupplierDocumentRepository supplierDocumentRepository,
+            IFileStorage fileStorage,
+            ISupplierRepository supplierRepository,
+            IRequestDiagnostics diagnostics,
+            ILogger<SupplierDocumentService> logger)
         {
             _supplierDocumentRepository = supplierDocumentRepository;
             _fileStorage = fileStorage;
             _supplierRepository = supplierRepository;
+            _diagnostics = diagnostics;
             _logger = logger;
         }
 
@@ -72,15 +79,43 @@ namespace WeddingManager.Application.Services
             var uniqueFileName = $"{Guid.NewGuid()}{Path.GetExtension(fileName)}";
             var key = $"suppliers/{supplierId}/documents/{uniqueFileName}";
 
-            var storageKey = await _fileStorage.UploadAsync(file, key, contentType);
+            _diagnostics.Record(
+                "SupplierDocumentUploadStarted",
+                "Starting supplier document upload flow.",
+                new { entity = "SupplierDocument", supplierId, weddingId, contentType, documentType = documentType?.ToString() });
+
+            _diagnostics.Record(
+                "AwsUploadStarted",
+                "Uploading supplier document to S3.",
+                new { entity = "SupplierDocument", supplierId, weddingId, storageKey = key, contentType });
+
+            string storageKey;
+            try
+            {
+                storageKey = await _fileStorage.UploadAsync(file, key, contentType);
+                _diagnostics.Record(
+                    "AwsUploadCompleted",
+                    "Uploaded supplier document to S3.",
+                    new { entity = "SupplierDocument", supplierId, weddingId, storageKey });
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record(
+                    "AwsUploadFailed",
+                    "S3 upload failed for supplier document.",
+                    new { entity = "SupplierDocument", supplierId, weddingId, storageKey = key, exceptionType = ex.GetType().Name });
+                throw;
+            }
+
+            _diagnostics.Record(
+                "DatabaseSaveStarted",
+                "Persisting supplier document metadata to PostgreSQL.",
+                new { entity = "SupplierDocument", supplierId, weddingId, storageKey, transactionStatus = "Pending" });
 
             try
             {
-
-
                 var supplierDocument = new SupplierDocument
                 {
-
                     SupplierId = supplierId,
                     FileName = fileName,
                     StorageKey = storageKey,
@@ -89,19 +124,41 @@ namespace WeddingManager.Application.Services
                 };
 
                 var savedDocument = await _supplierDocumentRepository.AddAsync(supplierDocument);
+                _diagnostics.Record(
+                    "DatabaseSaveCompleted",
+                    "Supplier document metadata committed to PostgreSQL.",
+                    new { entity = "SupplierDocument", entityId = savedDocument.Id, supplierId, weddingId, transactionStatus = "Committed" });
 
                 return savedDocument;
             }
             catch (Exception ex)
             {
+                _diagnostics.Record(
+                    "DatabaseSaveFailed",
+                    "Failed to persist supplier document metadata to PostgreSQL.",
+                    new { entity = "SupplierDocument", supplierId, weddingId, storageKey, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+
+                _diagnostics.Record(
+                    "CompensatingS3DeleteStarted",
+                    "Deleting orphaned S3 supplier document after DB failure.",
+                    new { entity = "SupplierDocument", supplierId, weddingId, storageKey });
+
                 try
                 {
                     // If saving to the database fails, delete the uploaded file from storage
                     await _fileStorage.DeleteAsync(storageKey);
-
+                    _diagnostics.Record(
+                        "CompensatingS3DeleteCompleted",
+                        "Deleted orphaned S3 supplier document after DB failure.",
+                        new { entity = "SupplierDocument", supplierId, weddingId, storageKey });
                 }
                 catch (Exception cleanupException)
                 {
+                    _diagnostics.Record(
+                        "CompensatingS3DeleteFailed",
+                        "Failed to delete orphaned S3 supplier document after DB failure.",
+                        new { entity = "SupplierDocument", supplierId, weddingId, storageKey, exceptionType = cleanupException.GetType().Name });
+
                     // Log and swallow cleanup errors so the original DB failure is surfaced to the caller.
                     _logger.LogError(cleanupException, "Failed to cleanup the uploaded file {StorageKey} from storage after a database save failure.", storageKey);
                 }
@@ -181,7 +238,28 @@ namespace WeddingManager.Application.Services
                 throw new InvalidOperationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
             }
 
-            return await _fileStorage.DownloadAsync(document.StorageKey);
+            _diagnostics.Record(
+                "AwsDownloadStarted",
+                "Downloading supplier document from S3.",
+                new { entity = "SupplierDocument", entityId = documentId, supplierId, weddingId, storageKey = document.StorageKey });
+
+            try
+            {
+                var storedFile = await _fileStorage.DownloadAsync(document.StorageKey);
+                _diagnostics.Record(
+                    "AwsDownloadCompleted",
+                    "Downloaded supplier document from S3.",
+                    new { entity = "SupplierDocument", entityId = documentId, supplierId, weddingId });
+                return storedFile;
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record(
+                    "AwsDownloadFailed",
+                    "Failed to download supplier document from S3.",
+                    new { entity = "SupplierDocument", entityId = documentId, supplierId, weddingId, storageKey = document.StorageKey, exceptionType = ex.GetType().Name });
+                throw;
+            }
         }
 
         /// <summary>
@@ -221,8 +299,28 @@ namespace WeddingManager.Application.Services
                 throw new InvalidOperationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
             }
 
-            document.Archive();
-            await _supplierDocumentRepository.SoftDeleteAsync(document);
+            _diagnostics.Record(
+                "DatabaseSaveStarted",
+                "Archiving supplier document in PostgreSQL.",
+                new { entity = "SupplierDocument", entityId = documentId, supplierId, weddingId, operation = "ArchiveSupplierDocument", transactionStatus = "Pending" });
+
+            try
+            {
+                document.Archive();
+                await _supplierDocumentRepository.SoftDeleteAsync(document);
+                _diagnostics.Record(
+                    "DatabaseSaveCompleted",
+                    "Supplier document archive committed.",
+                    new { entity = "SupplierDocument", entityId = documentId, supplierId, weddingId, operation = "ArchiveSupplierDocument", transactionStatus = "Committed" });
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record(
+                    "DatabaseSaveFailed",
+                    "Failed to archive supplier document in PostgreSQL.",
+                    new { entity = "SupplierDocument", entityId = documentId, supplierId, weddingId, operation = "ArchiveSupplierDocument", transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+                throw;
+            }
         }
     }
 }

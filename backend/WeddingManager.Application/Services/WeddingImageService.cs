@@ -28,6 +28,7 @@ public class WeddingImageService
     private readonly IWeddingUserRepository _weddingUserRepository;
     private readonly IUserRepository _userRepository;
     private readonly IFileStorage _fileStorage;
+    private readonly IRequestDiagnostics _diagnostics;
     private readonly ILogger<WeddingImageService> _logger;
 
     public WeddingImageService(
@@ -36,6 +37,7 @@ public class WeddingImageService
         IWeddingUserRepository weddingUserRepository,
         IUserRepository userRepository,
         IFileStorage fileStorage,
+        IRequestDiagnostics diagnostics,
         ILogger<WeddingImageService> logger)
     {
         _imageRepository = imageRepository;
@@ -43,6 +45,7 @@ public class WeddingImageService
         _weddingUserRepository = weddingUserRepository;
         _userRepository = userRepository;
         _fileStorage = fileStorage;
+        _diagnostics = diagnostics;
         _logger = logger;
     }
 
@@ -59,7 +62,28 @@ public class WeddingImageService
         var image = await _imageRepository.GetByIdAsync(imageId, weddingId)
             ?? throw new KeyNotFoundException("Photo not found.");
 
-        return await _fileStorage.DownloadAsync(image.StorageKey);
+        _diagnostics.Record(
+            "AwsDownloadStarted",
+            "Downloading wedding gallery image from S3.",
+            new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = image.StorageKey });
+
+        try
+        {
+            var storedFile = await _fileStorage.DownloadAsync(image.StorageKey);
+            _diagnostics.Record(
+                "AwsDownloadCompleted",
+                "Downloaded wedding gallery image from S3.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId });
+            return storedFile;
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "AwsDownloadFailed",
+                "Failed to download wedding gallery image from S3.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = image.StorageKey, exceptionType = ex.GetType().Name });
+            throw;
+        }
     }
 
     public async Task<WeddingImageResponseDto> UploadImageAsync(
@@ -86,7 +110,40 @@ public class WeddingImageService
 
         var extension = GetSafeExtension(fileName, contentType);
         var key = $"weddings/{weddingId}/images/{Guid.NewGuid()}{extension}";
-        var storageKey = await _fileStorage.UploadAsync(content, key, contentType);
+
+        _diagnostics.Record(
+            "WeddingImageUploadStarted",
+            "Starting wedding gallery image upload flow.",
+            new { entity = "WeddingImage", weddingId, actorUserId, contentType, length });
+
+        _diagnostics.Record(
+            "AwsUploadStarted",
+            "Uploading wedding gallery image to S3.",
+            new { entity = "WeddingImage", weddingId, storageKey = key, contentType, length });
+
+        string storageKey;
+        try
+        {
+            storageKey = await _fileStorage.UploadAsync(content, key, contentType);
+            _diagnostics.Record(
+                "AwsUploadCompleted",
+                "Uploaded wedding gallery image to S3.",
+                new { entity = "WeddingImage", weddingId, storageKey });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "AwsUploadFailed",
+                "Failed to upload wedding gallery image to S3.",
+                new { entity = "WeddingImage", weddingId, storageKey = key, exceptionType = ex.GetType().Name });
+            throw;
+        }
+
+        var imageId = Guid.NewGuid();
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Persisting wedding gallery image metadata to PostgreSQL.",
+            new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey, transactionStatus = "Pending" });
 
         try
         {
@@ -96,7 +153,7 @@ public class WeddingImageService
 
             var entity = new WeddingImage
             {
-                Id = Guid.NewGuid(),
+                Id = imageId,
                 WeddingId = weddingId,
                 UploadedByUserId = actorUserId,
                 UploadedByUser = uploader,
@@ -109,16 +166,38 @@ public class WeddingImageService
             };
 
             var saved = await _imageRepository.AddAsync(entity);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Wedding gallery image metadata committed to PostgreSQL.",
+                new { entity = "WeddingImage", entityId = saved.Id, weddingId, transactionStatus = "Committed" });
             return MapToDto(saved);
         }
-        catch
+        catch (Exception ex)
         {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to persist wedding gallery image metadata to PostgreSQL.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+
+            _diagnostics.Record(
+                "CompensatingS3DeleteStarted",
+                "Deleting orphaned S3 gallery image after DB failure.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey });
+
             try
             {
                 await _fileStorage.DeleteAsync(storageKey);
+                _diagnostics.Record(
+                    "CompensatingS3DeleteCompleted",
+                    "Deleted orphaned S3 gallery image after DB failure.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey });
             }
             catch (Exception cleanupEx)
             {
+                _diagnostics.Record(
+                    "CompensatingS3DeleteFailed",
+                    "Failed to delete orphaned S3 gallery image after DB failure.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey, exceptionType = cleanupEx.GetType().Name });
                 _logger.LogError(cleanupEx, "Failed to clean up S3 image {StorageKey} after DB save failure.", storageKey);
             }
 
@@ -163,7 +242,28 @@ public class WeddingImageService
 
             var extension = GetSafeExtension(replacementFileName ?? "photo", resolvedContentType);
             var newKey = $"weddings/{weddingId}/images/{Guid.NewGuid()}{extension}";
-            newlyUploadedKey = await _fileStorage.UploadAsync(replacementFile, newKey, resolvedContentType);
+
+            _diagnostics.Record(
+                "AwsUploadStarted",
+                "Uploading replacement wedding gallery image to S3.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = newKey, contentType = resolvedContentType });
+
+            try
+            {
+                newlyUploadedKey = await _fileStorage.UploadAsync(replacementFile, newKey, resolvedContentType);
+                _diagnostics.Record(
+                    "AwsUploadCompleted",
+                    "Uploaded replacement wedding gallery image to S3.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = newlyUploadedKey });
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record(
+                    "AwsUploadFailed",
+                    "Failed to upload replacement wedding gallery image to S3.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = newKey, exceptionType = ex.GetType().Name });
+                throw;
+            }
 
             oldKeyToDelete = image.StorageKey;
             image.StorageKey = newlyUploadedKey;
@@ -173,20 +273,47 @@ public class WeddingImageService
                 : Path.GetFileName(replacementFileName);
         }
 
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Updating wedding gallery image in PostgreSQL.",
+            new { entity = "WeddingImage", entityId = imageId, weddingId, operation = "UpdateImage", hasReplacementFile = replacementFile != null, transactionStatus = "Pending" });
+
         try
         {
             await _imageRepository.UpdateAsync(image);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "Updated wedding gallery image in PostgreSQL.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, operation = "UpdateImage", transactionStatus = "Committed" });
         }
-        catch
+        catch (Exception ex)
         {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "Failed to update wedding gallery image in PostgreSQL.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, operation = "UpdateImage", transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+
             if (!string.IsNullOrEmpty(newlyUploadedKey))
             {
+                _diagnostics.Record(
+                    "CompensatingS3DeleteStarted",
+                    "Rolling back replacement S3 image after DB update failure.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = newlyUploadedKey });
+
                 try
                 {
                     await _fileStorage.DeleteAsync(newlyUploadedKey);
+                    _diagnostics.Record(
+                        "CompensatingS3DeleteCompleted",
+                        "Rolled back replacement S3 image after DB update failure.",
+                        new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = newlyUploadedKey });
                 }
                 catch (Exception cleanupEx)
                 {
+                    _diagnostics.Record(
+                        "CompensatingS3DeleteFailed",
+                        "Failed to roll back replacement S3 image after DB update failure.",
+                        new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = newlyUploadedKey, exceptionType = cleanupEx.GetType().Name });
                     _logger.LogError(cleanupEx, "Failed to roll back replacement S3 image {StorageKey}.", newlyUploadedKey);
                 }
             }
@@ -196,12 +323,25 @@ public class WeddingImageService
 
         if (!string.IsNullOrEmpty(oldKeyToDelete))
         {
+            _diagnostics.Record(
+                "SupersededS3DeleteStarted",
+                "Deleting superseded wedding gallery image from S3.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = oldKeyToDelete });
+
             try
             {
                 await _fileStorage.DeleteAsync(oldKeyToDelete);
+                _diagnostics.Record(
+                    "SupersededS3DeleteCompleted",
+                    "Deleted superseded wedding gallery image from S3.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = oldKeyToDelete });
             }
             catch (Exception deleteEx)
             {
+                _diagnostics.Record(
+                    "SupersededS3DeleteFailed",
+                    "Failed to delete superseded wedding gallery image from S3.",
+                    new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey = oldKeyToDelete, exceptionType = deleteEx.GetType().Name });
                 _logger.LogWarning(deleteEx, "Failed to delete superseded S3 image {StorageKey}.", oldKeyToDelete);
             }
         }
@@ -217,14 +357,47 @@ public class WeddingImageService
         await EnsureCanModifyImageAsync(weddingId, actorUserId, image);
 
         var storageKey = image.StorageKey;
-        await _imageRepository.DeleteAsync(image);
+        _diagnostics.Record(
+            "DatabaseDeleteStarted",
+            "Deleting wedding gallery image metadata from PostgreSQL.",
+            new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey, transactionStatus = "Pending" });
+
+        try
+        {
+            await _imageRepository.DeleteAsync(image);
+            _diagnostics.Record(
+                "DatabaseDeleteCompleted",
+                "Wedding gallery image metadata deleted from PostgreSQL.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, transactionStatus = "Committed" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseDeleteFailed",
+                "Failed to delete wedding gallery image metadata from PostgreSQL.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, transactionStatus = "RolledBack", exceptionType = ex.GetType().Name });
+            throw;
+        }
+
+        _diagnostics.Record(
+            "AwsDeleteStarted",
+            "Deleting wedding gallery image object from S3.",
+            new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey });
 
         try
         {
             await _fileStorage.DeleteAsync(storageKey);
+            _diagnostics.Record(
+                "AwsDeleteCompleted",
+                "Deleted wedding gallery image object from S3.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey });
         }
         catch (Exception deleteEx)
         {
+            _diagnostics.Record(
+                "AwsDeleteFailed",
+                "Failed to delete wedding gallery image object from S3.",
+                new { entity = "WeddingImage", entityId = imageId, weddingId, storageKey, exceptionType = deleteEx.GetType().Name });
             _logger.LogWarning(deleteEx, "Failed to delete S3 image {StorageKey} after DB deletion.", storageKey);
         }
     }

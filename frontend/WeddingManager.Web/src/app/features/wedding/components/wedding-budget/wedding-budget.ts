@@ -25,6 +25,7 @@ import {
 } from '../../models/budget';
 import { BudgetService } from '../../services/budget';
 import { WeddingContextService } from '../../services/wedding-context.service';
+import { extractApiErrorMessage } from '../../../../core/errors/api-error';
 
 /**
  * Full Budget, Expenses & Installments workspace (`/weddings/:weddingId/budget`).
@@ -391,12 +392,10 @@ export class WeddingBudgetComponent {
         this.closeModal();
         this.loadBudget(weddingId);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.isSavingExpense.set(false);
         this.modalError.set(
-          typeof err?.error === 'string' && err.error
-            ? err.error
-            : 'Could not save this expense. Please verify your details.',
+          extractApiErrorMessage(err, 'Could not save this expense. Please verify your details.'),
         );
         this.changeDetector.markForCheck();
       },

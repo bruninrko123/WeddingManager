@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
+using WeddingManager.Infraestructure.Diagnostics;
 
 namespace WeddingManager.Infraestructure.Persistence;
 
@@ -35,6 +36,8 @@ namespace WeddingManager.Infraestructure.Persistence;
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
         public DbSet<WeddingInvitation> WeddingInvitations { get; set; }
+
+        public DbSet<ApplicationError> ApplicationErrors { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -174,6 +177,26 @@ namespace WeddingManager.Infraestructure.Persistence;
                 .WithMany()
                 .HasForeignKey(i => i.InvitedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ApplicationError>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.ErrorId).IsUnique();
+            entity.HasIndex(e => e.TraceId);
+            entity.HasIndex(e => e.OccurredAt);
+            entity.HasIndex(e => e.ErrorCode);
+            entity.HasIndex(e => e.UserId);
+
+            entity.Property(e => e.TraceId).HasMaxLength(128).IsRequired();
+            entity.Property(e => e.ExceptionType).HasMaxLength(256).IsRequired();
+            entity.Property(e => e.ErrorCode).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.HttpMethod).HasMaxLength(16).IsRequired();
+            entity.Property(e => e.RequestPath).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.Message).HasMaxLength(2000).IsRequired();
+            entity.Property(e => e.StackTrace).HasMaxLength(8000);
+            entity.Property(e => e.DiagnosticsJson).HasColumnType("jsonb").IsRequired();
         });
 
         }

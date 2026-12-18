@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { extractApiErrorMessage } from '../../../../core/errors/api-error';
 import { WeddingService } from '../../services/wedding';
 import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingForm } from '../wedding-form/wedding-form';
@@ -63,16 +63,9 @@ export class WeddingSettingsComponent {
       error: (err: unknown) => {
         this.isDeletingWedding.set(false);
         this.confirmingDeleteWedding.set(false);
-        this.errorMessage.set(this.extractError(err, 'Could not delete this wedding.'));
+        this.errorMessage.set(extractApiErrorMessage(err, 'Could not delete this wedding.'));
         this.changeDetector.markForCheck();
       },
     });
-  }
-
-  private extractError(err: unknown, fallback: string): string {
-    if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-      return err.error;
-    }
-    return fallback;
   }
 }

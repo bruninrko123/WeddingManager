@@ -44,10 +44,6 @@ namespace WeddingManager.Api.Controllers
             {
                 return NotFound(ex.Message);
             }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while retrieving supplier documents: {ex.Message}");
-            }
         }
 
         /// <summary>
@@ -80,10 +76,6 @@ namespace WeddingManager.Api.Controllers
             {
                 return BadRequest(ex.Message);
             }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while downloading the supplier document: {ex.Message}");
-            }
         }
 
 
@@ -114,10 +106,6 @@ namespace WeddingManager.Api.Controllers
             {
                 return NotFound(ex.Message);
             }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while uploading the supplier document: {ex.Message}");
-            }
         }
 
         /// <summary>
@@ -143,10 +131,6 @@ namespace WeddingManager.Api.Controllers
             catch (InvalidOperationException ex)
             {
                 return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while archiving the supplier document: {ex.Message}");
             }
         }
 

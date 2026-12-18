@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import {
   AbstractControl,
@@ -10,6 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { extractApiErrorMessage } from '../../../core/errors/api-error';
 
 function passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
   const newPassword = control.get('newPassword')?.value;
@@ -79,11 +79,10 @@ export class ResetPasswordComponent {
       },
       error: (err: unknown) => {
         this.isSubmitting = false;
-        if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-          this.errorMessage = err.error;
-        } else {
-          this.errorMessage = 'This password reset link is invalid or has expired.';
-        }
+        this.errorMessage = extractApiErrorMessage(
+          err,
+          'This password reset link is invalid or has expired.',
+        );
         this.changeDetector.markForCheck();
       },
     });

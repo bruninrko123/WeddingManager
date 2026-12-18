@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { extractApiErrorMessage } from '../../../core/errors/api-error';
 import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
 /** Account registration page component backed by `AuthService.register`, with optional invite pass-through. */
@@ -77,11 +77,10 @@ export class RegisterComponent {
         },
         error: (err: unknown) => {
           this.isSubmitting = false;
-          if (err instanceof HttpErrorResponse && typeof err.error === 'string' && err.error) {
-            this.errorMessage = err.error;
-          } else {
-            this.errorMessage = 'We could not create your account. Please try again.';
-          }
+          this.errorMessage = extractApiErrorMessage(
+            err,
+            'We could not create your account. Please try again.',
+          );
           this.changeDetector.markForCheck();
         },
       });

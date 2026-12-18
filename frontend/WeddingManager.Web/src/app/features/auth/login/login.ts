@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { extractApiErrorMessage } from '../../../core/errors/api-error';
 import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
 /** Sign-in page component backed by `AuthService.login`, with optional invite pass-through. */
@@ -71,7 +72,10 @@ export class LoginComponent {
         if (err instanceof HttpErrorResponse && err.status === 401) {
           this.errorMessage = 'Invalid email or password.';
         } else {
-          this.errorMessage = 'We could not sign you in right now. Please try again.';
+          this.errorMessage = extractApiErrorMessage(
+            err,
+            'We could not sign you in right now. Please try again.',
+          );
         }
         this.changeDetector.markForCheck();
       },
