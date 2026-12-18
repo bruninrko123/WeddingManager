@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
-/** Account registration page component backed by `AuthService.register`. */
+/** Account registration page component backed by `AuthService.register`, with optional invite pass-through. */
 @Component({
   selector: 'app-register',
   imports: [ReactiveFormsModule, RouterLink],
@@ -13,12 +14,18 @@ import { AuthService } from '../../../core/auth/auth.service';
 })
 export class RegisterComponent {
   private readonly authService = inject(AuthService);
+  private readonly invitationService = inject(WeddingInvitationService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
+  readonly inviteToken = this.route.snapshot.queryParamMap.get('inviteToken')?.trim() ?? '';
+  readonly invitedEmail = this.route.snapshot.queryParamMap.get('email')?.trim() ?? '';
+  readonly isEmailLocked = Boolean(this.inviteToken && this.invitedEmail);
+
   readonly registerForm = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    email: new FormControl('', {
+    email: new FormControl(this.invitedEmail, {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
@@ -31,7 +38,7 @@ export class RegisterComponent {
   isSubmitting = false;
   errorMessage = '';
 
-  /** Creates the account, starts an authenticated session, and opens the weddings hub. */
+  /** Creates the account, starts an authenticated session, and accepts an invite if present. */
   onSubmit(): void {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
@@ -49,8 +56,24 @@ export class RegisterComponent {
       })
       .subscribe({
         next: () => {
-          this.isSubmitting = false;
-          void this.router.navigate(['/weddings']);
+          if (!this.inviteToken) {
+            this.isSubmitting = false;
+            void this.router.navigate(['/weddings']);
+            return;
+          }
+
+          this.invitationService.acceptInvitation(this.inviteToken).subscribe({
+            next: (res) => {
+              this.isSubmitting = false;
+              void this.router.navigate(['/weddings', res.weddingId, 'overview']);
+            },
+            error: () => {
+              this.isSubmitting = false;
+              void this.router.navigate(['/invite'], {
+                queryParams: { token: this.inviteToken },
+              });
+            },
+          });
         },
         error: (err: unknown) => {
           this.isSubmitting = false;

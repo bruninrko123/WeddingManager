@@ -7,7 +7,7 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>Vow &amp; Venue</span>
+      <span>WedPilot</span>
     </div>
     <div class="auth-editorial">
       <p class="auth-kicker">THE PLANNING DESK</p>
@@ -25,6 +25,12 @@
       <p class="eyebrow">WELCOME BACK</p>
       <h2 id="login-heading">Sign in</h2>
       <p class="auth-subtitle">Continue planning your celebrations.</p>
+
+      @if (inviteToken) {
+        <p class="save-note" role="status">
+          Sign in with your invited email to join the wedding workspace.
+        </p>
+      }
 
       @if (errorMessage) {
         <p class="notice" role="alert">{{ errorMessage }}</p>
@@ -46,7 +52,10 @@
         </div>
 
         <div class="field">
-          <label for="login-password">Password</label>
+          <div class="field-label-row">
+            <label for="login-password">Password</label>
+            <a class="forgot-link" routerLink="/forgot-password">Forgot password?</a>
+          </div>
           <input
             id="login-password"
             type="password"
@@ -65,7 +74,13 @@
       </form>
 
       <p class="auth-switch">
-        New to Vow &amp; Venue? <a routerLink="/register">Create an account</a>
+        New to WedPilot?
+        <a
+          routerLink="/register"
+          [queryParams]="inviteToken ? { inviteToken: inviteToken, email: invitedEmail || null } : null"
+        >
+          Create an account
+        </a>
       </p>
     </section>
   </main>

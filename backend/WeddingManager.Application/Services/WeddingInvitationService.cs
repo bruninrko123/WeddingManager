@@ -1,0 +1,389 @@
+using System.Net.Mail;
+using Microsoft.Extensions.Logging;
+using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Email;
+using WeddingManager.Application.Interfaces;
+using WeddingManager.Application.Options;
+using WeddingManager.Application.Security;
+using WeddingManager.Domain.Entities;
+using WeddingManager.Domain.Enums;
+using WeddingManager.Domain.Security;
+
+namespace WeddingManager.Application.Services;
+
+/// <summary>
+/// Manages email-locked wedding invitations (create, list pending, resend, revoke, preview, and accept).
+/// </summary>
+public class WeddingInvitationService
+{
+    private readonly IWeddingInvitationRepository _invitationRepository;
+    private readonly IWeddingUserRepository _weddingUserRepository;
+    private readonly IWeddingRepository _weddingRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly IEmailTemplateRenderer _emailTemplateRenderer;
+    private readonly IEmailSender _emailSender;
+    private readonly AppSettings _appSettings;
+    private readonly ILogger<WeddingInvitationService> _logger;
+
+    public WeddingInvitationService(
+        IWeddingInvitationRepository invitationRepository,
+        IWeddingUserRepository weddingUserRepository,
+        IWeddingRepository weddingRepository,
+        IUserRepository userRepository,
+        IEmailTemplateRenderer emailTemplateRenderer,
+        IEmailSender emailSender,
+        AppSettings appSettings,
+        ILogger<WeddingInvitationService> logger)
+    {
+        _invitationRepository = invitationRepository;
+        _weddingUserRepository = weddingUserRepository;
+        _weddingRepository = weddingRepository;
+        _userRepository = userRepository;
+        _emailTemplateRenderer = emailTemplateRenderer;
+        _emailSender = emailSender;
+        _appSettings = appSettings;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// Lists active, unexpired pending invitations for a wedding.
+    /// </summary>
+    public async Task<IEnumerable<WeddingInvitationDto>> GetPendingInvitationsAsync(Guid weddingId)
+    {
+        var invitations = await _invitationRepository.GetPendingByWeddingIdAsync(weddingId);
+        return invitations.Select(i => MapToDto(i, inviteUrl: null, emailDelivered: null));
+    }
+
+    /// <summary>
+    /// Creates an email-locked invitation, sends the invite email, and returns a copyable invite link.
+    /// </summary>
+    public async Task<WeddingInvitationDto> CreateInvitationAsync(
+        Guid weddingId,
+        Guid actorUserId,
+        CreateWeddingInvitationDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        if (dto == null)
+        {
+            throw new ArgumentNullException(nameof(dto));
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.Email) || !MailAddress.TryCreate(dto.Email.Trim(), out _))
+        {
+            throw new ArgumentException("Please enter a valid email address.", nameof(dto.Email));
+        }
+
+        if (!Enum.IsDefined(dto.Role))
+        {
+            throw new ArgumentException("Invalid role.", nameof(dto.Role));
+        }
+
+        var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
+        if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, dto.Role))
+        {
+            throw new UnauthorizedAccessException("You do not have permission to assign this role.");
+        }
+
+        var wedding = await _weddingRepository.GetByIdAsync(weddingId);
+        if (wedding == null)
+        {
+            throw new KeyNotFoundException("Wedding not found.");
+        }
+
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var existingUser = await _userRepository.GetByEmailAsync(normalizedEmail);
+        if (existingUser != null)
+        {
+            var existingMembership = await _weddingUserRepository.GetMembershipAsync(existingUser.Id, weddingId);
+            if (existingMembership != null)
+            {
+                throw new InvalidOperationException("User is already a member of this wedding.");
+            }
+        }
+
+        var existingInvite = await _invitationRepository.GetActiveByWeddingAndEmailAsync(weddingId, normalizedEmail);
+        if (existingInvite != null)
+        {
+            throw new InvalidOperationException("An active invitation already exists for this email. Use Resend instead.");
+        }
+
+        var rawToken = TokenSecurityHelper.GenerateUrlSafeToken();
+        var tokenHash = TokenSecurityHelper.ComputeSha256Hex(rawToken);
+        var now = DateTime.UtcNow;
+
+        var actorUser = await _userRepository.GetByIdAsync(actorUserId);
+        var inviterName = actorUser?.Name ?? "A collaborator";
+
+        var invitation = new WeddingInvitation
+        {
+            Id = Guid.NewGuid(),
+            WeddingId = weddingId,
+            Email = normalizedEmail,
+            Role = dto.Role,
+            InvitedByUserId = actorUserId,
+            TokenHash = tokenHash,
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7)
+        };
+
+        await _invitationRepository.AddAsync(invitation);
+        invitation.Wedding = wedding;
+        if (actorUser != null)
+        {
+            invitation.InvitedByUser = actorUser;
+        }
+
+        var inviteUrl = BuildInviteUrl(rawToken);
+        var emailDelivered = await TrySendInvitationEmailAsync(
+            normalizedEmail,
+            wedding.Name,
+            inviterName,
+            dto.Role,
+            inviteUrl,
+            cancellationToken);
+
+        return MapToDto(invitation, inviteUrl, emailDelivered);
+    }
+
+    /// <summary>
+    /// Rotates an invitation's token, extends its 7-day expiry, and resends the invite email.
+    /// </summary>
+    public async Task<WeddingInvitationDto> ResendInvitationAsync(
+        Guid weddingId,
+        Guid invitationId,
+        Guid actorUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var invitation = await _invitationRepository.GetByIdAndWeddingIdAsync(invitationId, weddingId);
+        if (invitation == null)
+        {
+            throw new KeyNotFoundException("Invitation not found.");
+        }
+
+        if (invitation.AcceptedAt != null || invitation.RevokedAt != null)
+        {
+            throw new InvalidOperationException("Only pending invitations can be resent.");
+        }
+
+        var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
+        if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, invitation.Role))
+        {
+            throw new UnauthorizedAccessException("You do not have permission to resend this invitation.");
+        }
+
+        var rawToken = TokenSecurityHelper.GenerateUrlSafeToken();
+        invitation.TokenHash = TokenSecurityHelper.ComputeSha256Hex(rawToken);
+        invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
+        await _invitationRepository.SaveChangesAsync();
+
+        var inviteUrl = BuildInviteUrl(rawToken);
+        var weddingName = invitation.Wedding?.Name ?? "a wedding";
+        var inviterName = invitation.InvitedByUser?.Name ?? "A collaborator";
+        var emailDelivered = await TrySendInvitationEmailAsync(
+            invitation.Email,
+            weddingName,
+            inviterName,
+            invitation.Role,
+            inviteUrl,
+            cancellationToken);
+
+        return MapToDto(invitation, inviteUrl, emailDelivered);
+    }
+
+    /// <summary>
+    /// Revokes a pending invitation so its token can no longer be accepted.
+    /// </summary>
+    public async Task RevokeInvitationAsync(Guid weddingId, Guid invitationId, Guid actorUserId)
+    {
+        var invitation = await _invitationRepository.GetByIdAndWeddingIdAsync(invitationId, weddingId);
+        if (invitation == null)
+        {
+            throw new KeyNotFoundException("Invitation not found.");
+        }
+
+        if (invitation.AcceptedAt != null || invitation.RevokedAt != null)
+        {
+            throw new InvalidOperationException("This invitation is no longer active.");
+        }
+
+        var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
+        if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, invitation.Role))
+        {
+            throw new UnauthorizedAccessException("You do not have permission to revoke this invitation.");
+        }
+
+        invitation.RevokedAt = DateTime.UtcNow;
+        await _invitationRepository.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Returns public metadata for an invitation link without modifying state.
+    /// </summary>
+    public async Task<InvitationPreviewDto> PreviewInvitationAsync(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new KeyNotFoundException("Invitation not found.");
+        }
+
+        var tokenHash = TokenSecurityHelper.ComputeSha256Hex(token.Trim());
+        var invitation = await _invitationRepository.GetByTokenHashAsync(tokenHash);
+        if (invitation == null)
+        {
+            throw new KeyNotFoundException("Invitation not found.");
+        }
+
+        var status = invitation.AcceptedAt != null
+            ? "Accepted"
+            : invitation.RevokedAt != null
+                ? "Revoked"
+                : invitation.ExpiresAt <= DateTime.UtcNow
+                    ? "Expired"
+                    : "Pending";
+
+        var hasExistingAccount = await _userRepository.EmailExistsAsync(invitation.Email);
+
+        return new InvitationPreviewDto
+        {
+            WeddingName = invitation.Wedding?.Name ?? "Wedding Workspace",
+            InviterName = invitation.InvitedByUser?.Name ?? "A collaborator",
+            InvitedEmail = invitation.Email,
+            Role = invitation.Role,
+            ExpiresAt = invitation.ExpiresAt,
+            Status = status,
+            HasExistingAccount = hasExistingAccount
+        };
+    }
+
+    /// <summary>
+    /// Accepts a pending invitation for the authenticated user, strictly enforcing the invited email.
+    /// </summary>
+    public async Task<AcceptInvitationResponseDto> AcceptInvitationAsync(string token, Guid userId)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new ArgumentException("Invitation token is required.", nameof(token));
+        }
+
+        var tokenHash = TokenSecurityHelper.ComputeSha256Hex(token.Trim());
+        var invitation = await _invitationRepository.GetByTokenHashAsync(tokenHash);
+        if (invitation == null)
+        {
+            throw new KeyNotFoundException("Invitation not found.");
+        }
+
+        if (invitation.AcceptedAt != null)
+        {
+            throw new InvalidOperationException("This invitation has already been accepted.");
+        }
+
+        if (invitation.RevokedAt != null)
+        {
+            throw new InvalidOperationException("This invitation has been revoked.");
+        }
+
+        if (invitation.ExpiresAt <= DateTime.UtcNow)
+        {
+            throw new InvalidOperationException("This invitation has expired.");
+        }
+
+        var user = await _userRepository.GetByIdAsync(userId);
+        if (user == null)
+        {
+            throw new KeyNotFoundException("User not found.");
+        }
+
+        if (!string.Equals(user.Email, invitation.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new UnauthorizedAccessException("This invitation was sent to a different email address.");
+        }
+
+        var existingMembership = await _weddingUserRepository.GetMembershipAsync(user.Id, invitation.WeddingId);
+        if (existingMembership != null)
+        {
+            throw new InvalidOperationException("You are already a member of this wedding.");
+        }
+
+        invitation.AcceptedAt = DateTime.UtcNow;
+
+        var membership = new WeddingUser
+        {
+            UserId = user.Id,
+            WeddingId = invitation.WeddingId,
+            Role = invitation.Role,
+            JoinedAt = DateTime.UtcNow
+        };
+
+        // AddAsync calls SaveChangesAsync on the shared scoped AppDbContext, persisting AcceptedAt too.
+        await _weddingUserRepository.AddAsync(membership);
+        await _invitationRepository.SaveChangesAsync();
+
+        return new AcceptInvitationResponseDto
+        {
+            WeddingId = invitation.WeddingId,
+            Role = invitation.Role
+        };
+    }
+
+    private string BuildInviteUrl(string rawToken)
+    {
+        return $"{_appSettings.GetNormalizedFrontendUrl()}/invite?token={Uri.EscapeDataString(rawToken)}";
+    }
+
+    private async Task<bool> TrySendInvitationEmailAsync(
+        string recipientEmail,
+        string weddingName,
+        string inviterName,
+        WeddingRole role,
+        string inviteUrl,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var renderedEmail = await _emailTemplateRenderer.RenderAsync(
+                new WeddingInvitationEmailTemplate(
+                    inviterName,
+                    weddingName,
+                    role.ToString(),
+                    recipientEmail,
+                    inviteUrl),
+                cancellationToken);
+
+            await _emailSender.SendAsync(
+                recipientEmail,
+                renderedEmail.Subject,
+                renderedEmail.HtmlBody,
+                renderedEmail.PlainTextBody,
+                cancellationToken);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to deliver wedding invitation email to {RecipientEmail} for wedding {WeddingName}. Returning copyable invite URL.",
+                recipientEmail,
+                weddingName);
+            return false;
+        }
+    }
+
+    private static WeddingInvitationDto MapToDto(
+        WeddingInvitation invitation,
+        string? inviteUrl,
+        bool? emailDelivered)
+    {
+        return new WeddingInvitationDto
+        {
+            Id = invitation.Id,
+            WeddingId = invitation.WeddingId,
+            Email = invitation.Email,
+            Role = invitation.Role,
+            InvitedByName = invitation.InvitedByUser?.Name ?? string.Empty,
+            CreatedAt = invitation.CreatedAt,
+            ExpiresAt = invitation.ExpiresAt,
+            InviteUrl = inviteUrl,
+            EmailDelivered = emailDelivered
+        };
+    }
+}

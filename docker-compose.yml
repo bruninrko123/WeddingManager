@@ -36,6 +36,14 @@ services:
       AWS_REGION: ${AWS_REGION}
       AWS__Region: ${AWS_REGION}
       AWS__BucketName: ${AWS__BucketName}
+      App__FrontendUrl: "${APP_FRONTEND_URL:-http://localhost:8080}"
+      Email__Provider: "${EMAIL_PROVIDER:-Console}"
+      Email__FromAddress: "${EMAIL_FROM_ADDRESS:-noreply.wedpilot@gmail.com}"
+      Email__FromName: "${EMAIL_FROM_NAME:-WedPilot}"
+      Email__SmtpHost: "${EMAIL_SMTP_HOST:-smtp.gmail.com}"
+      Email__SmtpPort: "${EMAIL_SMTP_PORT:-587}"
+      Email__SmtpUsername: "${EMAIL_SMTP_USERNAME:-}"
+      Email__SmtpPassword: "${EMAIL_SMTP_PASSWORD:-}"
     expose:
       - "8080"
 

@@ -1,8 +1,11 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, weddingPermissionGuard } from './core/auth/auth.guards';
 import { AccountComponent } from './features/account/account';
+import { ForgotPasswordComponent } from './features/auth/forgot-password/forgot-password';
+import { InviteAcceptComponent } from './features/auth/invite-accept/invite-accept';
 import { LoginComponent } from './features/auth/login/login';
 import { RegisterComponent } from './features/auth/register/register';
+import { ResetPasswordComponent } from './features/auth/reset-password/reset-password';
 import { SupplierDetailComponent } from './features/suppliers/components/supplier-detail/supplier-detail';
 import { SupplierManagerComponent } from './features/suppliers/components/supplier-manager/supplier-manager';
 import { WeddingBudgetComponent } from './features/wedding/components/wedding-budget/wedding-budget';
@@ -26,6 +29,20 @@ export const routes: Routes = [
     path: 'register',
     component: RegisterComponent,
     canActivate: [guestGuard],
+  },
+  {
+    path: 'forgot-password',
+    component: ForgotPasswordComponent,
+    canActivate: [guestGuard],
+  },
+  {
+    path: 'reset-password',
+    component: ResetPasswordComponent,
+    canActivate: [guestGuard],
+  },
+  {
+    path: 'invite',
+    component: InviteAcceptComponent,
   },
   {
     path: 'account',

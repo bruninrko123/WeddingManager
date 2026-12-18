@@ -29,7 +29,10 @@
     <section class="surface-card invite-panel" aria-labelledby="invite-heading">
       <div class="invite-copy">
         <p class="eyebrow">INVITE A COLLABORATOR</p>
-        <h2 id="invite-heading">Add someone to this wedding</h2>
+        <h2 id="invite-heading">Send an email-locked invitation</h2>
+        <p class="invite-subcopy">
+          Works whether they already have a WedPilot account or need to create one.
+        </p>
       </div>
 
       <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="inviteMember()" novalidate>
@@ -39,10 +42,10 @@
             id="invite-email"
             type="email"
             formControlName="email"
-            placeholder="registered.user@example.com"
+            placeholder="collaborator@example.com"
           />
           @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
-            <span class="field-error">Enter a valid registered email address.</span>
+            <span class="field-error">Enter a valid email address.</span>
           }
         </div>
         <div class="field invite-role">
@@ -57,7 +60,108 @@
           {{ isInviting() ? 'Sending…' : 'Send Invite' }}
         </button>
       </form>
+
+      @if (inviteLinkBanner(); as banner) {
+        <div class="invite-link-banner" role="status">
+          <div class="invite-link-header">
+            <div>
+              <strong>Invite Link Ready</strong>
+              <span class="badge badge-role">{{ permissionService.getRoleLabel(banner.role) }}</span>
+              @if (banner.emailDelivered) {
+                <p class="invite-link-note">
+                  Invitation email sent to <strong>{{ banner.email }}</strong>. You can also copy the
+                  link below to share directly.
+                </p>
+              } @else {
+                <p class="invite-link-warning">
+                  Invite created—email delivery isn't configured or failed, share the link manually
+                  with <strong>{{ banner.email }}</strong>.
+                </p>
+              }
+            </div>
+            <button
+              class="button button-secondary button-sm"
+              type="button"
+              (click)="dismissInviteLinkBanner()"
+            >
+              Dismiss
+            </button>
+          </div>
+          <div class="invite-link-row">
+            <input
+              type="text"
+              class="invite-url-input"
+              [value]="banner.inviteUrl"
+              readonly
+              aria-label="Invitation link"
+            />
+            <button
+              class="button button-primary button-sm"
+              type="button"
+              (click)="copyInviteLink(banner.inviteUrl)"
+            >
+              {{ copiedInviteUrl() ? 'Copied!' : 'Copy Link' }}
+            </button>
+          </div>
+        </div>
+      }
     </section>
+
+    @if (isLoadingInvitations() || pendingInvitations().length) {
+      <section class="pending-invites-section" aria-labelledby="pending-invites-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">AWAITING ACCEPTANCE</p>
+            <h2 id="pending-invites-heading">Pending invitations</h2>
+          </div>
+          <span class="badge badge-role">{{ pendingInvitations().length }} pending</span>
+        </div>
+
+        @if (isLoadingInvitations()) {
+          <div class="loading-state" role="status">Loading pending invitations…</div>
+        } @else {
+          <ul class="divider-list pending-list">
+            @for (inv of pendingInvitations(); track inv.id) {
+              <li class="divider-row pending-row">
+                <div class="pending-main">
+                  <div class="pending-email-row">
+                    <strong>{{ inv.email }}</strong>
+                    <span class="badge badge-role">
+                      {{ permissionService.getRoleLabel(inv.role) }}
+                    </span>
+                  </div>
+                  <p class="role-summary">
+                    Invited by {{ inv.invitedByName || 'a collaborator' }} · Expires
+                    {{ inv.expiresAt | date: 'mediumDate' }}
+                  </p>
+                </div>
+
+                @if (canManageInvitation(inv)) {
+                  <div class="pending-actions">
+                    <button
+                      class="button button-secondary button-sm"
+                      type="button"
+                      [disabled]="resendingId() === inv.id"
+                      (click)="resendInvitation(inv)"
+                    >
+                      {{ resendingId() === inv.id ? 'Resending…' : 'Resend' }}
+                    </button>
+                    <button
+                      class="button button-danger button-sm"
+                      type="button"
+                      [disabled]="revokingId() === inv.id"
+                      (click)="revokeInvitation(inv)"
+                    >
+                      {{ revokingId() === inv.id ? 'Revoking…' : 'Revoke' }}
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
   }
 
   @if (isLoadingMembers()) {

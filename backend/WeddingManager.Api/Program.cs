@@ -7,8 +7,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using WeddingManager.Api.Authorization;
 using WeddingManager.Application.Interfaces;
+using WeddingManager.Application.Options;
 using WeddingManager.Application.Services;
 using WeddingManager.Domain.Enums;
+using WeddingManager.Infraestructure.Email;
 using WeddingManager.Infraestructure.Persistence;
 using WeddingManager.Infraestructure.Repositories;
 using WeddingManager.Infraestructure.Security;
@@ -76,11 +78,31 @@ foreach (var permission in Enum.GetValues<WeddingPermission>())
 builder.Services.AddScoped<IAuthorizationHandler, WeddingPermissionHandler>();
 
 // Infrastructure, repositories, and application services.
+var appSettings = builder.Configuration.GetSection("App").Get<AppSettings>() ?? new AppSettings();
+var emailSettings = builder.Configuration.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings();
+builder.Services.AddSingleton(appSettings);
+builder.Services.AddSingleton(emailSettings);
+builder.Services.AddSingleton<IEmailTemplateLoader, EmbeddedEmailTemplateLoader>();
+builder.Services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
+
+if (string.Equals(emailSettings.Provider, "Smtp", StringComparison.OrdinalIgnoreCase) &&
+    !string.IsNullOrWhiteSpace(emailSettings.SmtpUsername) &&
+    !string.IsNullOrWhiteSpace(emailSettings.SmtpPassword))
+{
+    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+}
+else
+{
+    builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
+}
+
 builder.Services.AddScoped<IFileStorage, S3FileStorage>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
+builder.Services.AddScoped<IWeddingInvitationRepository, WeddingInvitationRepository>();
 builder.Services.AddScoped<IWeddingUserRepository, WeddingUserRepository>();
 builder.Services.AddScoped<IWeddingRepository, WeddingRepository>();
 builder.Services.AddScoped<IWeddingTaskRepository, WeddingTaskRepository>();
@@ -92,6 +114,7 @@ builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<WeddingMemberService>();
+builder.Services.AddScoped<WeddingInvitationService>();
 builder.Services.AddScoped<WeddingService>();
 builder.Services.AddScoped<WeddingTaskService>();
 builder.Services.AddScoped<SupplierService>();

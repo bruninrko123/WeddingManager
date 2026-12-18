@@ -46,8 +46,97 @@
 }
 
 .invite-copy h2 {
-  margin: 0 0 14px;
+  margin: 0 0 4px;
   font-size: 21px;
+}
+
+.invite-subcopy {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.invite-link-banner {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.invite-link-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.invite-link-header strong {
+  margin-right: 8px;
+}
+
+.invite-link-note {
+  margin: 6px 0 0;
+  color: var(--sage-deep);
+  font-size: 13px;
+}
+
+.invite-link-warning {
+  margin: 6px 0 0;
+  color: var(--amber-deep);
+  font-size: 13px;
+}
+
+.invite-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.invite-url-input {
+  flex: 1 1 260px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.pending-invites-section {
+  margin-top: 26px;
+}
+
+.pending-list {
+  margin-top: 12px;
+}
+
+.pending-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pending-main {
+  min-width: 0;
+}
+
+.pending-email-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .invite-form {

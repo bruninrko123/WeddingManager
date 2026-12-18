@@ -49,3 +49,19 @@ export interface RegisterRequest {
   email: string;
   password: string;
 }
+
+/** Generic message response returned by password reset endpoints. */
+export interface MessageResponse {
+  message: string;
+}
+
+/** Request payload for `POST /api/auth/forgot-password`. */
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+/** Request payload for `POST /api/auth/reset-password`. */
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}

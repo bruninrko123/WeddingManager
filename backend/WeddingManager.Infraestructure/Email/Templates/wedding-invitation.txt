@@ -1,0 +1,6 @@
+You're invited to WedPilot
+
+{{InviterName}} invited you to collaborate on {{WeddingName}} as a {{RoleName}}.
+
+Open this link to review and accept your invitation (valid for {{ExpirationDays}} days, locked to {{RecipientEmail}}):
+{{InviteUrl}}

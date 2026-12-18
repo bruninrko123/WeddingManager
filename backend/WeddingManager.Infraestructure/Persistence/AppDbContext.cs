@@ -32,6 +32,10 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         public DbSet<ExpenseInstallment> ExpenseInstallments { get; set; }
 
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+
+        public DbSet<WeddingInvitation> WeddingInvitations { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
         // Enforce unique account emails at the database level.
@@ -140,6 +144,36 @@ namespace WeddingManager.Infraestructure.Persistence;
                 .WithMany(e => e.Installments)
                 .HasForeignKey(i => i.ExpenseId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.Property(t => t.TokenHash).HasMaxLength(64);
+            entity.HasIndex(t => t.TokenHash).IsUnique();
+            entity.HasIndex(t => t.UserId);
+
+            entity.HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WeddingInvitation>(entity =>
+        {
+            entity.Property(i => i.Email).HasMaxLength(256);
+            entity.Property(i => i.TokenHash).HasMaxLength(64);
+            entity.HasIndex(i => i.TokenHash).IsUnique();
+            entity.HasIndex(i => new { i.WeddingId, i.Email });
+
+            entity.HasOne(i => i.Wedding)
+                .WithMany()
+                .HasForeignKey(i => i.WeddingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(i => i.InvitedByUser)
+                .WithMany()
+                .HasForeignKey(i => i.InvitedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         }

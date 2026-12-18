@@ -81,4 +81,38 @@ public class AuthController : ControllerBase
             return NotFound();
         }
     }
+
+    /// <summary>
+    /// Sends a password reset link if an account with the provided email exists.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto dto, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _authService.ForgotPasswordAsync(dto, cancellationToken);
+            return Ok(new { message = "If an account with that email exists, a password reset link has been sent." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Resets a user's password using a valid, unexpired reset token.
+    /// </summary>
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto dto)
+    {
+        try
+        {
+            await _authService.ResetPasswordAsync(dto);
+            return Ok(new { message = "Your password has been reset. You can now sign in." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 }

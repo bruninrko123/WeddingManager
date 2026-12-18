@@ -3,7 +3,15 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from './auth.models';
+import {
+  AuthResponse,
+  AuthUser,
+  ForgotPasswordRequest,
+  LoginRequest,
+  MessageResponse,
+  RegisterRequest,
+  ResetPasswordRequest,
+} from './auth.models';
 
 const TOKEN_STORAGE_KEY = 'wedding_manager_token';
 const USER_STORAGE_KEY = 'wedding_manager_user';
@@ -38,6 +46,18 @@ export class AuthService {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}/api/auth/register`, payload)
       .pipe(tap((response) => this.persistSession(response)));
+  }
+
+  /** Requests a password reset link for the given email address. */
+  forgotPassword(email: string): Observable<MessageResponse> {
+    const payload: ForgotPasswordRequest = { email };
+    return this.http.post<MessageResponse>(`${this.apiUrl}/api/auth/forgot-password`, payload);
+  }
+
+  /** Resets a password using a single-use token from email. */
+  resetPassword(token: string, newPassword: string): Observable<MessageResponse> {
+    const payload: ResetPasswordRequest = { token, newPassword };
+    return this.http.post<MessageResponse>(`${this.apiUrl}/api/auth/reset-password`, payload);
   }
 
   /** Refreshes the cached user profile from `/api/auth/me`. */

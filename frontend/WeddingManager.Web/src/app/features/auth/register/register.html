@@ -7,7 +7,7 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>Vow &amp; Venue</span>
+      <span>WedPilot</span>
     </div>
     <div class="auth-editorial">
       <p class="auth-kicker">BEGIN TOGETHER</p>
@@ -25,6 +25,12 @@
       <p class="eyebrow">NEW ACCOUNT</p>
       <h2 id="register-heading">Create account</h2>
       <p class="auth-subtitle">Start your planning desk in a moment.</p>
+
+      @if (inviteToken) {
+        <p class="save-note" role="status">
+          Create your WedPilot account to accept your wedding invitation.
+        </p>
+      }
 
       @if (errorMessage) {
         <p class="notice" role="alert">{{ errorMessage }}</p>
@@ -53,7 +59,12 @@
             formControlName="email"
             placeholder="you@example.com"
             autocomplete="email"
+            [readonly]="isEmailLocked"
+            [class.input-locked]="isEmailLocked"
           />
+          @if (isEmailLocked) {
+            <span class="field-hint">Locked to the email address that received this invitation.</span>
+          }
           @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
             <span class="field-error">Enter a valid email address.</span>
           }
@@ -79,7 +90,13 @@
       </form>
 
       <p class="auth-switch">
-        Already have an account? <a routerLink="/login">Sign in</a>
+        Already have an account?
+        <a
+          routerLink="/login"
+          [queryParams]="inviteToken ? { inviteToken: inviteToken, email: invitedEmail || null } : null"
+        >
+          Sign in
+        </a>
       </p>
     </section>
   </main>

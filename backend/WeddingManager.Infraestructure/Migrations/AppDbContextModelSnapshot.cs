@@ -107,6 +107,39 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.ToTable("ExpenseInstallments");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.PasswordResetToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PasswordResetTokens");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.Supplier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -300,6 +333,55 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.ToTable("WeddingImages");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InvitedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("WeddingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvitedByUserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("WeddingId", "Email");
+
+                    b.ToTable("WeddingInvitations");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTask", b =>
                 {
                     b.Property<Guid>("Id")
@@ -382,6 +464,17 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("Expense");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.PasswordResetToken", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.Supplier", b =>
                 {
                     b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
@@ -419,6 +512,25 @@ namespace WeddingManager.Infraestructure.Migrations
                         .IsRequired();
 
                     b.Navigation("UploadedByUser");
+
+                    b.Navigation("Wedding");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingInvitation", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.User", "InvitedByUser")
+                        .WithMany()
+                        .HasForeignKey("InvitedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
+                        .WithMany()
+                        .HasForeignKey("WeddingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InvitedByUser");
 
                     b.Navigation("Wedding");
                 });

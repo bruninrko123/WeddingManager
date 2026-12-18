@@ -1,8 +1,8 @@
-# WeddingManager (Vow & Venue)
+# WedPilot (WeddingManager)
 
-A multi-user wedding planning web application built with **ASP.NET Core (.NET 10)**, **Angular 21**, **PostgreSQL**, and **AWS S3**.
+A multi-user wedding planning web application built with **ASP.NET Core (.NET 10)**, **Angular 21**, **PostgreSQL**, and **AWS S3** *(internal codebase/solution names remain `WeddingManager`)*.
 
-WeddingManager helps couples and wedding planners organize checklists, track vendor negotiations, store contracts and invoices privately, and collaborate across multiple weddings with fine-grained, per-wedding role permissions.
+WedPilot helps couples and wedding planners organize checklists, track vendor negotiations, store contracts and invoices privately, and collaborate across multiple weddings with fine-grained, per-wedding role permissions.
 
 ---
 
@@ -14,7 +14,7 @@ Using generic spreadsheets or chat threads quickly runs into two problems:
 - **Scattered vendor context:** Quotes, negotiation notes, PDF contracts, and invoices get buried across emails and messaging apps.
 - **All-or-nothing access:** Not every helper should be able to delete tasks, inspect confidential vendor contracts, view budgets, or alter wedding settings.
 
-**WeddingManager** solves this by providing dedicated, role-scoped workspaces for each wedding—combining task management, a vendor pipeline and document vault, a team directory, and personal account management behind a layered REST API and a modern Angular interface.
+**WedPilot** (`WeddingManager`) solves this by providing dedicated, role-scoped workspaces for each wedding—combining task management, a vendor pipeline and document vault, email-locked collaborator invitations, and personal account management behind a layered REST API and a modern Angular interface.
 
 ---
 
@@ -32,7 +32,7 @@ This is a **self-directed learning and portfolio project** created to deepen my 
 
 | Layer | Technologies |
 | --- | --- |
-| **Backend** | C#, .NET 10 (`net10.0`), ASP.NET Core Web API, Entity Framework Core 10 (`Npgsql`), OpenAPI, HS256 JWT Bearer Auth |
+| **Backend** | C#, .NET 10 (`net10.0`), ASP.NET Core Web API, Entity Framework Core 10 (`Npgsql`), OpenAPI, HS256 JWT Bearer Auth, MailKit (SMTP) |
 | **Frontend** | Angular 21 (Standalone Components, Signals, Reactive Forms), TypeScript 5.9, Vitest |
 | **Database** | PostgreSQL (hosted locally in Docker during development) with EF Core Code-First Migrations |
 | **Cloud Storage** | AWS S3 (`AWSSDK.S3`, `AWSSDK.Extensions.NETCore.Setup`) for private vendor documents, user avatars, and wedding images |
@@ -57,24 +57,29 @@ flowchart LR
 ```
 
 ### Backend Solution Structure (`backend/backend.slnx`)
-- **`WeddingManager.Domain`**: Core entities (`User`, `Wedding`, `WeddingUser`, `WeddingTask`, `Supplier`, `SupplierDocument`), domain enums (`WeddingRole`, `WeddingPermission`, `SupplierStatus`, `DocumentType`, `ExpenseStatus`, `ExpenseType`), and the centralized `WeddingRolePermissions` matrix. Zero external framework dependencies.
-- **`WeddingManager.Application`**: Application services (`AuthService`, `AccountService`, `WeddingService`, `WeddingMemberService`, `WeddingTaskService`, `SupplierService`, `SupplierDocumentService`), DTOs (`DTOs/`), and repository/infrastructure abstractions (`IUserRepository`, `IWeddingRepository`, `IWeddingUserRepository`, `IWeddingTaskRepository`, `ISupplierRepository`, `ISupplierDocumentRepository`, `IFileStorage`, `ITokenService`, `IPasswordHasherService`).
-- **`WeddingManager.Infraestructure`** *(preserved original project name)*: `AppDbContext` and EF Core migrations, repository implementations, `JwtTokenService`, `PasswordHasherService` (`PasswordHasher<User>`), and `S3FileStorage`.
+- **`WeddingManager.Domain`**: Core entities (`User`, `Wedding`, `WeddingUser`, `WeddingTask`, `Supplier`, `SupplierDocument`, `WeddingImage`, `Expense`, `ExpenseInstallment`, `PasswordResetToken`, `WeddingInvitation`), domain enums (`WeddingRole`, `WeddingPermission`, `SupplierStatus`, `SupplierCategory`, `DocumentType`, `WeddingImageCategory`, `ExpenseStatus`, `ExpenseType`), and the centralized `WeddingRolePermissions` matrix. Zero external framework dependencies.
+- **`WeddingManager.Application`**: Application services (`AuthService`, `AccountService`, `WeddingService`, `WeddingMemberService`, `WeddingInvitationService`, `WeddingTaskService`, `SupplierService`, `SupplierDocumentService`, `WeddingImageService`, `BudgetService`), DTOs (`DTOs/`), and repository/infrastructure abstractions (`IUserRepository`, `IPasswordResetTokenRepository`, `IWeddingInvitationRepository`, `IWeddingRepository`, `IWeddingUserRepository`, `IWeddingTaskRepository`, `ISupplierRepository`, `ISupplierDocumentRepository`, `IWeddingImageRepository`, `IExpenseRepository`, `IFileStorage`, `IEmailSender`, `ITokenService`, `IPasswordHasherService`).
+- **`WeddingManager.Infraestructure`** *(preserved original project name)*: `AppDbContext` and EF Core migrations, repository implementations, `SmtpEmailSender` (MailKit) / `ConsoleEmailSender`, `JwtTokenService`, `PasswordHasherService` (`PasswordHasher<User>`), and `S3FileStorage`.
 - **`WeddingManager.Api`**: REST controllers, `Program.cs` DI wiring, and dynamic policy-based authorization (`WeddingPolicies`, `WeddingPermissionRequirement`, `WeddingPermissionHandler`).
 
 ### Frontend Structure (`frontend/WeddingManager.Web/src/app`)
-- **`core/`**: `AuthService`, `authInterceptor`, `authGuard` / `guestGuard` / `weddingPermissionGuard`, `WeddingPermissionService`, `AccountService`, and `UserAvatarService` (authenticated Blob caching).
+- **`core/`**: `AuthService`, `authInterceptor`, `authGuard` / `guestGuard` / `weddingPermissionGuard`, `WeddingPermissionService`, `AccountService`, `UserAvatarService` (authenticated Blob caching).
 - **`shared/`**: Reusable UI components such as `UserAvatarComponent`.
-- **`features/`**: Feature-scoped modules for `auth` (`LoginComponent`, `RegisterComponent`), `account` (`AccountComponent`), `wedding` (`WeddingHubComponent`, `WeddingShellComponent`, `WeddingOverviewComponent`, `WeddingPeopleComponent`, `WeddingSettingsComponent`), `wedding-tasks` (`WeddingTaskManager`), and `suppliers` (`SupplierManagerComponent`, `SupplierDetailComponent`, `SupplierFormComponent`, `DocumentPreviewModalComponent`).
+- **`features/`**: Feature-scoped modules for `auth` (`LoginComponent`, `RegisterComponent`, `ForgotPasswordComponent`, `ResetPasswordComponent`, `InviteAcceptComponent`), `account` (`AccountComponent`), `wedding` (`WeddingHubComponent`, `WeddingShellComponent`, `WeddingOverviewComponent`, `WeddingPeopleComponent`, `WeddingGalleryComponent`, `WeddingBudgetComponent`, `WeddingSettingsComponent`), `wedding-tasks` (`WeddingTaskManager`), and `suppliers` (`SupplierManagerComponent`, `SupplierDetailComponent`, `SupplierFormComponent`, `DocumentPreviewModalComponent`).
 
 ---
 
 ## 5. Key Features
 
-### JWT Authentication & Personal Account Management
+### JWT Authentication, Password Reset & Personal Account Management
 - Account registration and login with salted password hashing (`Microsoft.AspNetCore.Identity.PasswordHasher<User>`) and 7-day signed **HS256 JWTs** carrying `NameIdentifier`, `Email`, and `Name` claims.
+- **Forgot / Reset Password** (`/forgot-password`, `/reset-password`): single-use 30-minute reset tokens stored as SHA-256 hashes and delivered via `IEmailSender` (Gmail SMTP via MailKit or `ConsoleEmailSender` locally).
 - Angular `authInterceptor` attaches Bearer tokens automatically and logs out cleanly on unexpected `401` responses.
 - Dedicated **`/account`** page for updating display name, a 300-character collaborator bio, profile photo (stored privately in S3), password-confirmed email changes (issuing a refreshed JWT), and password updates.
+
+### Email-Locked Wedding Invitations (`/invite?token=...`)
+- Owners and Partners (`ManageMembers`) can invite collaborators by email whether they already have a WedPilot account or not.
+- Invitations are **email-locked**, expire in 7 days, store only a SHA-256 token hash, and return a copyable invite URL alongside email delivery status (plus **Resend** token rotation and **Revoke**).
 
 ### Role-Based Authorization & Dynamic Per-Wedding Permissions
 Users can belong to multiple weddings with a different role in each. Instead of embedding static permissions inside the JWT, `Program.cs` dynamically registers **one ASP.NET Core authorization policy per `WeddingPermission` enum value** (13 policies total). On each request, `WeddingPermissionHandler` resolves the wedding ID from route parameters (`weddingId` or `id`), loads the caller's `WeddingUser` membership, and evaluates `WeddingRolePermissions.HasPermission(membership.Role, requirement.Permission)`.
@@ -97,10 +102,12 @@ Role management enforces hierarchy checks (`WeddingRolePermissions.CanManageTarg
 ### REST APIs
 | Route Prefix | Purpose |
 | --- | --- |
-| `api/auth` | Register, login, and fetch current user (`GET me`) |
+| `api/auth` | Register, login, fetch current user (`GET me`), and forgot/reset password |
 | `api/account` & `api/users/{userId}/avatar` | Update profile/bio, email (with JWT refresh), password, and S3 avatar upload/delete/stream |
 | `api/Wedding` | Create wedding (assigns `Owner`), list user weddings, get/update/delete wedding |
-| `api/weddings/{weddingId}/members` | List collaborators, invite by email, update roles, remove members |
+| `api/weddings/{weddingId}/members` | List collaborators, direct-add existing user, update roles, remove members |
+| `api/weddings/{weddingId}/invitations` | List pending invitations, create email-locked invite, resend (rotate token), revoke |
+| `api/invitations` | Public `GET preview?token=...` and authenticated email-locked `POST accept` |
 | `api/weddings/{weddingId}/tasks` | List, get, create, update/complete, and delete checklist tasks |
 | `api/weddings/{weddingId}/suppliers` | List active/archived suppliers, view details (including read-only archived), create, update, soft-archive |
 | `api/weddings/{weddingId}/suppliers/{supplierId}/documents` | List, upload, stream/download, and soft-archive supplier documents |
@@ -152,7 +159,7 @@ Role management enforces hierarchy checks (`WeddingRolePermissions.CanManageTarg
 - An AWS S3 bucket + IAM credentials (with `PutObject`, `GetObject`, `DeleteObject`)
 
 #### 1. Configure Environment Variables
-Copy `.env.example` to `.env` (gitignored) and fill in your PostgreSQL password, a 32+ character `JWT_KEY`, and your AWS S3 credentials/bucket:
+Copy `.env.example` to `.env` (gitignored) and fill in your PostgreSQL password, a 32+ character `JWT_KEY`, your AWS S3 credentials/bucket, and (optionally) Gmail SMTP credentials for `noreply.wedpilot@gmail.com` (`EMAIL_PROVIDER=Smtp`, `EMAIL_SMTP_USERNAME=noreply.wedpilot@gmail.com`, `EMAIL_SMTP_PASSWORD=<16-char Google App Password>`). With `EMAIL_PROVIDER=Console`, reset and invite links are logged to the `api` container output.
 
 ```bash
 cp .env.example .env
@@ -198,9 +205,20 @@ Create `backend/WeddingManager.Api/appsettings.Development.json` (gitignored) wi
     "Profile": "default",
     "Region": "us-east-1",
     "BucketName": "your-private-s3-bucket"
+  },
+  "App": {
+    "FrontendUrl": "http://localhost:4200"
+  },
+  "Email": {
+    "Provider": "Console",
+    "FromAddress": "noreply.wedpilot@gmail.com",
+    "FromName": "WedPilot",
+    "SmtpHost": "smtp.gmail.com",
+    "SmtpPort": 587
   }
 }
 ```
+> For real Gmail SMTP delivery locally or on Render, set `Email:Provider` to `"Smtp"`, `Email:SmtpUsername` to `"noreply.wedpilot@gmail.com"`, and `Email:SmtpPassword` to your 16-character Google App Password (never commit secrets).
 
 #### 2. Apply Migrations & Start the API
 ```bash
@@ -227,12 +245,13 @@ npm test -- --watch=false
 This is an **active, ongoing project**.
 
 - **Working end-to-end (Backend + Frontend):**
-  - JWT registration/login, persistent sessions, and `/account` profile/avatar/email/password management
-  - Multi-wedding workspaces with 4-role per-wedding authorization (`Owner`, `Partner`, `Planner`, `Member`) and Warm Editorial UI
+  - JWT registration/login, forgot/reset password, persistent sessions, and `/account` profile/avatar/email/password management
+  - Multi-wedding workspaces with 4-role per-wedding authorization (`Owner`, `Partner`, `Planner`, `Member`) and Warm Editorial UI (**WedPilot**)
   - **Overview** dashboard (live countdown, completion KPIs, upcoming tasks, recent suppliers, and budget snapshot)
   - **Wedding Tasks** checklist (optional due dates, modal composer, starter checklist)
   - **Suppliers** directory & **Supplier Details** (categories, pipeline status, archived read-only mode, S3 **Document Vault** with in-app PDF/image preview)
-  - **People** directory (invites, role updates, removals) & **Wedding Settings**
+  - **People** directory (email-locked invitations, copyable invite links, pending invite resend/revoke, role updates, removals) & **Wedding Settings**
+  - **Transactional Email** (`IEmailSender` with Gmail SMTP via MailKit + `ConsoleEmailSender` local fallback)
   - **Wedding Gallery** (Instagram-style photo grid, category filters, S3 upload/replace/delete, and split lightbox viewer)
   - **Budget, Expenses & Installments** (planned budget, donut progress, auto-split installments with live status recalculation, and upcoming payment tracker)
   - **Containerized Full-Stack Setup** (`docker-compose.yml`, `.env.example`, multi-stage `.NET 10` & `Angular 21 + Nginx` Dockerfiles, and PostgreSQL persistence)

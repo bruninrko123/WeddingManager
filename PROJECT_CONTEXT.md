@@ -4,15 +4,15 @@
 
 ## 1. Overview & Tech Stack
 
-- **Product**: WeddingManager (frontend UI branded **Vow & Venue**) — multi-user wedding planning web app.
-- **Backend**: .NET 10 (`net10.0`) ASP.NET Core Web API (`backend/backend.slnx`), Clean Architecture (`Domain` → `Application` ← `Infraestructure` ← `Api`), PostgreSQL + EF Core 10 (`Npgsql`), AWS S3 (`AWSSDK.S3`), HS256 JWT Bearer auth + ASP.NET Core Policy-Based Authorization.
+- **Product**: WeddingManager (frontend UI branded **WedPilot**) — multi-user wedding planning web app.
+- **Backend**: .NET 10 (`net10.0`) ASP.NET Core Web API (`backend/backend.slnx`), Clean Architecture (`Domain` → `Application` ← `Infraestructure` ← `Api`), PostgreSQL + EF Core 10 (`Npgsql`), AWS S3 (`AWSSDK.S3`), MailKit (`SmtpEmailSender` / `ConsoleEmailSender`), HS256 JWT Bearer auth + ASP.NET Core Policy-Based Authorization.
 - **Frontend**: Angular 21 (`frontend/WeddingManager.Web`), standalone components, signals, Reactive Forms, Vitest.
 - **Theme**: Warm Editorial palette (`#F8F6F2` paper, `#FFFFFF` surfaces, `#EAE3D9` sidebar, `#34332F` espresso ink, `#8C7058` bronze accent, `#567365` sage, `#A67B43` amber, `#B5534A` terracotta) + `DM Serif Display` & `Inter` typography + local editorial imagery under `public/images/` (`hero-wedding.jpg`, `people-rings.jpg`).
 - **Local URLs & Config**:
   - Backend: `http://localhost:5056` / `https://localhost:7131` (CORS policy `AngularPolicy` allows `http://localhost:4200`).
   - Frontend: `http://localhost:4200` (`environment.development.ts` → `apiUrl: 'http://localhost:5056'`; `environment.ts` → `apiUrl: ''`).
-  - Secrets/connection strings live in gitignored `backend/WeddingManager.Api/appsettings.Development.json` (`ConnectionStrings:DefaultConnection`, `AWS` options + `AWS:BucketName`, `Jwt:Key`/`Issuer`/`Audience`).
-- **Docker Compose**: `docker-compose.yml` + `.env.example` orchestrate `db` (`postgres:16-alpine` with `postgres_data` volume & `pg_isready` healthcheck), `api` (`backend/Dockerfile`, multi-stage .NET 10 on internal HTTP `8080` or `PORT` with `DISABLE_HTTPS_REDIRECTION` & `RUN_MIGRATIONS`), and `web` (`frontend/WeddingManager.Web/Dockerfile` + `nginx.conf` template, multi-stage Angular 21 → `nginx:alpine` on `${WEB_PORT:-8080}:80` with `${PORT}`/`${API_URL}` envsubst, SPA fallback, `/api/` reverse proxy, and `client_max_body_size 15m`); AWS S3 remains in AWS.
+  - Secrets/connection strings live in gitignored `backend/WeddingManager.Api/appsettings.Development.json` (`ConnectionStrings:DefaultConnection`, `AWS` options + `AWS:BucketName`, `Jwt:Key`/`Issuer`/`Audience`, optional `Email` SMTP overrides). Non-secret defaults (`App:FrontendUrl`, `Email:Provider=Console`, `Email:FromAddress=noreply.wedpilot@gmail.com`) live in `appsettings.json`.
+- **Docker Compose**: `docker-compose.yml` + `.env.example` orchestrate `db` (`postgres:16-alpine` with `postgres_data` volume & `pg_isready` healthcheck), `api` (`backend/Dockerfile`, multi-stage .NET 10 on internal HTTP `8080` or `PORT` with `DISABLE_HTTPS_REDIRECTION`, `RUN_MIGRATIONS`, `App__FrontendUrl`, and `Email__*` env vars), and `web` (`frontend/WeddingManager.Web/Dockerfile` + `nginx.conf` template, multi-stage Angular 21 → `nginx:alpine` on `${WEB_PORT:-8080}:80` with `${PORT}`/`${API_URL}` envsubst, SPA fallback, `/api/` reverse proxy, and `client_max_body_size 15m`); AWS S3 remains in AWS.
 
 ## 2. Repository Map & Architecture
 
@@ -27,6 +27,8 @@
   - `WeddingImage` (`Id`, `WeddingId`, `UploadedByUserId`, `FileName`, `StorageKey`, `ContentType`, `Category: WeddingImageCategory`, `Caption?`, `UploadedAt`)
   - `Expense` (`Id`, `WeddingId`, `SupplierId?`, `Title`, `Category: ExpenseType`, `TotalAmount`, `Status: ExpenseStatus`, `DueDate: DateOnly?`, `PaidDate: DateOnly?`, `Notes?`, `CreatedAt`, `RecalculateStatusFromInstallments()`, nav `Installments`)
   - `ExpenseInstallment` (`Id`, `ExpenseId`, `InstallmentNumber`, `Amount`, `DueDate: DateOnly`, `IsPaid`, `PaidDate: DateOnly?`, `Notes?`)
+  - `PasswordResetToken` (`Id`, `UserId`, `TokenHash` SHA-256 hex, `CreatedAt`, `ExpiresAt`, `UsedAt?`, nav `User`)
+  - `WeddingInvitation` (`Id`, `WeddingId`, `Email`, `Role: WeddingRole`, `InvitedByUserId`, `TokenHash` SHA-256 hex, `CreatedAt`, `ExpiresAt`, `AcceptedAt?`, `RevokedAt?`, navs `Wedding`, `InvitedByUser`)
 - **Enums**:
   - `WeddingRole`: `Owner = 1`, `Partner = 2`, `Planner = 3`, `Member = 4`
   - `WeddingPermission`: `ViewWedding`, `EditWeddingDetails`, `DeleteWedding`, `ManageTasks`, `DeleteTasks`, `ViewSuppliers`, `ManageSuppliers`, `ViewSupplierDocuments`, `ManageSupplierDocuments`, `UploadImages`, `ManageImages`, `ManageBudget`, `ManageMembers`
@@ -40,13 +42,16 @@
   - `Security/WeddingRolePermissions.cs`: 4-role permission matrix (`HasPermission`, `CanManageTargetRole`: `Owner` manages any role; `Partner` manages `Planner`/`Member` only).
 
 ### `backend/WeddingManager.Application`
-- **Interfaces**: `IUserRepository`, `IWeddingUserRepository`, `IWeddingRepository` (includes `AddWithOwnerAsync`, `GetAllByUserIdAsync`), `IWeddingTaskRepository` (`IweddingTaskRepository.cs`), `ISupplierRepository`, `ISupplierDocumentRepository`, `IWeddingImageRepository`, `IExpenseRepository`, `IFileStorage`, `ITokenService`, `IPasswordHasherService`.
+- **Interfaces**: `IUserRepository`, `IPasswordResetTokenRepository`, `IWeddingInvitationRepository`, `IWeddingUserRepository`, `IWeddingRepository` (includes `AddWithOwnerAsync`, `GetAllByUserIdAsync`), `IWeddingTaskRepository` (`IweddingTaskRepository.cs`), `ISupplierRepository`, `ISupplierDocumentRepository`, `IWeddingImageRepository`, `IExpenseRepository`, `IFileStorage`, `IEmailSender`, `IEmailTemplate`, `IEmailTemplateLoader`, `IEmailTemplateRenderer`, `ITokenService`, `IPasswordHasherService`.
+- **Options, Email & Security**: `Options/AppSettings.cs` (`FrontendUrl` normalization), `Email/PasswordResetEmailTemplate.cs`, `Email/WeddingInvitationEmailTemplate.cs`, `Security/TokenSecurityHelper.cs` (CSPRNG URL-safe token + SHA-256 hex hashing).
 - **Services**:
-  - `AuthService`, `AccountService`, `WeddingMemberService`, `WeddingService`, `WeddingTaskService`, `SupplierService`, `SupplierDocumentService`
+  - `AuthService` (register, login, `me`, forgot/reset password with 30-min single-use tokens), `AccountService`, `WeddingMemberService`, `WeddingInvitationService` (email-locked 7-day wedding invitations, resilient email delivery with copyable link fallback, resend token rotation, revoke, preview, accept), `WeddingService`, `WeddingTaskService`, `SupplierService`, `SupplierDocumentService`
   - `WeddingImageService` (private S3 upload/update/delete/stream with per-image `ManageImages` or uploader check and compensating S3 cleanup)
   - `BudgetService` (planned budget, expense CRUD, auto-split & custom installment schedules, live totals, and automatic parent status recalculation on installment toggle)
 - **DTOs** (`backend/WeddingManager.Application/DTOs/`):
-  - Auth & Account: `AuthDtos.cs`, `AccountDtos.cs`
+  - Email: `EmailDtos.cs` (`RenderedEmailDto`)
+  - Invitations: `WeddingInvitationDtos.cs` (`CreateWeddingInvitationDto`, `WeddingInvitationDto`, `InvitationPreviewDto`, `AcceptInvitationRequestDto`, `AcceptInvitationResponseDto`)
+  - Auth & Account: `AuthDtos.cs` (includes `ForgotPasswordRequestDto`, `ResetPasswordRequestDto`), `AccountDtos.cs`
   - Members: `WeddingMemberDtos.cs`
   - Weddings: `CreateWeddingDto`, `UpdateWeddingDto`, `WeddingResponseDto` (`WeddingResponse.Dto.cs`)
   - Tasks: `CreateWeddingTaskDto`, `UpdateWeddingTaskDto`, `TaskResponseDto` (`TaskResponse.Dto.cs` — nullable `DueDate`)
@@ -56,18 +61,21 @@
   - Budget: `BudgetDtos.cs` (`UpdatePlannedBudgetDto`, `ExpenseInstallmentInputDto`, `CreateExpenseDto`, `UpdateExpenseDto`, `ToggleInstallmentDto`, `ExpenseInstallmentDto`, `ExpenseDto`, `UpcomingInstallmentDto`, `BudgetSummaryDto`)
 
 ### `backend/WeddingManager.Infraestructure` *(note spelling)*
-- `Persistence/AppDbContext.cs`: DbSets for `Users` (unique index on `Email`), `Weddings` (`PlannedBudget` numeric(18,2)), `WeddingTasks`, `WeddingUsers`, `Suppliers` (default `Status = Researching`, `Category = Other`), `SupplierDocuments`, `WeddingImages` (index on `(WeddingId, UploadedAt)`), `Expenses` (`SetNull` on `Supplier`, `Cascade` on `Wedding`), `ExpenseInstallments` (`Cascade` on `Expense`).
-- `Repositories/`: `UserRepository`, `WeddingUserRepository`, `WeddingRepository`, `WeddingTaskRepository`, `SupplierRepository`, `SupplierDocumentRepository`, `WeddingImageRepository`, `ExpenseRepository`.
+- `Persistence/AppDbContext.cs`: DbSets for `Users` (unique index on `Email`), `Weddings` (`PlannedBudget` numeric(18,2)), `WeddingTasks`, `WeddingUsers`, `Suppliers` (default `Status = Researching`, `Category = Other`), `SupplierDocuments`, `WeddingImages` (index on `(WeddingId, UploadedAt)`), `Expenses` (`SetNull` on `Supplier`, `Cascade` on `Wedding`), `ExpenseInstallments` (`Cascade` on `Expense`), `PasswordResetTokens` (unique `TokenHash`, `Cascade` on `User`), `WeddingInvitations` (unique `TokenHash`, index on `(WeddingId, Email)`, `Cascade` on `Wedding`, `Restrict` on `InvitedByUser`).
+- `Email/`: `EmailSettings.cs`, `SmtpEmailSender.cs` (MailKit STARTTLS), `ConsoleEmailSender.cs` (local console logger fallback), `EmbeddedEmailTemplateLoader.cs`, `EmailTemplateRenderer.cs`, and embedded `Templates/` (`_layout.html`, `password-reset.html`/`.txt`, `wedding-invitation.html`/`.txt`).
+- `Repositories/`: `UserRepository`, `PasswordResetTokenRepository`, `WeddingInvitationRepository`, `WeddingUserRepository`, `WeddingRepository`, `WeddingTaskRepository`, `SupplierRepository`, `SupplierDocumentRepository`, `WeddingImageRepository`, `ExpenseRepository`.
 - `Security/`: `PasswordHasherService`, `JwtTokenService`.
 - `Storage/S3FileStorage.cs`: `IFileStorage` implementation.
-- `Migrations/`: `InitialCreate`, `ChangeWeddingDateToDateOnly`, `AddWeddingTasks`, `AddUserWeddingRelationship`, `AddSuppliersAndDocuments`, `AddAuthRolesAndSupplierStatus`, `AddUserProfileFields`, `MakeTaskDueDateNullableAndAddSupplierCategory`, `AddWeddingGalleryImages`, `AddBudgetExpensesAndInstallments`.
+- `Migrations/`: `InitialCreate`, `ChangeWeddingDateToDateOnly`, `AddWeddingTasks`, `AddUserWeddingRelationship`, `AddSuppliersAndDocuments`, `AddAuthRolesAndSupplierStatus`, `AddUserProfileFields`, `MakeTaskDueDateNullableAndAddSupplierCategory`, `AddWeddingGalleryImages`, `AddBudgetExpensesAndInstallments`, `AddPasswordResetAndWeddingInvitations`.
 
 ### `backend/WeddingManager.Api`
 - `Program.cs`: CORS (`AngularPolicy`), OpenAPI (dev), Npgsql `AppDbContext`, AWS S3, `AddHttpContextAccessor`, JWT Bearer auth, Policy-Based Authorization (1 policy per `WeddingPermission` backed by `WeddingPermissionHandler`), DI registrations, `GET /health`, dynamic `PORT` binding, plus optional `RUN_MIGRATIONS` startup migration and `DISABLE_HTTPS_REDIRECTION` env flags for container HTTP mode behind Nginx/Render.
 - **Controllers & Endpoints**:
-  - `AuthController` (`api/auth`): `POST register`, `POST login`, `GET me`
+  - `AuthController` (`api/auth`): `POST register`, `POST login`, `GET me`, `POST forgot-password`, `POST reset-password`
   - `AccountController` (`[Authorize]`): `PUT api/account/profile`, `PUT api/account/email`, `PUT api/account/password`, `POST/DELETE api/account/avatar`, `GET api/users/{userId:guid}/avatar`
   - `WeddingMemberController` (`api/weddings/{weddingId:guid}/members`): `GET`, `POST`, `PUT {userId}`, `DELETE {userId}`
+  - `WeddingInvitationController` (`api/weddings/{weddingId:guid}/invitations`, `ManageMembers`): `GET`, `POST`, `POST {invitationId:guid}/resend`, `DELETE {invitationId:guid}`
+  - `InvitationController` (`api/invitations`): `[AllowAnonymous] GET preview?token=`, `[Authorize] POST accept`
   - `WeddingController` (`api/Wedding`): `POST CreateWedding`, `GET GetAllWeddings`, `GET GetWeddingById/{id}`, `PUT UpdateWedding/{id}`, `DELETE DeleteWedding/{id}`
   - `WeddingTaskController` (`api/weddings/{weddingId}/tasks`): `GET`s, `POST`, `PUT`, `DELETE`
   - `WeddingImageController` (`api/weddings/{weddingId:guid}/images`): `GET` (optional `?category=`), `GET {imageId}/content`, `POST upload`, `PUT {imageId}`, `DELETE {imageId}`
@@ -78,15 +86,15 @@
 
 ### `frontend/WeddingManager.Web`
 - Warm Editorial theme in `src/styles.css` + `src/index.html` (`DM Serif Display`, `Inter`, local images `public/images/hero-wedding.jpg` & `people-rings.jpg`, global `prefers-reduced-motion`). `angular.json` disables LMDB disk caching on OneDrive (`cli.cache.enabled: false`) and build-time Google Fonts inlining (`optimization.fonts: false`) so offline/OneDrive builds succeed while browsers load fonts normally.
-- `src/app/core/auth/` & `src/app/core/account/`: `AuthService`, `authInterceptor`, `authGuard`/`guestGuard`/`weddingPermissionGuard`, `WeddingPermissionService`, `AccountService`, `UserAvatarService`, `UserAvatarComponent`.
-- `src/app/features/auth/` & `account/`: `LoginComponent`, `RegisterComponent`, `AccountComponent`.
-- `src/app/features/wedding/`: `WeddingContextService` (includes live `openTaskCount` badge), `WeddingService`, `WeddingMemberService`, `WeddingImageService` (authenticated Blob cache), `BudgetService`, `WeddingHubComponent`, `WeddingShellComponent` (`~232px` sidebar with interlocking-rings SVG, inline SVG nav icons, live open-task badge, mobile drawer), `WeddingOverviewComponent` (split editorial hero, live ticking countdown, progress bar, permission-aware quick actions, live Budget Overview donut card, upcoming tasks, recent suppliers), `WeddingPeopleComponent` (divider-based directory + editorial header), `WeddingGalleryComponent` (Instagram-style 4:5 grid, category pills, multi-photo upload modal, split lightbox with edit/replace/delete & keyboard nav), `WeddingBudgetComponent` (donut KPI card, planned budget editor, upcoming installments tracker, category/status filters, expandable installment schedules, one-time/N-installment auto-split modal), `WeddingSettingsComponent` (2-column details + honest `Owner`-only `Delete Wedding` Danger Zone).
+- `src/app/core/auth/` & `src/app/core/account/`: `AuthService` (includes `forgotPassword`, `resetPassword`), `authInterceptor`, `authGuard`/`guestGuard`/`weddingPermissionGuard`, `WeddingPermissionService`, `AccountService`, `UserAvatarService`, `UserAvatarComponent`.
+- `src/app/features/auth/` & `account/`: `LoginComponent` (with Forgot password link + `inviteToken` pass-through), `RegisterComponent` (with `inviteToken` pass-through + email-locked input), `ForgotPasswordComponent` (`/forgot-password`), `ResetPasswordComponent` (`/reset-password`), `InviteAcceptComponent` (`/invite`), `AccountComponent`.
+- `src/app/features/wedding/`: `WeddingContextService` (includes live `openTaskCount` badge), `WeddingService`, `WeddingMemberService`, `WeddingInvitationService`, `WeddingImageService` (authenticated Blob cache), `BudgetService`, `WeddingHubComponent`, `WeddingShellComponent` (`~232px` sidebar with interlocking-rings SVG, inline SVG nav icons, live open-task badge, mobile drawer), `WeddingOverviewComponent` (split editorial hero, live ticking countdown, progress bar, permission-aware quick actions, live Budget Overview donut card, upcoming tasks, recent suppliers), `WeddingPeopleComponent` (email-locked invite form, copyable Invite Link Ready banner, Pending Invitations list with Resend/Revoke, and member directory), `WeddingGalleryComponent` (Instagram-style 4:5 grid, category pills, multi-photo upload modal, split lightbox with edit/replace/delete & keyboard nav), `WeddingBudgetComponent` (donut KPI card, planned budget editor, upcoming installments tracker, category/status filters, expandable installment schedules, one-time/N-installment auto-split modal), `WeddingSettingsComponent` (2-column details + honest `Owner`-only `Delete Wedding` Danger Zone).
 - `src/app/features/wedding-tasks/`: `WeddingTaskManager` (full-width divider checklist, optional `DueDate`, modal composer, `?compose=1` support, starter checklist), `WeddingTaskService`.
 - `src/app/features/suppliers/`: `SupplierManagerComponent` (divider rows, `SupplierCategory` icons & filter, status & archive filters, `?compose=1` modal), `SupplierFormComponent`, `SupplierDetailComponent` (de-cluttered divider sections + Documents Vault), `DocumentPreviewModalComponent`, `SupplierService`, `SupplierDocumentService`.
 
 ## 3. Current Status ("Where We Are")
 
-- **Working end-to-end (BE + FE)**: Auth, My Account (profile, bio, S3 avatar, email/password), 4-role per-wedding authorization, Wedding Hub & Warm Editorial Sidebar Workspace, Overview Dashboard (live countdown, tasks, suppliers, budget donut), Wedding Tasks (optional due date + modal composer), Suppliers & Supplier Details (categories, status pipeline, archived read-only viewing, S3 document vault & preview), People directory, Instagram-style Wedding Gallery (S3 upload/stream/edit/replace/delete + split lightbox), Budget, Expenses & Installments (planned budget, auto-split installments, live status recalculation, upcoming installments tracker), and 2-column Wedding Settings.
+- **Working end-to-end (BE + FE)**: Auth (register, login, forgot/reset password), My Account (profile, bio, S3 avatar, email/password), 4-role per-wedding authorization, Email-Locked Wedding Invitations (`/invite?token=...`, copyable link, resend, revoke), Wedding Hub & Warm Editorial Sidebar Workspace (**WedPilot**), Overview Dashboard (live countdown, tasks, suppliers, budget donut), Wedding Tasks (optional due date + modal composer), Suppliers & Supplier Details (categories, status pipeline, archived read-only viewing, S3 document vault & preview), People directory, Instagram-style Wedding Gallery (S3 upload/stream/edit/replace/delete + split lightbox), Budget, Expenses & Installments (planned budget, auto-split installments, live status recalculation, upcoming installments tracker), and 2-column Wedding Settings.
 
 ## 4. Known Gaps, Bugs & Technical Debt
 

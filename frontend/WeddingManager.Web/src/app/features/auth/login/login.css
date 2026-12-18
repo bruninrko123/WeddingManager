@@ -108,6 +108,36 @@
   text-decoration: underline;
 }
 
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.forgot-link {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.input-locked {
+  background: var(--paper);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 @media (max-width: 820px) {
   .auth-shell {
     grid-template-columns: 1fr;
