@@ -2,6 +2,7 @@ using System.Net.Mail;
 using Microsoft.Extensions.Logging;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Email;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.Options;
 using WeddingManager.Application.Security;
@@ -68,29 +69,29 @@ public class WeddingInvitationService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Invitation details are required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Email) || !MailAddress.TryCreate(dto.Email.Trim(), out _))
         {
-            throw new ArgumentException("Please enter a valid email address.", nameof(dto.Email));
+            throw new ValidationException("Please enter a valid email address.");
         }
 
         if (!Enum.IsDefined(dto.Role))
         {
-            throw new ArgumentException("Invalid role.", nameof(dto.Role));
+            throw new ValidationException("Invalid role.");
         }
 
         var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
         if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, dto.Role))
         {
-            throw new UnauthorizedAccessException("You do not have permission to assign this role.");
+            throw new ForbiddenException("You do not have permission to assign this role.");
         }
 
         var wedding = await _weddingRepository.GetByIdAsync(weddingId);
         if (wedding == null)
         {
-            throw new KeyNotFoundException("Wedding not found.");
+            throw new NotFoundException("Wedding not found.");
         }
 
         var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
@@ -100,14 +101,14 @@ public class WeddingInvitationService
             var existingMembership = await _weddingUserRepository.GetMembershipAsync(existingUser.Id, weddingId);
             if (existingMembership != null)
             {
-                throw new InvalidOperationException("User is already a member of this wedding.");
+                throw new ConflictException("User is already a member of this wedding.");
             }
         }
 
         var existingInvite = await _invitationRepository.GetActiveByWeddingAndEmailAsync(weddingId, normalizedEmail);
         if (existingInvite != null)
         {
-            throw new InvalidOperationException("An active invitation already exists for this email. Use Resend instead.");
+            throw new ConflictException("An active invitation already exists for this email. Use Resend instead.");
         }
 
         var rawToken = TokenSecurityHelper.GenerateUrlSafeToken();
@@ -181,18 +182,18 @@ public class WeddingInvitationService
         var invitation = await _invitationRepository.GetByIdAndWeddingIdAsync(invitationId, weddingId);
         if (invitation == null)
         {
-            throw new KeyNotFoundException("Invitation not found.");
+            throw new NotFoundException("Invitation not found.");
         }
 
         if (invitation.AcceptedAt != null || invitation.RevokedAt != null)
         {
-            throw new InvalidOperationException("Only pending invitations can be resent.");
+            throw new ConflictException("Only pending invitations can be resent.");
         }
 
         var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
         if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, invitation.Role))
         {
-            throw new UnauthorizedAccessException("You do not have permission to resend this invitation.");
+            throw new ForbiddenException("You do not have permission to resend this invitation.");
         }
 
         _diagnostics.Record(
@@ -243,18 +244,18 @@ public class WeddingInvitationService
         var invitation = await _invitationRepository.GetByIdAndWeddingIdAsync(invitationId, weddingId);
         if (invitation == null)
         {
-            throw new KeyNotFoundException("Invitation not found.");
+            throw new NotFoundException("Invitation not found.");
         }
 
         if (invitation.AcceptedAt != null || invitation.RevokedAt != null)
         {
-            throw new InvalidOperationException("This invitation is no longer active.");
+            throw new ConflictException("This invitation is no longer active.");
         }
 
         var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
         if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, invitation.Role))
         {
-            throw new UnauthorizedAccessException("You do not have permission to revoke this invitation.");
+            throw new ForbiddenException("You do not have permission to revoke this invitation.");
         }
 
         _diagnostics.Record(
@@ -288,14 +289,14 @@ public class WeddingInvitationService
     {
         if (string.IsNullOrWhiteSpace(token))
         {
-            throw new KeyNotFoundException("Invitation not found.");
+            throw new NotFoundException("Invitation not found.");
         }
 
         var tokenHash = TokenSecurityHelper.ComputeSha256Hex(token.Trim());
         var invitation = await _invitationRepository.GetByTokenHashAsync(tokenHash);
         if (invitation == null)
         {
-            throw new KeyNotFoundException("Invitation not found.");
+            throw new NotFoundException("Invitation not found.");
         }
 
         var status = invitation.AcceptedAt != null
@@ -327,46 +328,46 @@ public class WeddingInvitationService
     {
         if (string.IsNullOrWhiteSpace(token))
         {
-            throw new ArgumentException("Invitation token is required.", nameof(token));
+            throw new ValidationException("Invitation token is required.");
         }
 
         var tokenHash = TokenSecurityHelper.ComputeSha256Hex(token.Trim());
         var invitation = await _invitationRepository.GetByTokenHashAsync(tokenHash);
         if (invitation == null)
         {
-            throw new KeyNotFoundException("Invitation not found.");
+            throw new NotFoundException("Invitation not found.");
         }
 
         if (invitation.AcceptedAt != null)
         {
-            throw new InvalidOperationException("This invitation has already been accepted.");
+            throw new ConflictException("This invitation has already been accepted.");
         }
 
         if (invitation.RevokedAt != null)
         {
-            throw new InvalidOperationException("This invitation has been revoked.");
+            throw new ConflictException("This invitation has been revoked.");
         }
 
         if (invitation.ExpiresAt <= DateTime.UtcNow)
         {
-            throw new InvalidOperationException("This invitation has expired.");
+            throw new ConflictException("This invitation has expired.");
         }
 
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new KeyNotFoundException("User not found.");
+            throw new NotFoundException("User not found.");
         }
 
         if (!string.Equals(user.Email, invitation.Email, StringComparison.OrdinalIgnoreCase))
         {
-            throw new UnauthorizedAccessException("This invitation was sent to a different email address.");
+            throw new ForbiddenException("This invitation was sent to a different email address.");
         }
 
         var existingMembership = await _weddingUserRepository.GetMembershipAsync(user.Id, invitation.WeddingId);
         if (existingMembership != null)
         {
-            throw new InvalidOperationException("You are already a member of this wedding.");
+            throw new ConflictException("You are already a member of this wedding.");
         }
 
         invitation.AcceptedAt = DateTime.UtcNow;

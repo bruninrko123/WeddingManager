@@ -21,7 +21,7 @@ namespace WeddingManager.Application.Interfaces
         /// <summary>
         /// Finds a wedding by ID.
         /// </summary>
-        Task<Wedding> GetByIdAsync(Guid id);
+        Task<Wedding?> GetByIdAsync(Guid id);
 
         /// <summary>
         /// Retrieves all weddings across the system.

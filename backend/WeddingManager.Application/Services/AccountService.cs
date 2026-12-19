@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using Microsoft.Extensions.Logging;
 using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Domain.Entities;
 
@@ -50,24 +51,24 @@ public class AccountService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Profile details are required.");
         }
 
         var trimmedName = dto.Name?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(trimmedName))
         {
-            throw new ArgumentException("Name is required.", nameof(dto.Name));
+            throw new ValidationException("Name is required.");
         }
 
         if (trimmedName.Length > 120)
         {
-            throw new ArgumentException("Name cannot exceed 120 characters.", nameof(dto.Name));
+            throw new ValidationException("Name cannot exceed 120 characters.");
         }
 
         var trimmedBio = string.IsNullOrWhiteSpace(dto.Bio) ? null : dto.Bio.Trim();
         if (trimmedBio != null && trimmedBio.Length > 300)
         {
-            throw new ArgumentException("Bio cannot exceed 300 characters.", nameof(dto.Bio));
+            throw new ValidationException("Bio cannot exceed 300 characters.");
         }
 
         var user = await GetUserOrThrowAsync(userId);
@@ -126,32 +127,32 @@ public class AccountService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Email update details are required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.CurrentPassword))
         {
-            throw new ArgumentException("Current password is required.", nameof(dto.CurrentPassword));
+            throw new ValidationException("Current password is required.");
         }
 
         var normalizedEmail = (dto.NewEmail ?? string.Empty).Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(normalizedEmail) || !IsValidEmail(normalizedEmail))
         {
-            throw new ArgumentException("A valid email address is required.", nameof(dto.NewEmail));
+            throw new ValidationException("A valid email address is required.");
         }
 
         var user = await GetUserOrThrowAsync(userId);
-        // Throw ArgumentException (400 Bad Request) instead of UnauthorizedAccessException (401)
+        // Throw ValidationException (400 Bad Request) instead of UnauthorizedException (401)
         // so the frontend auth interceptor does not force-logout the user on a typo.
         if (!_passwordHasher.VerifyPassword(user, user.PasswordHash, dto.CurrentPassword))
         {
-            throw new ArgumentException("Current password is incorrect.", nameof(dto.CurrentPassword));
+            throw new ValidationException("Current password is incorrect.");
         }
 
         if (!string.Equals(user.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase)
             && await _userRepository.EmailExistsAsync(normalizedEmail))
         {
-            throw new InvalidOperationException("An account with this email already exists.");
+            throw new ConflictException("An account with this email already exists.");
         }
 
         user.Email = normalizedEmail;
@@ -211,23 +212,23 @@ public class AccountService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Password change details are required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.CurrentPassword))
         {
-            throw new ArgumentException("Current password is required.", nameof(dto.CurrentPassword));
+            throw new ValidationException("Current password is required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.NewPassword) || dto.NewPassword.Length < 6)
         {
-            throw new ArgumentException("New password must be at least 6 characters.", nameof(dto.NewPassword));
+            throw new ValidationException("New password must be at least 6 characters.");
         }
 
         var user = await GetUserOrThrowAsync(userId);
         if (!_passwordHasher.VerifyPassword(user, user.PasswordHash, dto.CurrentPassword))
         {
-            throw new ArgumentException("Current password is incorrect.", nameof(dto.CurrentPassword));
+            throw new ValidationException("Current password is incorrect.");
         }
 
         user.PasswordHash = _passwordHasher.HashPassword(user, dto.NewPassword);
@@ -281,17 +282,17 @@ public class AccountService
     {
         if (file == null || fileSize <= 0)
         {
-            throw new ArgumentException("An image file is required.", nameof(file));
+            throw new ValidationException("An image file is required.");
         }
 
         if (fileSize > MaxAvatarSizeBytes)
         {
-            throw new ArgumentException("Avatar image must be 5 MB or smaller.", nameof(fileSize));
+            throw new ValidationException("Avatar image must be 5 MB or smaller.");
         }
 
         if (string.IsNullOrWhiteSpace(contentType) || !AllowedAvatarMimeTypes.TryGetValue(contentType, out var extension))
         {
-            throw new ArgumentException("Only JPEG, PNG, WebP, or GIF images are supported.", nameof(contentType));
+            throw new ValidationException("Only JPEG, PNG, WebP, or GIF images are supported.");
         }
 
         var user = await GetUserOrThrowAsync(userId);
@@ -508,7 +509,7 @@ public class AccountService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null || string.IsNullOrWhiteSpace(user.ProfileImageKey))
         {
-            throw new KeyNotFoundException("Avatar not found.");
+            throw new NotFoundException("Avatar not found.");
         }
 
         _diagnostics.Record(
@@ -540,7 +541,7 @@ public class AccountService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new KeyNotFoundException("User not found.");
+            throw new NotFoundException("User not found.");
         }
         return user;
     }

@@ -45,27 +45,8 @@ public class WeddingMemberController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            var member = await _weddingMemberService.AddMemberAsync(weddingId, actorUserId, dto);
-            return Ok(member);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var member = await _weddingMemberService.AddMemberAsync(weddingId, actorUserId, dto);
+        return Ok(member);
     }
 
     /// <summary>
@@ -83,27 +64,8 @@ public class WeddingMemberController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            var updated = await _weddingMemberService.UpdateMemberRoleAsync(weddingId, userId, actorUserId, dto);
-            return Ok(updated);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var updated = await _weddingMemberService.UpdateMemberRoleAsync(weddingId, userId, actorUserId, dto);
+        return Ok(updated);
     }
 
     /// <summary>
@@ -118,23 +80,8 @@ public class WeddingMemberController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            await _weddingMemberService.RemoveMemberAsync(weddingId, userId, actorUserId);
-            return NoContent();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _weddingMemberService.RemoveMemberAsync(weddingId, userId, actorUserId);
+        return NoContent();
     }
 
     private bool TryGetUserId(out Guid userId)

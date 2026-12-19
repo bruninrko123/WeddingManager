@@ -47,27 +47,8 @@ public class WeddingInvitationController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            var invitation = await _invitationService.CreateInvitationAsync(weddingId, actorUserId, dto, cancellationToken);
-            return Ok(invitation);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(ex.Message);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var invitation = await _invitationService.CreateInvitationAsync(weddingId, actorUserId, dto, cancellationToken);
+        return Ok(invitation);
     }
 
     /// <summary>
@@ -84,23 +65,8 @@ public class WeddingInvitationController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            var invitation = await _invitationService.ResendInvitationAsync(weddingId, invitationId, actorUserId, cancellationToken);
-            return Ok(invitation);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var invitation = await _invitationService.ResendInvitationAsync(weddingId, invitationId, actorUserId, cancellationToken);
+        return Ok(invitation);
     }
 
     /// <summary>
@@ -114,23 +80,8 @@ public class WeddingInvitationController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            await _invitationService.RevokeInvitationAsync(weddingId, invitationId, actorUserId);
-            return NoContent();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _invitationService.RevokeInvitationAsync(weddingId, invitationId, actorUserId);
+        return NoContent();
     }
 
     private bool TryGetUserId(out Guid userId)

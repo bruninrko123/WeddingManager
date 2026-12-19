@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeddingManager.Api.Authorization;
-using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Services;
 using WeddingManager.Domain.Enums;
-
 
 namespace WeddingManager.Api.Controllers
 {
@@ -18,7 +17,6 @@ namespace WeddingManager.Api.Controllers
     {
         private readonly SupplierDocumentService _supplierDocumentService;
 
-
         public SupplierDocumentController(SupplierDocumentService supplierDocumentService)
         {
             _supplierDocumentService = supplierDocumentService;
@@ -31,19 +29,8 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ViewSupplierDocuments)]
         public async Task<IActionResult> GetSupplierDocuments([FromRoute] Guid supplierId, [FromRoute] Guid weddingId)
         {
-            try
-            {
-                var documents = await _supplierDocumentService.GetAllSupplierDocumentsAsync(supplierId, weddingId);
-                return Ok(documents);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var documents = await _supplierDocumentService.GetAllSupplierDocumentsAsync(supplierId, weddingId);
+            return Ok(documents);
         }
 
         /// <summary>
@@ -53,31 +40,15 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ViewSupplierDocuments)]
         public async Task<IActionResult> DownloadSupplierDocument([FromRoute] Guid documentId, [FromRoute] Guid supplierId, [FromRoute] Guid weddingId)
         {
-            try
-            {
-                var storedFile = await _supplierDocumentService.DownloadSupplierDocumentAsync(documentId, supplierId, weddingId);
+            var storedFile = await _supplierDocumentService.DownloadSupplierDocumentAsync(documentId, supplierId, weddingId);
 
-                if (storedFile == null)
-                {
-                    return NotFound();
-                }
+            if (storedFile == null)
+            {
+                return NotFound();
+            }
 
-                return File(storedFile.Content, storedFile.ContentType);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            return File(storedFile.Content, storedFile.ContentType);
         }
-
 
         /// <summary>
         /// Uploads a document file and links it to a supplier (requires <see cref="WeddingPolicies.ManageSupplierDocuments"/>).
@@ -88,24 +59,13 @@ namespace WeddingManager.Api.Controllers
         {
             if (file == null || file.Length == 0)
             {
-                return BadRequest("No file was provided.");
+                throw new ValidationException("No file was provided.");
             }
 
-            try
-            {
-                await using var stream = file.OpenReadStream();
-                var uploadedDocument = await _supplierDocumentService.UploadSupplierDocumentAsync(supplierId, weddingId, stream, file.FileName, file.ContentType, documentType);
+            await using var stream = file.OpenReadStream();
+            var uploadedDocument = await _supplierDocumentService.UploadSupplierDocumentAsync(supplierId, weddingId, stream, file.FileName, file.ContentType, documentType);
 
-                return Ok(new { DocumentId = uploadedDocument.Id });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            return Ok(new { DocumentId = uploadedDocument.Id });
         }
 
         /// <summary>
@@ -115,26 +75,8 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ManageSupplierDocuments)]
         public async Task<IActionResult> ArchiveSupplierDocument([FromRoute] Guid weddingId, [FromRoute] Guid supplierId, [FromRoute] Guid documentId)
         {
-            try
-            {
-                await _supplierDocumentService.ArchiveSupplierDocumentAsync(documentId, supplierId, weddingId);
-                return NoContent();
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            await _supplierDocumentService.ArchiveSupplierDocumentAsync(documentId, supplierId, weddingId);
+            return NoContent();
         }
-
-
     }
-
 }

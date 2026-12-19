@@ -26,19 +26,8 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto dto)
     {
-        try
-        {
-            var result = await _authService.RegisterAsync(dto);
-            return Ok(result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(ex.Message);
-        }
+        var result = await _authService.RegisterAsync(dto);
+        return Ok(result);
     }
 
     /// <summary>
@@ -47,15 +36,8 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
     {
-        try
-        {
-            var result = await _authService.LoginAsync(dto);
-            return Ok(result);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(ex.Message);
-        }
+        var result = await _authService.LoginAsync(dto);
+        return Ok(result);
     }
 
     /// <summary>
@@ -71,15 +53,8 @@ public class AuthController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            var user = await _authService.GetCurrentUserAsync(userId);
-            return Ok(user);
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
+        var user = await _authService.GetCurrentUserAsync(userId);
+        return Ok(user);
     }
 
     /// <summary>
@@ -88,15 +63,8 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto dto, CancellationToken cancellationToken)
     {
-        try
-        {
-            await _authService.ForgotPasswordAsync(dto, cancellationToken);
-            return Ok(new { message = "If an account with that email exists, a password reset link has been sent." });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _authService.ForgotPasswordAsync(dto, cancellationToken);
+        return Ok(new { message = "If an account with that email exists, a password reset link has been sent." });
     }
 
     /// <summary>
@@ -105,14 +73,7 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto dto)
     {
-        try
-        {
-            await _authService.ResetPasswordAsync(dto);
-            return Ok(new { message = "Your password has been reset. You can now sign in." });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _authService.ResetPasswordAsync(dto);
+        return Ok(new { message = "Your password has been reset. You can now sign in." });
     }
 }

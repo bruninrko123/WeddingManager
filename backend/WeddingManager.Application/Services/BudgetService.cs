@@ -1,4 +1,5 @@
 using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
@@ -30,7 +31,7 @@ public class BudgetService
     public async Task<BudgetSummaryDto> GetBudgetSummaryAsync(Guid weddingId)
     {
         var wedding = await _weddingRepository.GetByIdAsync(weddingId)
-            ?? throw new KeyNotFoundException("Wedding not found.");
+            ?? throw new NotFoundException("Wedding not found.");
 
         var expenses = (await _expenseRepository.GetByWeddingIdAsync(weddingId)).ToList();
         var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -88,11 +89,11 @@ public class BudgetService
     {
         if (dto.PlannedBudget.HasValue && dto.PlannedBudget.Value < 0m)
         {
-            throw new ArgumentException("Planned budget cannot be negative.");
+            throw new ValidationException("Planned budget cannot be negative.");
         }
 
         var wedding = await _weddingRepository.GetByIdAsync(weddingId)
-            ?? throw new KeyNotFoundException("Wedding not found.");
+            ?? throw new NotFoundException("Wedding not found.");
 
         wedding.PlannedBudget = dto.PlannedBudget.HasValue
             ? Math.Round(dto.PlannedBudget.Value, 2)
@@ -126,7 +127,7 @@ public class BudgetService
     public async Task<ExpenseDto> CreateExpenseAsync(Guid weddingId, CreateExpenseDto dto)
     {
         var wedding = await _weddingRepository.GetByIdAsync(weddingId)
-            ?? throw new KeyNotFoundException("Wedding not found.");
+            ?? throw new NotFoundException("Wedding not found.");
 
         var normalizedTitle = ValidateExpenseFields(dto.Title, dto.TotalAmount, dto.Notes);
         var supplier = await ResolveSupplierAsync(weddingId, dto.SupplierId);
@@ -187,7 +188,7 @@ public class BudgetService
     public async Task<ExpenseDto> UpdateExpenseAsync(Guid weddingId, Guid expenseId, UpdateExpenseDto dto)
     {
         var expense = await _expenseRepository.GetByIdAsync(expenseId, weddingId)
-            ?? throw new KeyNotFoundException("Expense not found.");
+            ?? throw new NotFoundException("Expense not found.");
 
         var normalizedTitle = ValidateExpenseFields(dto.Title, dto.TotalAmount, dto.Notes);
         var supplier = await ResolveSupplierAsync(weddingId, dto.SupplierId);
@@ -240,7 +241,7 @@ public class BudgetService
     public async Task DeleteExpenseAsync(Guid weddingId, Guid expenseId)
     {
         var expense = await _expenseRepository.GetByIdAsync(expenseId, weddingId)
-            ?? throw new KeyNotFoundException("Expense not found.");
+            ?? throw new NotFoundException("Expense not found.");
 
         _diagnostics.Record(
             "DatabaseDeleteStarted",
@@ -272,15 +273,15 @@ public class BudgetService
         ToggleInstallmentDto? dto)
     {
         var expense = await _expenseRepository.GetByIdAsync(expenseId, weddingId)
-            ?? throw new KeyNotFoundException("Expense not found.");
+            ?? throw new NotFoundException("Expense not found.");
 
         if (expense.Status == ExpenseStatus.Cancelled)
         {
-            throw new InvalidOperationException("Cannot update installments on a cancelled expense.");
+            throw new ConflictException("Cannot update installments on a cancelled expense.");
         }
 
         var installment = expense.Installments.FirstOrDefault(i => i.Id == installmentId)
-            ?? throw new KeyNotFoundException("Installment not found.");
+            ?? throw new NotFoundException("Installment not found.");
 
         var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
         var nextPaid = dto?.IsPaid ?? !installment.IsPaid;
@@ -323,7 +324,7 @@ public class BudgetService
         }
 
         var supplier = await _supplierRepository.GetByIdAsync(supplierId.Value, weddingId, includeArchived: true)
-            ?? throw new ArgumentException("Selected supplier was not found in this wedding.");
+            ?? throw new ValidationException("Selected supplier was not found in this wedding.");
 
         return supplier;
     }
@@ -332,23 +333,23 @@ public class BudgetService
     {
         if (string.IsNullOrWhiteSpace(title))
         {
-            throw new ArgumentException("Expense title is required.");
+            throw new ValidationException("Expense title is required.");
         }
 
         var trimmedTitle = title.Trim();
         if (trimmedTitle.Length > 150)
         {
-            throw new ArgumentException("Expense title must be 150 characters or fewer.");
+            throw new ValidationException("Expense title must be 150 characters or fewer.");
         }
 
         if (totalAmount <= 0m)
         {
-            throw new ArgumentException("Expense amount must be greater than zero.");
+            throw new ValidationException("Expense amount must be greater than zero.");
         }
 
         if (!string.IsNullOrWhiteSpace(notes) && notes.Trim().Length > 500)
         {
-            throw new ArgumentException("Expense notes must be 500 characters or fewer.");
+            throw new ValidationException("Expense notes must be 500 characters or fewer.");
         }
 
         return trimmedTitle;
@@ -367,13 +368,13 @@ public class BudgetService
         {
             if (customInstallments.Any(i => i.Amount <= 0m))
             {
-                throw new ArgumentException("Every installment amount must be greater than zero.");
+                throw new ValidationException("Every installment amount must be greater than zero.");
             }
 
             var sum = Math.Round(customInstallments.Sum(i => Math.Round(i.Amount, 2)), 2);
             if (Math.Abs(sum - roundedTotal) > 0.01m)
             {
-                throw new ArgumentException("Installment amounts must add up to the total expense amount.");
+                throw new ValidationException("Installment amounts must add up to the total expense amount.");
             }
 
             var ordered = customInstallments.OrderBy(i => i.DueDate).ToList();
@@ -396,7 +397,7 @@ public class BudgetService
         {
             if (autoSplitCount.Value > 48)
             {
-                throw new ArgumentException("An expense can be split into at most 48 installments.");
+                throw new ValidationException("An expense can be split into at most 48 installments.");
             }
 
             var count = autoSplitCount.Value;

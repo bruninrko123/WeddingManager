@@ -1,5 +1,6 @@
     using WeddingManager.Domain.Entities;
     using WeddingManager.Domain.Enums;
+    using WeddingManager.Application.Exceptions;
     using WeddingManager.Application.Interfaces;
     using Microsoft.Extensions.Logging;
 using WeddingManager.Application.DTOs;
@@ -46,33 +47,33 @@ namespace WeddingManager.Application.Services
         {
             if (supplierId == Guid.Empty)
             {
-                throw new ArgumentException("Supplier ID cannot be empty.", nameof(supplierId));
+                throw new ValidationException("Supplier ID cannot be empty.");
             }
 
             if(weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Wedding ID cannot be empty.", nameof(weddingId));
+                throw new ValidationException("Wedding ID cannot be empty.");
             }
 
             if (file == null || file.Length == 0)
             {
-                throw new ArgumentException("File cannot be null or empty.", nameof(file));
+                throw new ValidationException("File cannot be null or empty.");
             }
 
             if (string.IsNullOrEmpty(fileName))
             {
-                throw new ArgumentException("File name cannot be null or empty.", nameof(fileName));
+                throw new ValidationException("File name cannot be null or empty.");
             }
 
             if (string.IsNullOrEmpty(contentType))
             {
-                throw new ArgumentException("Content type cannot be null or empty.", nameof(contentType));
+                throw new ValidationException("Content type cannot be null or empty.");
             }
 
             var supplier = await _supplierRepository.GetByIdAsync(supplierId, weddingId);
             if (supplier == null)
             {
-                throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
+                throw new NotFoundException($"Supplier with ID {supplierId} not found.");
             }
 
             // Prefix with a GUID to avoid S3 key collisions while preserving the original FileName in the DB.
@@ -175,18 +176,18 @@ namespace WeddingManager.Application.Services
         {
             if (supplierId == Guid.Empty)
             {
-                throw new ArgumentException("Supplier ID cannot be empty.", nameof(supplierId));
+                throw new ValidationException("Supplier ID cannot be empty.");
             }
 
             if(weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Wedding ID cannot be empty.", nameof(weddingId));
+                throw new ValidationException("Wedding ID cannot be empty.");
             }
 
             var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId, includeArchived: true);
             if (!supplierExists)
             {
-                throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
+                throw new NotFoundException($"Supplier with ID {supplierId} not found.");
             }
 
             return await _supplierDocumentRepository.GetAllBySupplierIdAsync(supplierId);
@@ -199,43 +200,43 @@ namespace WeddingManager.Application.Services
         {
             if (documentId == Guid.Empty)
             {
-                throw new ArgumentException("Document ID cannot be empty.", nameof(documentId));
+                throw new ValidationException("Document ID cannot be empty.");
             }
 
             if (weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Wedding ID cannot be empty.", nameof(weddingId));
+                throw new ValidationException("Wedding ID cannot be empty.");
             }
             
             if (supplierId == Guid.Empty)
             {
-                throw new ArgumentException("Supplier ID cannot be empty.", nameof(supplierId));
+                throw new ValidationException("Supplier ID cannot be empty.");
             }
 
             var document = await _supplierDocumentRepository.GetByIdAsync(documentId);
 
             if (document == null)
             {
-                throw new KeyNotFoundException($"Document with ID {documentId} not found.");
+                throw new NotFoundException($"Document with ID {documentId} not found.");
             }
 
             // Archived documents are excluded from active downloads.
             if (document.IsArchived)
             {
-                throw new InvalidOperationException($"Document with ID {documentId} is archived and cannot be downloaded.");
+                throw new ConflictException($"Document with ID {documentId} is archived and cannot be downloaded.");
             }
 
             // Verify both wedding scoping (including archived suppliers for read-only download) and supplier ownership to prevent cross-supplier IDOR access.
             var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId, includeArchived: true);
             if (!supplierExists)
             {
-                throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
+                throw new NotFoundException($"Supplier with ID {supplierId} not found.");
             }
 
             var documentBelongsToSupplier = document.SupplierId == supplierId;
             if (!documentBelongsToSupplier)
             {
-                throw new InvalidOperationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
+                throw new ValidationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
             }
 
             _diagnostics.Record(
@@ -269,34 +270,34 @@ namespace WeddingManager.Application.Services
         {
             if (documentId == Guid.Empty)
             {
-                throw new ArgumentException("Document ID cannot be empty.", nameof(documentId));
+                throw new ValidationException("Document ID cannot be empty.");
             }
 
             if (supplierId == Guid.Empty)
             {
-                throw new ArgumentException("Supplier ID cannot be empty.", nameof(supplierId));
+                throw new ValidationException("Supplier ID cannot be empty.");
             }
 
             if (weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Wedding ID cannot be empty.", nameof(weddingId));
+                throw new ValidationException("Wedding ID cannot be empty.");
             }
 
             var supplierExists = await _supplierRepository.ExistsAsync(supplierId, weddingId);
             if (!supplierExists)
             {
-                throw new KeyNotFoundException($"Supplier with ID {supplierId} not found.");
+                throw new NotFoundException($"Supplier with ID {supplierId} not found.");
             }
 
             var document = await _supplierDocumentRepository.GetByIdAsync(documentId);
             if (document == null)
             {
-                throw new KeyNotFoundException($"Document with ID {documentId} not found.");
+                throw new NotFoundException($"Document with ID {documentId} not found.");
             }
 
             if (document.SupplierId != supplierId)
             {
-                throw new InvalidOperationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
+                throw new ValidationException($"Document with ID {documentId} does not belong to supplier with ID {supplierId}.");
             }
 
             _diagnostics.Record(

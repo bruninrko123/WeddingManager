@@ -26,19 +26,8 @@ public class ExpenseController : ControllerBase
         [FromRoute] Guid weddingId,
         [FromBody] CreateExpenseDto dto)
     {
-        try
-        {
-            var created = await _budgetService.CreateExpenseAsync(weddingId, dto);
-            return Ok(created);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var created = await _budgetService.CreateExpenseAsync(weddingId, dto);
+        return Ok(created);
     }
 
     [HttpPut("{expenseId:guid}")]
@@ -47,33 +36,15 @@ public class ExpenseController : ControllerBase
         [FromRoute] Guid expenseId,
         [FromBody] UpdateExpenseDto dto)
     {
-        try
-        {
-            var updated = await _budgetService.UpdateExpenseAsync(weddingId, expenseId, dto);
-            return Ok(updated);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var updated = await _budgetService.UpdateExpenseAsync(weddingId, expenseId, dto);
+        return Ok(updated);
     }
 
     [HttpDelete("{expenseId:guid}")]
     public async Task<IActionResult> DeleteExpense([FromRoute] Guid weddingId, [FromRoute] Guid expenseId)
     {
-        try
-        {
-            await _budgetService.DeleteExpenseAsync(weddingId, expenseId);
-            return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _budgetService.DeleteExpenseAsync(weddingId, expenseId);
+        return NoContent();
     }
 
     [HttpPatch("{expenseId:guid}/installments/{installmentId:guid}/toggle")]
@@ -83,18 +54,7 @@ public class ExpenseController : ControllerBase
         [FromRoute] Guid installmentId,
         [FromBody] ToggleInstallmentDto? dto = null)
     {
-        try
-        {
-            var updated = await _budgetService.ToggleInstallmentAsync(weddingId, expenseId, installmentId, dto);
-            return Ok(updated);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var updated = await _budgetService.ToggleInstallmentAsync(weddingId, expenseId, installmentId, dto);
+        return Ok(updated);
     }
 }

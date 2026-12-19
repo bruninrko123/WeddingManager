@@ -5,7 +5,6 @@ using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Services;
 
-
 namespace WeddingManager.Api.Controllers
 {
     /// <summary>
@@ -51,21 +50,14 @@ namespace WeddingManager.Api.Controllers
                 return Unauthorized();
             }
 
-            try
-            {
-                var wedding = await _weddingService.GetWeddingWithRoleAsync(id, userId);
+            var wedding = await _weddingService.GetWeddingWithRoleAsync(id, userId);
 
-                if (wedding == null)
-                {
-                    return NotFound();
-                }
-
-                return Ok(wedding);
-            }
-            catch (Exception ex)
+            if (wedding == null)
             {
-                return this.StatusCode(500, $"An error occurred while retrieving the wedding: {ex.Message}");
+                return NotFound();
             }
+
+            return Ok(wedding);
         }
 
         /// <summary>
@@ -79,15 +71,8 @@ namespace WeddingManager.Api.Controllers
                 return Unauthorized();
             }
 
-            try
-            {
-                var response = await _weddingService.GetAllWeddingsForUserAsync(userId);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while retrieving weddings: {ex.Message}");
-            }
+            var response = await _weddingService.GetAllWeddingsForUserAsync(userId);
+            return Ok(response);
         }
 
         /// <summary>
@@ -97,19 +82,8 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.EditWeddingDetails)]
         public async Task<IActionResult> UpdateWedding(Guid id, UpdateWeddingDto updateWeddingDto)
         {
-            try
-            {
-                await _weddingService.UpdateWeddingAsync(id, updateWeddingDto);
-                return Ok();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while updating the wedding: {ex.Message}");
-            }
+            await _weddingService.UpdateWeddingAsync(id, updateWeddingDto);
+            return Ok();
         }
 
         /// <summary>
@@ -119,19 +93,8 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.DeleteWedding)]
         public async Task<IActionResult> DeleteWedding(Guid id)
         {
-            try
-            {
-                await _weddingService.DeleteWeddingAsync(id);
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while deleting the wedding: {ex.Message}");
-            }
+            await _weddingService.DeleteWeddingAsync(id);
+            return NoContent();
         }
 
         private bool TryGetUserId(out Guid userId)

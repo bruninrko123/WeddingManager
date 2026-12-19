@@ -78,6 +78,7 @@ public class ApplicationExceptionHandlerTests
         { new NotFoundException("Wedding not found."), 404, "resource_not_found", "Resource not found" },
         { new ConflictException("An account with this email already exists."), 409, "conflict", "Conflict" },
         { new ForbiddenException("You do not have permission."), 403, "forbidden", "Forbidden" },
+        { new UnauthorizedException("Invalid email or password."), 401, "unauthorized", "Unauthorized" },
         { new ValidationException("Invalid input."), 400, "validation_error", "Validation failed" }
     };
 }

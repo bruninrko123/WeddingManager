@@ -27,15 +27,8 @@ public class InvitationController : ControllerBase
     [HttpGet("preview")]
     public async Task<IActionResult> Preview([FromQuery] string token)
     {
-        try
-        {
-            var preview = await _invitationService.PreviewInvitationAsync(token);
-            return Ok(preview);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var preview = await _invitationService.PreviewInvitationAsync(token);
+        return Ok(preview);
     }
 
     /// <summary>
@@ -51,26 +44,7 @@ public class InvitationController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            var result = await _invitationService.AcceptInvitationAsync(dto?.Token ?? string.Empty, userId);
-            return Ok(result);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var result = await _invitationService.AcceptInvitationAsync(dto?.Token ?? string.Empty, userId);
+        return Ok(result);
     }
 }

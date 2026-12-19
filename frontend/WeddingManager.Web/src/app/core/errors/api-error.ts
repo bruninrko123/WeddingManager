@@ -1,11 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 /**
- * TODO (Future Architecture Review):
- * A global Angular HTTP error interceptor was intentionally deferred in this phase.
- * Revisit whether cross-cutting 5xx/403/network toast notifications or centralized
- * telemetry correlation should move into a dedicated HTTP error interceptor while keeping
- * `authInterceptor` strictly scoped to JWT attachment and 401 session handling.
+ * Shared API error parser used by both UI components (inline 4xx/validation banners)
+ * and `httpErrorInterceptor` (global 5xx/403/network telemetry and toast notifications).
+ * See `docs/ADR_ANGULAR_HTTP_ERROR_INTERCEPTOR.md`.
  */
 
 export interface ParsedApiError {

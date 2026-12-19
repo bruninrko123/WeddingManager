@@ -43,12 +43,12 @@
 
 ### `backend/WeddingManager.Application`
 - **Interfaces**: `IUserRepository`, `IPasswordResetTokenRepository`, `IWeddingInvitationRepository`, `IWeddingUserRepository`, `IWeddingRepository` (includes `AddWithOwnerAsync`, `GetAllByUserIdAsync`), `IWeddingTaskRepository` (`IweddingTaskRepository.cs`), `ISupplierRepository`, `ISupplierDocumentRepository`, `IWeddingImageRepository`, `IExpenseRepository`, `IFileStorage`, `IEmailSender`, `IEmailTemplate`, `IEmailTemplateLoader`, `IEmailTemplateRenderer`, `ITokenService`, `IPasswordHasherService`, `IRequestDiagnostics`, `IApplicationErrorStore`.
-- **Exceptions & Diagnostics**: `Exceptions/` (`AppException`, `NotFoundException`, `ConflictException`, `ForbiddenException`, `ValidationException`), `Diagnostics/` (`DiagnosticEvent`, `RequestDiagnosticCollector` — scoped, thread-safe, 50-event cap, immutable metadata snapshots with secret redaction).
+- **Exceptions & Diagnostics**: `Exceptions/` (`AppException`, `NotFoundException`, `ConflictException`, `ForbiddenException`, `UnauthorizedException`, `ValidationException`), `Diagnostics/` (`DiagnosticEvent`, `RequestDiagnosticCollector` — scoped, thread-safe, 50-event cap, immutable metadata snapshots with secret redaction).
 - **Options, Email & Security**: `Options/AppSettings.cs` (`FrontendUrl` normalization), `Email/PasswordResetEmailTemplate.cs`, `Email/WeddingInvitationEmailTemplate.cs`, `Security/TokenSecurityHelper.cs` (CSPRNG URL-safe token + SHA-256 hex hashing).
-- **Services**:
-  - `AuthService` (register, login, `me`, forgot/reset password with 30-min single-use tokens), `AccountService` *(instrumented)*, `WeddingMemberService`, `WeddingInvitationService` *(instrumented — email-locked 7-day wedding invitations, resilient email delivery with copyable link fallback, resend token rotation, revoke, preview, accept)*, `WeddingService`, `WeddingTaskService`, `SupplierService`, `SupplierDocumentService` *(instrumented)*
-  - `WeddingImageService` *(instrumented — private S3 upload/update/delete/stream with per-image `ManageImages` or uploader check and compensating S3 cleanup)*
-  - `BudgetService` *(instrumented — planned budget, expense CRUD, auto-split & custom installment schedules, live totals, and automatic parent status recalculation on installment toggle)*
+- **Services** *(all 10 instrumented with `IRequestDiagnostics`)*:
+  - `AuthService` (register, login, `me`, forgot/reset password with 30-min single-use tokens), `AccountService`, `WeddingMemberService`, `WeddingInvitationService` *(email-locked 7-day wedding invitations, resilient email delivery with copyable link fallback, resend token rotation, revoke, preview, accept)*, `WeddingService`, `WeddingTaskService`, `SupplierService`, `SupplierDocumentService`
+  - `WeddingImageService` *(private S3 upload/update/delete/stream with per-image `ManageImages` or uploader check and compensating S3 cleanup)*
+  - `BudgetService` *(planned budget, expense CRUD, auto-split & custom installment schedules, live totals, and automatic parent status recalculation on installment toggle)*
 - **DTOs** (`backend/WeddingManager.Application/DTOs/`):
   - Diagnostics: `ErrorDiagnosticsDtos.cs` (`DiagnosticEventDto`, `ApplicationErrorRecordDto`)
   - Email: `EmailDtos.cs` (`RenderedEmailDto`)
@@ -74,7 +74,7 @@
 ### `backend/WeddingManager.Api`
 - `Program.cs`: `AddProblemDetails`, `AddExceptionHandler<T>` (`ApplicationExceptionHandler`, `InfrastructureExceptionHandler`, `GlobalExceptionHandler`), `UseExceptionHandler` (with .NET 10 `SuppressDiagnosticsCallback`), `UseStatusCodePages`, CORS (`AngularPolicy`), OpenAPI (dev), Npgsql `AppDbContext` (`Scoped` context + `Singleton` options for `ApplicationErrorStore`), AWS S3, `AddHttpContextAccessor`, JWT Bearer auth, Policy-Based Authorization (1 policy per `WeddingPermission` backed by `WeddingPermissionHandler`), DI registrations (including scoped `IRequestDiagnostics` and singleton `IApplicationErrorStore`), `GET /health`, dynamic `PORT` binding, plus optional `RUN_MIGRATIONS` startup migration and `DISABLE_HTTPS_REDIRECTION` env flags for container HTTP mode behind Nginx/Render.
 - `Exceptions/Handlers/`: `ExceptionHandlingHelper.cs` (shared `ProblemDetails` + CORS header preservation), `ApplicationExceptionHandler.cs`, `InfrastructureExceptionHandler.cs` (AWS S3, PostgreSQL/EF Core, MailKit SMTP), `GlobalExceptionHandler.cs`.
-- **Controllers & Endpoints**:
+- **Controllers & Endpoints** (all delegate `AppException`, infrastructure, and unhandled exceptions to the `IExceptionHandler` / `ProblemDetails` pipeline):
   - `AuthController` (`api/auth`): `POST register`, `POST login`, `GET me`, `POST forgot-password`, `POST reset-password`
   - `AccountController` (`[Authorize]`): `PUT api/account/profile`, `PUT api/account/email`, `PUT api/account/password`, `POST/DELETE api/account/avatar`, `GET api/users/{userId:guid}/avatar`
   - `WeddingMemberController` (`api/weddings/{weddingId:guid}/members`): `GET`, `POST`, `PUT {userId}`, `DELETE {userId}`
@@ -84,17 +84,17 @@
   - `WeddingTaskController` (`api/weddings/{weddingId}/tasks`): `GET`s, `POST`, `PUT`, `DELETE`
   - `WeddingImageController` (`api/weddings/{weddingId:guid}/images`): `GET` (optional `?category=`), `GET {imageId}/content`, `POST upload`, `PUT {imageId}`, `DELETE {imageId}`
   - `SupplierController` (file: `SuppierController.cs`, route: `api/weddings/{weddingId:guid}/suppliers`): `GET GetAllSuppliers`/`GetArchivedSuppliers`/`{supplierId:guid}`, `POST CreateSupplier`, `PUT {supplierId:guid}`, `DELETE {supplierId:guid}`
-  - `SupplierDocumentController` (`api/weddings/{weddingId:guid}/suppliers/{supplierId:guid}/documents`): `GET`/`download`/`POST`/`DELETE` (blanket `catch (Exception)` blocks removed so infrastructure/unexpected errors flow to `IExceptionHandler` pipeline)
+  - `SupplierDocumentController` (`api/weddings/{weddingId:guid}/suppliers/{supplierId:guid}/documents`): `GET`/`download`/`POST`/`DELETE`
   - `BudgetController` (`api/weddings/{weddingId:guid}/budget`, `ManageBudget`): `GET`, `PUT`
   - `ExpenseController` (`api/weddings/{weddingId:guid}/expenses`, `ManageBudget`): `POST`, `PUT {expenseId}`, `DELETE {expenseId}`, `PATCH {expenseId}/installments/{installmentId}/toggle`
 
 ### `backend/WeddingManager.Tests`
-- xUnit suite (`net10.0`, EF Core InMemory) covering `RequestDiagnosticCollectorTests`, `ApplicationExceptionHandlerTests`, `InfrastructureExceptionHandlerTests`, and `GlobalExceptionHandlerTests`.
+- xUnit suite (`net10.0`, EF Core InMemory, `WebApplicationFactory<Program>`) covering `RequestDiagnosticCollectorTests`, `ApplicationExceptionHandlerTests`, `InfrastructureExceptionHandlerTests`, `GlobalExceptionHandlerTests`, `ServiceExceptionMappingTests`, `ServiceDiagnosticsTests`, and `ApiExceptionPipelineIntegrationTests`.
 
 ### `frontend/WeddingManager.Web`
 - Warm Editorial theme in `src/styles.css` + `src/index.html` (`DM Serif Display`, `Inter`, local images `public/images/hero-wedding.jpg` & `people-rings.jpg`, global `prefers-reduced-motion`). `angular.json` disables LMDB disk caching on OneDrive (`cli.cache.enabled: false`) and build-time Google Fonts inlining (`optimization.fonts: false`) so offline/OneDrive builds succeed while browsers load fonts normally.
 - `src/app/core/auth/` & `src/app/core/account/`: `AuthService` (includes `forgotPassword`, `resetPassword`), `authInterceptor`, `authGuard`/`guestGuard`/`weddingPermissionGuard`, `WeddingPermissionService`, `AccountService`, `UserAvatarService`, `UserAvatarComponent`.
-- `src/app/core/errors/`: `api-error.ts` (`extractApiError`, `extractApiErrorMessage` for RFC 9457 `ProblemDetails`, `ValidationProblemDetails`, legacy strings, and safe `5xx` `Reference: <errorId>` messaging) + `api-error.spec.ts`.
+- `src/app/core/errors/`: `api-error.ts` (`extractApiError`, `extractApiErrorMessage` for RFC 9457 `ProblemDetails`, `ValidationProblemDetails`, legacy strings, and safe `5xx` `Reference: <errorId>` messaging), `http-error.interceptor.ts` (`SKIP_GLOBAL_ERROR_TOAST`, registered after `authInterceptor` in `app.config.ts` for cross-cutting `5xx`/`403`/network telemetry & toasts; see `docs/ADR_ANGULAR_HTTP_ERROR_INTERCEPTOR.md`), `error-notification.service.ts`, `error-toast.component.ts` (rendered in `App`), `api-error.spec.ts`, and `http-error.interceptor.spec.ts`.
 - `src/app/features/auth/` & `account/`: `LoginComponent` (with Forgot password link + `inviteToken` pass-through), `RegisterComponent` (with `inviteToken` pass-through + email-locked input), `ForgotPasswordComponent` (`/forgot-password`), `ResetPasswordComponent` (`/reset-password`), `InviteAcceptComponent` (`/invite`), `AccountComponent`.
 - `src/app/features/wedding/`: `WeddingContextService` (includes live `openTaskCount` badge), `WeddingService`, `WeddingMemberService`, `WeddingInvitationService`, `WeddingImageService` (authenticated Blob cache), `BudgetService`, `WeddingHubComponent`, `WeddingShellComponent` (`~232px` sidebar with interlocking-rings SVG, inline SVG nav icons, live open-task badge, mobile drawer), `WeddingOverviewComponent` (split editorial hero, live ticking countdown, progress bar, permission-aware quick actions, live Budget Overview donut card, upcoming tasks, recent suppliers), `WeddingPeopleComponent` (email-locked invite form, copyable Invite Link Ready banner, Pending Invitations list with Resend/Revoke, and member directory), `WeddingGalleryComponent` (Instagram-style 4:5 grid, category pills, multi-photo upload modal, split lightbox with edit/replace/delete & keyboard nav), `WeddingBudgetComponent` (donut KPI card, planned budget editor, upcoming installments tracker, category/status filters, expandable installment schedules, one-time/N-installment auto-split modal), `WeddingSettingsComponent` (2-column details + honest `Owner`-only `Delete Wedding` Danger Zone).
 - `src/app/features/wedding-tasks/`: `WeddingTaskManager` (full-width divider checklist, optional `DueDate`, modal composer, `?compose=1` support, starter checklist), `WeddingTaskService`.
@@ -106,10 +106,7 @@
 
 ## 4. Known Gaps, Bugs & Technical Debt
 
-- **Automated backend test suite**: `backend/WeddingManager.Tests` (xUnit) now covers `RequestDiagnosticCollector` and the `IExceptionHandler` pipeline; controller/repository integration tests remain incremental.
-- **Angular HTTP Interceptor Future Architecture Review TODO**: A global Angular HTTP error interceptor was intentionally deferred (`authInterceptor` stays scoped to JWT/`401`; components use `extractApiErrorMessage` in `src/app/core/errors/api-error.ts`). Revisit in a future architecture review.
-- **Legacy controller exception handling**: Blanket `catch (Exception)` blocks remain in `SuppierController.cs`, `WeddingController.cs`, and `WeddingTaskController.cs`, and legacy plain-string `4xx` catches remain in controllers not yet migrated to `AppException`.
-- **Pre-existing backend warnings**: Minor nullable reference warnings in `StoredFile.cs`, `WeddingRepository.cs`, `WeddingTaskRepository.cs`, plus NuGet advisory warnings on `Microsoft.Extensions.Identity.Core` `10.0.3` and EF Core `Relational` version resolution warning (`10.0.4` vs `10.0.10`) in `WeddingManager.Tests`.
+- **Automated backend test suite**: `backend/WeddingManager.Tests` (xUnit) now covers `RequestDiagnosticCollector`, the `IExceptionHandler` pipeline, service exception/diagnostic mapping, and `WebApplicationFactory<Program>` exception/CORS/status-code integration tests; broader feature-controller and PostgreSQL repository integration tests remain incremental.
 - **Naming/repo quirks (preserve unless asked to refactor)**: `WeddingManager.Infraestructure`, `SuppierController.cs`, `IweddingTaskRepository.cs`, and large tracked `project-structure.txt`.
 
 ## 5. Maintenance Guidelines

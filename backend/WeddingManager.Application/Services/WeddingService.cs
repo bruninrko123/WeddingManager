@@ -1,4 +1,5 @@
 using WeddingManager.Domain.Entities;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.DTOs;
 
@@ -13,11 +14,16 @@ namespace WeddingManager.Application.Services
     {
         private readonly IWeddingRepository _weddingRepository;
         private readonly IWeddingUserRepository _weddingUserRepository;
+        private readonly IRequestDiagnostics _diagnostics;
 
-        public WeddingService(IWeddingRepository weddingRepository, IWeddingUserRepository weddingUserRepository)
+        public WeddingService(
+            IWeddingRepository weddingRepository,
+            IWeddingUserRepository weddingUserRepository,
+            IRequestDiagnostics diagnostics)
         {
             _weddingRepository = weddingRepository;
             _weddingUserRepository = weddingUserRepository;
+            _diagnostics = diagnostics;
         }
 
         /// <summary>
@@ -33,7 +39,12 @@ namespace WeddingManager.Application.Services
                 Location = createWeddingDto.Location
             };
 
-            await _weddingRepository.AddWithOwnerAsync(wedding, creatorUserId);
+            await ExecuteDatabaseOperationAsync(
+                wedding.Id,
+                "CreateWedding",
+                "Persisting wedding and owner membership.",
+                () => _weddingRepository.AddWithOwnerAsync(wedding, creatorUserId),
+                ownerUserId: creatorUserId);
 
             return wedding.Id;
         }
@@ -41,7 +52,7 @@ namespace WeddingManager.Application.Services
         /// <summary>
         /// Retrieves a wedding by ID.
         /// </summary>
-        public async Task<Wedding> GetWeddingByIdAsync(Guid id)
+        public async Task<Wedding?> GetWeddingByIdAsync(Guid id)
         {
             return await _weddingRepository.GetByIdAsync(id);
         }
@@ -106,14 +117,19 @@ namespace WeddingManager.Application.Services
 
             if (wedding == null)
             {
-                throw new KeyNotFoundException("Wedding not found");
+                throw new NotFoundException("Wedding not found.");
             }
 
             wedding.Name = updateWeddingDto.Name;
             wedding.WeddingDate = updateWeddingDto.WeddingDate;
             wedding.Location = updateWeddingDto.Location;
 
-            await _weddingRepository.UpdateAsync(wedding);
+            await ExecuteDatabaseOperationAsync(
+                wedding.Id,
+                "UpdateWedding",
+                "Updating wedding metadata.",
+                () => _weddingRepository.UpdateAsync(wedding),
+                changedFields: new[] { nameof(Wedding.Name), nameof(Wedding.WeddingDate), nameof(Wedding.Location) });
         }
 
         /// <summary>
@@ -125,10 +141,70 @@ namespace WeddingManager.Application.Services
 
             if (wedding == null)
             {
-                throw new KeyNotFoundException("Wedding not found");
+                throw new NotFoundException("Wedding not found.");
             }
 
-            await _weddingRepository.DeleteAsync(wedding);
+            await ExecuteDatabaseOperationAsync(
+                wedding.Id,
+                "DeleteWedding",
+                "Deleting wedding record.",
+                () => _weddingRepository.DeleteAsync(wedding));
+        }
+
+        private async Task ExecuteDatabaseOperationAsync(
+            Guid weddingId,
+            string operation,
+            string description,
+            Func<Task> action,
+            Guid? ownerUserId = null,
+            string[]? changedFields = null)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveStarted",
+                description,
+                new
+                {
+                    entity = "Wedding",
+                    entityId = weddingId,
+                    ownerUserId,
+                    operation,
+                    changedFields,
+                    transactionStatus = "Pending"
+                });
+
+            try
+            {
+                await action();
+                _diagnostics.Record(
+                    "DatabaseSaveCompleted",
+                    $"{operation} committed.",
+                    new
+                    {
+                        entity = "Wedding",
+                        entityId = weddingId,
+                        ownerUserId,
+                        operation,
+                        changedFields,
+                        transactionStatus = "Committed"
+                    });
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record(
+                    "DatabaseSaveFailed",
+                    $"{operation} failed.",
+                    new
+                    {
+                        entity = "Wedding",
+                        entityId = weddingId,
+                        ownerUserId,
+                        operation,
+                        changedFields,
+                        transactionStatus = "RolledBack",
+                        exceptionType = ex.GetType().Name
+                    });
+                throw;
+            }
         }
 
     }

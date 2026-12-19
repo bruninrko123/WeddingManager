@@ -1,5 +1,6 @@
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.DTOs;
 
@@ -11,10 +12,12 @@ namespace WeddingManager.Application.Services
     public class SupplierService
     {
         private readonly ISupplierRepository _supplierRepository;
+        private readonly IRequestDiagnostics _diagnostics;
 
-        public SupplierService(ISupplierRepository supplierRepository)
+        public SupplierService(ISupplierRepository supplierRepository, IRequestDiagnostics diagnostics)
         {
             _supplierRepository = supplierRepository;
+            _diagnostics = diagnostics;
         }
 
         /// <summary>
@@ -24,18 +27,18 @@ namespace WeddingManager.Application.Services
         {
             if (createSupplierDto == null)
             {
-                throw new ArgumentNullException(nameof(createSupplierDto));
+                throw new ValidationException("Supplier details are required.");
             }
 
             if (string.IsNullOrWhiteSpace(createSupplierDto.Name))
             {
-                throw new ArgumentException("Supplier name cannot be empty.", nameof(createSupplierDto.Name));
+                throw new ValidationException("Supplier name cannot be empty.");
             }
 
 
             if (weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+                throw new ValidationException("Invalid wedding ID.");
             }
 
             var supplier = new Supplier
@@ -51,7 +54,12 @@ namespace WeddingManager.Application.Services
                 Category = Enum.IsDefined(createSupplierDto.Category) ? createSupplierDto.Category : SupplierCategory.Other
             };
             
-                return await _supplierRepository.AddAsync(supplier);
+            return await ExecuteDatabaseOperationAsync(
+                supplier.Id,
+                weddingId,
+                "CreateSupplier",
+                "Persisting new supplier.",
+                () => _supplierRepository.AddAsync(supplier));
             
         }
 
@@ -62,18 +70,18 @@ namespace WeddingManager.Application.Services
         {
             if (id == Guid.Empty)
             {
-                throw new ArgumentException("Invalid supplier ID.", nameof(id));
+                throw new ValidationException("Invalid supplier ID.");
             }
 
             if (weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+                throw new ValidationException("Invalid wedding ID.");
             }
             
             var supplier = await _supplierRepository.GetByIdAsync(id, weddingId, includeArchived);
             if (supplier == null)
             {
-                throw new KeyNotFoundException($"Supplier with ID {id} not found.");
+                throw new NotFoundException($"Supplier with ID {id} not found.");
             }
 
             return supplier;
@@ -86,7 +94,7 @@ namespace WeddingManager.Application.Services
         {
             if(weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+                throw new ValidationException("Invalid wedding ID.");
             }
 
             return await _supplierRepository.GetAllAsync(weddingId);
@@ -99,7 +107,7 @@ namespace WeddingManager.Application.Services
         {
             if (weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+                throw new ValidationException("Invalid wedding ID.");
             }
             
             return await _supplierRepository.GetArchivedAsync(weddingId);
@@ -112,34 +120,34 @@ namespace WeddingManager.Application.Services
         {
             if (id == Guid.Empty)
             {
-                throw new ArgumentException("Invalid supplier ID.", nameof(id));
+                throw new ValidationException("Invalid supplier ID.");
             }
 
             if(weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+                throw new ValidationException("Invalid wedding ID.");
             }
 
             if (updateSupplierDto == null)
             {
-                throw new ArgumentNullException(nameof(updateSupplierDto));
+                throw new ValidationException("Supplier details are required.");
             }
 
             if (string.IsNullOrWhiteSpace(updateSupplierDto.Name))
             {
-                throw new ArgumentException("Supplier name cannot be empty.", nameof(updateSupplierDto.Name));
+                throw new ValidationException("Supplier name cannot be empty.");
             }
 
             var supplier = await _supplierRepository.GetByIdAsync(id, weddingId);
 
             if (supplier == null)
             {
-                throw new KeyNotFoundException($"Supplier with ID {id} not found.");
+                throw new NotFoundException($"Supplier with ID {id} not found.");
             }
 
             if (supplier.IsArchived)
             {
-                throw new InvalidOperationException("Cannot update an archived supplier.");
+                throw new ConflictException("Cannot update an archived supplier.");
             }
             
             supplier.Name = updateSupplierDto.Name;
@@ -155,7 +163,21 @@ namespace WeddingManager.Application.Services
                 supplier.Category = updateSupplierDto.Category;
             }
 
-            return await _supplierRepository.UpdateAsync(supplier);
+            return await ExecuteDatabaseOperationAsync(
+                supplier.Id,
+                weddingId,
+                "UpdateSupplier",
+                "Updating supplier details.",
+                () => _supplierRepository.UpdateAsync(supplier),
+                changedFields: new[]
+                {
+                    nameof(Supplier.Name),
+                    nameof(Supplier.Email),
+                    nameof(Supplier.PhoneNumber),
+                    nameof(Supplier.Description),
+                    nameof(Supplier.Status),
+                    nameof(Supplier.Category)
+                });
             
 
         }
@@ -167,12 +189,12 @@ namespace WeddingManager.Application.Services
         {
             if (id == Guid.Empty)
             {
-                throw new ArgumentException("Invalid supplier ID.", nameof(id));
+                throw new ValidationException("Invalid supplier ID.");
             }
 
             if (weddingId == Guid.Empty)
             {
-                throw new ArgumentException("Invalid wedding ID.", nameof(weddingId));
+                throw new ValidationException("Invalid wedding ID.");
             }
 
             
@@ -180,12 +202,79 @@ namespace WeddingManager.Application.Services
             var supplier = await _supplierRepository.GetByIdAsync(id, weddingId);
             if (supplier == null)
             {
-                throw new KeyNotFoundException($"Supplier with ID {id} not found.");
+                throw new NotFoundException($"Supplier with ID {id} not found.");
             }
 
             supplier.Archive();
 
-            await _supplierRepository.SoftDeleteAsync(supplier);
+            await ExecuteDatabaseOperationAsync(
+                supplier.Id,
+                weddingId,
+                "ArchiveSupplier",
+                "Archiving supplier.",
+                async () =>
+                {
+                    await _supplierRepository.SoftDeleteAsync(supplier);
+                    return true;
+                },
+                changedFields: new[] { nameof(Supplier.IsArchived), nameof(Supplier.ArchivedAt) });
+        }
+
+        private async Task<T> ExecuteDatabaseOperationAsync<T>(
+            Guid supplierId,
+            Guid weddingId,
+            string operation,
+            string description,
+            Func<Task<T>> action,
+            string[]? changedFields = null)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveStarted",
+                description,
+                new
+                {
+                    entity = "Supplier",
+                    entityId = supplierId,
+                    weddingId,
+                    operation,
+                    changedFields,
+                    transactionStatus = "Pending"
+                });
+
+            try
+            {
+                var result = await action();
+                _diagnostics.Record(
+                    "DatabaseSaveCompleted",
+                    $"{operation} committed.",
+                    new
+                    {
+                        entity = "Supplier",
+                        entityId = supplierId,
+                        weddingId,
+                        operation,
+                        changedFields,
+                        transactionStatus = "Committed"
+                    });
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record(
+                    "DatabaseSaveFailed",
+                    $"{operation} failed.",
+                    new
+                    {
+                        entity = "Supplier",
+                        entityId = supplierId,
+                        weddingId,
+                        operation,
+                        changedFields,
+                        transactionStatus = "RolledBack",
+                        exceptionType = ex.GetType().Name
+                    });
+                throw;
+            }
         }
 
        

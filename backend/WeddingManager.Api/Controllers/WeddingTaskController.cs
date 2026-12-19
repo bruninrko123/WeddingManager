@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Services;
-
 
 namespace WeddingManager.Api.Controllers
 {
@@ -13,7 +13,6 @@ namespace WeddingManager.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/weddings/{weddingId}/tasks")]
-
     public class WeddingTaskController : ControllerBase
     {
         private readonly WeddingTaskService _weddingTaskService;
@@ -23,7 +22,6 @@ namespace WeddingManager.Api.Controllers
             _weddingTaskService = weddingTaskService;
         }
 
-
         /// <summary>
         /// Lists all tasks for a wedding (requires <see cref="WeddingPolicies.ViewWedding"/>).
         /// </summary>
@@ -31,27 +29,19 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetTasksByWeddingId(Guid weddingId)
         {
-            try
+            var tasks = await _weddingTaskService.GetTasksByWeddingIdAsync(weddingId);
+
+            var response = tasks.Select(t => new TaskResponseDto
             {
+                Id = t.Id,
+                Title = t.Title,
+                Description = t.Description,
+                DueDate = t.DueDate,
+                IsCompleted = t.IsCompleted,
+                WeddingId = t.WeddingId
+            });
 
-
-                var tasks = await _weddingTaskService.GetTasksByWeddingIdAsync(weddingId);
-
-                var response = tasks.Select(t => new TaskResponseDto
-                {
-                    Id = t.Id,
-                    Title = t.Title,
-                    Description = t.Description,
-                    DueDate = t.DueDate,
-                    IsCompleted = t.IsCompleted,
-                    WeddingId = t.WeddingId
-                });
-
-                return Ok(response);
-            } catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while retrieving tasks (GetTasksByWeddingId endpoint) : {ex.Message}");
-            }
+            return Ok(response);
         }
 
         /// <summary>
@@ -61,27 +51,17 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> CreateWeddingTask(Guid weddingId, [FromBody] CreateWeddingTaskDto createWeddingTaskDto)
         {
-            try
+            var weddingTask = await _weddingTaskService.CreateWeddingTaskAsync(weddingId, createWeddingTaskDto);
+
+            return Ok(new TaskResponseDto
             {
-                var weddingTask = await _weddingTaskService.CreateWeddingTaskAsync(weddingId, createWeddingTaskDto);
-
-                return Ok(new TaskResponseDto
-                {
-                    Id = weddingTask.Id,
-                    Title = weddingTask.Title,
-                    Description = weddingTask.Description,
-                    DueDate = weddingTask.DueDate,
-                    IsCompleted = weddingTask.IsCompleted,
-                    WeddingId = weddingTask.WeddingId
-                });
-            }
-
-            catch (Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while creating the wedding task: {ex.Message}");
-            }
-
-
+                Id = weddingTask.Id,
+                Title = weddingTask.Title,
+                Description = weddingTask.Description,
+                DueDate = weddingTask.DueDate,
+                IsCompleted = weddingTask.IsCompleted,
+                WeddingId = weddingTask.WeddingId
+            });
         }
 
         /// <summary>
@@ -91,32 +71,22 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ViewWedding)]
         public async Task<IActionResult> GetSingleTaskByWeddingId(Guid weddingId, Guid taskId)
         {
-            try
+            var task = await _weddingTaskService.GetSingleWeddingTaskByIdAsync(taskId, weddingId);
+
+            if (task == null)
             {
-
-
-                var task = await _weddingTaskService.GetSingleWeddingTaskByIdAsync(taskId, weddingId);
-
-                if (task == null)
-                {
-                    return NotFound();
-                }
-
-                return Ok(new TaskResponseDto
-                {
-                    Id = task.Id,
-                    Title = task.Title,
-                    Description = task.Description,
-                    DueDate = task.DueDate,
-                    IsCompleted = task.IsCompleted,
-                    WeddingId = task.WeddingId
-                });
+                return NotFound();
             }
-            catch (Exception ex)
+
+            return Ok(new TaskResponseDto
             {
-                return this.StatusCode(500, $"An error occurred while retrieving the task: {ex.Message}");
-            }
-            
+                Id = task.Id,
+                Title = task.Title,
+                Description = task.Description,
+                DueDate = task.DueDate,
+                IsCompleted = task.IsCompleted,
+                WeddingId = task.WeddingId
+            });
         }
 
         /// <summary>
@@ -126,26 +96,19 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> UpdateWeddingTask(Guid weddingId, Guid taskId, [FromBody] UpdateWeddingTaskDto updateWeddingTaskDto)
         {
-            try
-            {
-                var updatedTask = await _weddingTaskService.UpdateWeddingTaskAsync(taskId, weddingId, updateWeddingTaskDto);
+            var updatedTask = await _weddingTaskService.UpdateWeddingTaskAsync(taskId, weddingId, updateWeddingTaskDto);
 
-                return Ok(new TaskResponseDto
-                {
-                    Id = updatedTask.Id,
-                    Title = updatedTask.Title,
-                    Description = updatedTask.Description,
-                    DueDate = updatedTask.DueDate,
-                    IsCompleted = updatedTask.IsCompleted,
-                    WeddingId = updatedTask.WeddingId
-                });
-            }
-            catch (Exception ex)
+            return Ok(new TaskResponseDto
             {
-                return this.StatusCode(500, $"An error occurred while updating the wedding task: {ex.Message}");
-            }
+                Id = updatedTask.Id,
+                Title = updatedTask.Title,
+                Description = updatedTask.Description,
+                DueDate = updatedTask.DueDate,
+                IsCompleted = updatedTask.IsCompleted,
+                WeddingId = updatedTask.WeddingId
+            });
         }
-        
+
         /// <summary>
         /// Permanently deletes a task (requires <see cref="WeddingPolicies.DeleteTasks"/>).
         /// </summary>
@@ -153,26 +116,13 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.DeleteTasks)]
         public async Task<IActionResult> DeleteWeddingTask(Guid weddingId, Guid taskId)
         {
-            try
-
-            {   
-                if (weddingId == Guid.Empty || taskId == Guid.Empty)
-                {
-                    return BadRequest("Invalid weddingId or taskId.");
-                }
-                var deletedTaskId = await _weddingTaskService.DeleteWeddingTaskAsync(taskId, weddingId);
-
-                return Ok(deletedTaskId);
-            }
-            catch (KeyNotFoundException ex)
+            if (weddingId == Guid.Empty || taskId == Guid.Empty)
             {
-                return NotFound(ex.Message);
+                throw new ValidationException("Invalid weddingId or taskId.");
             }
-            catch(Exception ex)
-            {
-                return this.StatusCode(500, $"An error occurred while deleting the wedding task: {ex.Message}");
-            }
+
+            var deletedTaskId = await _weddingTaskService.DeleteWeddingTaskAsync(taskId, weddingId);
+            return Ok(deletedTaskId);
         }
-
     }
 }

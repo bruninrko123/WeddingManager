@@ -1,9 +1,8 @@
-using System.Net;
 using System.Security.Claims;
-using Amazon.S3;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeddingManager.Api.Authorization;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Services;
 using WeddingManager.Domain.Enums;
 
@@ -44,19 +43,8 @@ public class WeddingImageController : ControllerBase
     [Authorize(Policy = WeddingPolicies.ViewWedding)]
     public async Task<IActionResult> GetImageContent([FromRoute] Guid weddingId, [FromRoute] Guid imageId)
     {
-        try
-        {
-            var storedFile = await _weddingImageService.GetImageContentAsync(weddingId, imageId);
-            return File(storedFile.Content, storedFile.ContentType);
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
-        catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-        {
-            return NotFound();
-        }
+        var storedFile = await _weddingImageService.GetImageContentAsync(weddingId, imageId);
+        return File(storedFile.Content, storedFile.ContentType);
     }
 
     /// <summary>
@@ -77,32 +65,21 @@ public class WeddingImageController : ControllerBase
 
         if (file == null || file.Length == 0)
         {
-            return BadRequest("No file was provided.");
+            throw new ValidationException("No file was provided.");
         }
 
-        try
-        {
-            await using var stream = file.OpenReadStream();
-            var created = await _weddingImageService.UploadImageAsync(
-                weddingId,
-                userId,
-                stream,
-                file.FileName,
-                file.ContentType,
-                file.Length,
-                category,
-                caption);
+        await using var stream = file.OpenReadStream();
+        var created = await _weddingImageService.UploadImageAsync(
+            weddingId,
+            userId,
+            stream,
+            file.FileName,
+            file.ContentType,
+            file.Length,
+            category,
+            caption);
 
-            return Ok(created);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(created);
     }
 
     /// <summary>
@@ -122,44 +99,29 @@ public class WeddingImageController : ControllerBase
             return Unauthorized();
         }
 
-        try
+        if (file != null && file.Length > 0)
         {
-            if (file != null && file.Length > 0)
-            {
-                await using var stream = file.OpenReadStream();
-                var updated = await _weddingImageService.UpdateImageAsync(
-                    weddingId,
-                    imageId,
-                    userId,
-                    category,
-                    caption,
-                    stream,
-                    file.FileName,
-                    file.ContentType,
-                    file.Length);
-                return Ok(updated);
-            }
-
-            var updatedMeta = await _weddingImageService.UpdateImageAsync(
+            await using var stream = file.OpenReadStream();
+            var updated = await _weddingImageService.UpdateImageAsync(
                 weddingId,
                 imageId,
                 userId,
                 category,
-                caption);
-            return Ok(updatedMeta);
+                caption,
+                stream,
+                file.FileName,
+                file.ContentType,
+                file.Length);
+            return Ok(updated);
         }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+
+        var updatedMeta = await _weddingImageService.UpdateImageAsync(
+            weddingId,
+            imageId,
+            userId,
+            category,
+            caption);
+        return Ok(updatedMeta);
     }
 
     /// <summary>
@@ -174,19 +136,8 @@ public class WeddingImageController : ControllerBase
             return Unauthorized();
         }
 
-        try
-        {
-            await _weddingImageService.DeleteImageAsync(weddingId, imageId, userId);
-            return NoContent();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _weddingImageService.DeleteImageAsync(weddingId, imageId, userId);
+        return NoContent();
     }
 
     private bool TryGetUserId(out Guid userId)

@@ -46,7 +46,7 @@ namespace WeddingManager.Infraestructure.Repositories
         }
 
         /// <inheritdoc />
-        public async Task<Wedding> GetByIdAsync(Guid id)
+        public async Task<Wedding?> GetByIdAsync(Guid id)
         {
 
             return await _context.Weddings.FirstOrDefaultAsync(w => w.Id == id);

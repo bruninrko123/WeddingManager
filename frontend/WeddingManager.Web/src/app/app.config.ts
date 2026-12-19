@@ -4,13 +4,14 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { httpErrorInterceptor } from './core/errors/http-error.interceptor';
 
-/** Root Angular application configuration: registers routing and HTTP auth interception. */
+/** Root Angular application configuration: registers routing, JWT auth, and global HTTP error interception. */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    // Attach the JWT bearer token and handle 401 session expiry on every HttpClient request.
-    provideHttpClient(withInterceptors([authInterceptor])),
+    // Attach the JWT bearer token/401 logout first, then run cross-cutting 5xx/403/network error handling.
+    provideHttpClient(withInterceptors([authInterceptor, httpErrorInterceptor])),
   ],
 };

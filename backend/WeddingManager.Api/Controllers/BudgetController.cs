@@ -24,15 +24,8 @@ public class BudgetController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetSummary([FromRoute] Guid weddingId)
     {
-        try
-        {
-            var summary = await _budgetService.GetBudgetSummaryAsync(weddingId);
-            return Ok(summary);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var summary = await _budgetService.GetBudgetSummaryAsync(weddingId);
+        return Ok(summary);
     }
 
     [HttpPut]
@@ -40,18 +33,7 @@ public class BudgetController : ControllerBase
         [FromRoute] Guid weddingId,
         [FromBody] UpdatePlannedBudgetDto dto)
     {
-        try
-        {
-            var summary = await _budgetService.UpdatePlannedBudgetAsync(weddingId, dto);
-            return Ok(summary);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var summary = await _budgetService.UpdatePlannedBudgetAsync(weddingId, dto);
+        return Ok(summary);
     }
 }

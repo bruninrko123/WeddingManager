@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Email;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.Options;
 using WeddingManager.Application.Security;
@@ -20,6 +21,7 @@ public class AuthService
     private readonly IEmailTemplateRenderer _emailTemplateRenderer;
     private readonly IEmailSender _emailSender;
     private readonly AppSettings _appSettings;
+    private readonly IRequestDiagnostics _diagnostics;
 
     public AuthService(
         IUserRepository userRepository,
@@ -28,7 +30,8 @@ public class AuthService
         IPasswordResetTokenRepository passwordResetTokenRepository,
         IEmailTemplateRenderer emailTemplateRenderer,
         IEmailSender emailSender,
-        AppSettings appSettings)
+        AppSettings appSettings,
+        IRequestDiagnostics diagnostics)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
@@ -37,6 +40,7 @@ public class AuthService
         _emailTemplateRenderer = emailTemplateRenderer;
         _emailSender = emailSender;
         _appSettings = appSettings;
+        _diagnostics = diagnostics;
     }
 
     /// <summary>
@@ -46,29 +50,29 @@ public class AuthService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Registration details are required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Name))
         {
-            throw new ArgumentException("Name is required.", nameof(dto.Name));
+            throw new ValidationException("Name is required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Email))
         {
-            throw new ArgumentException("Email is required.", nameof(dto.Email));
+            throw new ValidationException("Email is required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 6)
         {
-            throw new ArgumentException("Password must be at least 6 characters.", nameof(dto.Password));
+            throw new ValidationException("Password must be at least 6 characters.");
         }
 
         // Normalize email before uniqueness checks so casing/whitespace variants map to one account.
         var normalizedEmail = NormalizeEmail(dto.Email);
         if (await _userRepository.EmailExistsAsync(normalizedEmail))
         {
-            throw new InvalidOperationException("An account with this email already exists.");
+            throw new ConflictException("An account with this email already exists.");
         }
 
         var user = new User
@@ -80,7 +84,12 @@ public class AuthService
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
 
-        await _userRepository.AddAsync(user);
+        await ExecuteDatabaseOperationAsync(
+            "User",
+            user.Id,
+            "Register",
+            "Creating user account in PostgreSQL.",
+            () => _userRepository.AddAsync(user));
 
         return CreateAuthResponse(user);
     }
@@ -92,12 +101,12 @@ public class AuthService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Login credentials are required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
         {
-            throw new UnauthorizedAccessException("Invalid email or password.");
+            throw new UnauthorizedException("Invalid email or password.");
         }
 
         // Normalize email before uniqueness checks so casing/whitespace variants map to one account.
@@ -105,7 +114,7 @@ public class AuthService
         var user = await _userRepository.GetByEmailAsync(normalizedEmail);
         if (user == null || !_passwordHasher.VerifyPassword(user, user.PasswordHash, dto.Password))
         {
-            throw new UnauthorizedAccessException("Invalid email or password.");
+            throw new UnauthorizedException("Invalid email or password.");
         }
 
         return CreateAuthResponse(user);
@@ -119,7 +128,7 @@ public class AuthService
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            throw new KeyNotFoundException("User not found.");
+            throw new NotFoundException("User not found.");
         }
 
         return MapUserDto(user);
@@ -132,12 +141,12 @@ public class AuthService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Email request is required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Email) || !MailAddress.TryCreate(dto.Email.Trim(), out _))
         {
-            throw new ArgumentException("Please enter a valid email address.", nameof(dto.Email));
+            throw new ValidationException("Please enter a valid email address.");
         }
 
         var normalizedEmail = NormalizeEmail(dto.Email);
@@ -148,32 +157,89 @@ public class AuthService
             return;
         }
 
+        _diagnostics.Record(
+            "PasswordResetTokenInvalidationStarted",
+            "Invalidating any prior active password reset tokens.",
+            new { entity = "PasswordResetToken", userId = user.Id, operation = "ForgotPassword" });
+
         await _passwordResetTokenRepository.InvalidateActiveTokensForUserAsync(user.Id);
+
+        _diagnostics.Record(
+            "PasswordResetTokenInvalidationCompleted",
+            "Prior active password reset tokens invalidated.",
+            new { entity = "PasswordResetToken", userId = user.Id, operation = "ForgotPassword" });
 
         var rawToken = TokenSecurityHelper.GenerateUrlSafeToken();
         var tokenHash = TokenSecurityHelper.ComputeSha256Hex(rawToken);
         var now = DateTime.UtcNow;
 
-        await _passwordResetTokenRepository.AddAsync(new PasswordResetToken
+        var resetTokenEntity = new PasswordResetToken
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
             TokenHash = tokenHash,
             CreatedAt = now,
             ExpiresAt = now.AddMinutes(30)
-        });
+        };
+
+        await ExecuteDatabaseOperationAsync(
+            "PasswordResetToken",
+            resetTokenEntity.Id,
+            "ForgotPassword",
+            "Persisting password reset token.",
+            () => _passwordResetTokenRepository.AddAsync(resetTokenEntity),
+            userId: user.Id);
 
         var resetUrl = $"{_appSettings.GetNormalizedFrontendUrl()}/reset-password?token={Uri.EscapeDataString(rawToken)}";
+
+        _diagnostics.Record(
+            "EmailRenderStarted",
+            "Rendering password reset email template.",
+            new { entity = "PasswordResetToken", entityId = resetTokenEntity.Id, userId = user.Id, operation = "ForgotPassword" });
+
         var renderedEmail = await _emailTemplateRenderer.RenderAsync(
             new PasswordResetEmailTemplate(user.Name, resetUrl),
             cancellationToken);
 
-        await _emailSender.SendAsync(
-            user.Email,
-            renderedEmail.Subject,
-            renderedEmail.HtmlBody,
-            renderedEmail.PlainTextBody,
-            cancellationToken);
+        _diagnostics.Record(
+            "EmailRenderCompleted",
+            "Password reset email template rendered.",
+            new { entity = "PasswordResetToken", entityId = resetTokenEntity.Id, userId = user.Id, operation = "ForgotPassword" });
+
+        _diagnostics.Record(
+            "EmailDeliveryStarted",
+            "Sending password reset email.",
+            new { entity = "PasswordResetToken", entityId = resetTokenEntity.Id, userId = user.Id, operation = "ForgotPassword" });
+
+        try
+        {
+            await _emailSender.SendAsync(
+                user.Email,
+                renderedEmail.Subject,
+                renderedEmail.HtmlBody,
+                renderedEmail.PlainTextBody,
+                cancellationToken);
+
+            _diagnostics.Record(
+                "EmailDeliveryCompleted",
+                "Password reset email sent.",
+                new { entity = "PasswordResetToken", entityId = resetTokenEntity.Id, userId = user.Id, operation = "ForgotPassword" });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "EmailDeliveryFailed",
+                "Password reset email delivery failed.",
+                new
+                {
+                    entity = "PasswordResetToken",
+                    entityId = resetTokenEntity.Id,
+                    userId = user.Id,
+                    operation = "ForgotPassword",
+                    exceptionType = ex.GetType().Name
+                });
+            throw;
+        }
     }
 
     /// <summary>
@@ -183,17 +249,17 @@ public class AuthService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Password reset request is required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Token))
         {
-            throw new ArgumentException("Invalid or expired password reset link.", nameof(dto.Token));
+            throw new ValidationException("Invalid or expired password reset link.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.NewPassword) || dto.NewPassword.Length < 6)
         {
-            throw new ArgumentException("Password must be at least 6 characters.", nameof(dto.NewPassword));
+            throw new ValidationException("Password must be at least 6 characters.");
         }
 
         var tokenHash = TokenSecurityHelper.ComputeSha256Hex(dto.Token.Trim());
@@ -203,12 +269,76 @@ public class AuthService
             resetToken.ExpiresAt <= DateTime.UtcNow ||
             resetToken.User == null)
         {
-            throw new ArgumentException("Invalid or expired password reset link.");
+            throw new ValidationException("Invalid or expired password reset link.");
         }
 
         resetToken.User.PasswordHash = _passwordHasher.HashPassword(resetToken.User, dto.NewPassword);
         resetToken.UsedAt = DateTime.UtcNow;
-        await _passwordResetTokenRepository.SaveChangesAsync();
+
+        await ExecuteDatabaseOperationAsync(
+            "User",
+            resetToken.User.Id,
+            "ResetPassword",
+            "Updating user password hash and marking reset token used.",
+            () => _passwordResetTokenRepository.SaveChangesAsync(),
+            changedFields: new[] { nameof(User.PasswordHash) });
+    }
+
+    private async Task ExecuteDatabaseOperationAsync(
+        string entity,
+        Guid entityId,
+        string operation,
+        string description,
+        Func<Task> action,
+        Guid? userId = null,
+        string[]? changedFields = null)
+    {
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            description,
+            new
+            {
+                entity,
+                entityId,
+                userId,
+                operation,
+                changedFields,
+                transactionStatus = "Pending"
+            });
+
+        try
+        {
+            await action();
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                $"{operation} committed.",
+                new
+                {
+                    entity,
+                    entityId,
+                    userId,
+                    operation,
+                    changedFields,
+                    transactionStatus = "Committed"
+                });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                $"{operation} failed.",
+                new
+                {
+                    entity,
+                    entityId,
+                    userId,
+                    operation,
+                    changedFields,
+                    transactionStatus = "RolledBack",
+                    exceptionType = ex.GetType().Name
+                });
+            throw;
+        }
     }
 
     private AuthResponseDto CreateAuthResponse(User user)

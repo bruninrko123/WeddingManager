@@ -1,4 +1,5 @@
 using WeddingManager.Domain.Entities;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Infraestructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +46,7 @@ namespace WeddingManager.Infraestructure.Repositories
         }
 
         /// <inheritdoc />
-        public async Task<WeddingTask> GetByIdAsync(Guid id, Guid weddingId)
+        public async Task<WeddingTask?> GetByIdAsync(Guid id, Guid weddingId)
         {
             return await _context.WeddingTasks
                 .AsNoTracking()
@@ -67,7 +68,7 @@ namespace WeddingManager.Infraestructure.Repositories
                 .FirstOrDefaultAsync(t => t.Id == id && t.WeddingId == weddingId);
             if (weddingTask == null)
             {
-                throw new KeyNotFoundException("Wedding task not found");
+                throw new NotFoundException("Wedding task not found.");
             }
 
             _context.WeddingTasks.Remove(weddingTask);

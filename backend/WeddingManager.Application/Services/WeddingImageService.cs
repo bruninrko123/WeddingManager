@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
@@ -60,7 +61,7 @@ public class WeddingImageService
     public async Task<StoredFile> GetImageContentAsync(Guid weddingId, Guid imageId)
     {
         var image = await _imageRepository.GetByIdAsync(imageId, weddingId)
-            ?? throw new KeyNotFoundException("Photo not found.");
+            ?? throw new NotFoundException("Photo not found.");
 
         _diagnostics.Record(
             "AwsDownloadStarted",
@@ -102,11 +103,11 @@ public class WeddingImageService
         var wedding = await _weddingRepository.GetByIdAsync(weddingId);
         if (wedding == null)
         {
-            throw new KeyNotFoundException("Wedding not found.");
+            throw new NotFoundException("Wedding not found.");
         }
 
         var uploader = await _userRepository.GetByIdAsync(actorUserId)
-            ?? throw new KeyNotFoundException("Uploader account not found.");
+            ?? throw new NotFoundException("Uploader account not found.");
 
         var extension = GetSafeExtension(fileName, contentType);
         var key = $"weddings/{weddingId}/images/{Guid.NewGuid()}{extension}";
@@ -217,7 +218,7 @@ public class WeddingImageService
         long? replacementLength = null)
     {
         var image = await _imageRepository.GetByIdAsync(imageId, weddingId)
-            ?? throw new KeyNotFoundException("Photo not found.");
+            ?? throw new NotFoundException("Photo not found.");
 
         await EnsureCanModifyImageAsync(weddingId, actorUserId, image);
 
@@ -352,7 +353,7 @@ public class WeddingImageService
     public async Task DeleteImageAsync(Guid weddingId, Guid imageId, Guid actorUserId)
     {
         var image = await _imageRepository.GetByIdAsync(imageId, weddingId)
-            ?? throw new KeyNotFoundException("Photo not found.");
+            ?? throw new NotFoundException("Photo not found.");
 
         await EnsureCanModifyImageAsync(weddingId, actorUserId, image);
 
@@ -407,13 +408,13 @@ public class WeddingImageService
         var membership = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
         if (membership == null)
         {
-            throw new UnauthorizedAccessException("You do not have permission to modify this photo.");
+            throw new ForbiddenException("You do not have permission to modify this photo.");
         }
 
         var canManageAll = WeddingRolePermissions.HasPermission(membership.Role, WeddingPermission.ManageImages);
         if (!canManageAll && image.UploadedByUserId != actorUserId)
         {
-            throw new UnauthorizedAccessException("Only managers or the person who uploaded this photo can modify it.");
+            throw new ForbiddenException("Only managers or the person who uploaded this photo can modify it.");
         }
     }
 
@@ -421,17 +422,17 @@ public class WeddingImageService
     {
         if (content == null || length <= 0)
         {
-            throw new ArgumentException("Please choose an image file to upload.");
+            throw new ValidationException("Please choose an image file to upload.");
         }
 
         if (length > MaxImageBytes)
         {
-            throw new ArgumentException("Images must be 10 MB or smaller.");
+            throw new ValidationException("Images must be 10 MB or smaller.");
         }
 
         if (string.IsNullOrWhiteSpace(contentType) || !AllowedContentTypes.Contains(contentType))
         {
-            throw new ArgumentException("Only JPEG, PNG, WebP, or GIF images are supported.");
+            throw new ValidationException("Only JPEG, PNG, WebP, or GIF images are supported.");
         }
     }
 
@@ -445,7 +446,7 @@ public class WeddingImageService
         var trimmed = caption.Trim();
         if (trimmed.Length > MaxCaptionLength)
         {
-            throw new ArgumentException($"Caption must be {MaxCaptionLength} characters or fewer.");
+            throw new ValidationException($"Caption must be {MaxCaptionLength} characters or fewer.");
         }
 
         return trimmed;

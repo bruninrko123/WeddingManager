@@ -20,7 +20,7 @@ namespace WeddingManager.Application.Interfaces
         /// <summary>
         /// Finds a task scoped to <paramref name="weddingId"/>.
         /// </summary>
-        Task<WeddingTask> GetByIdAsync(Guid id, Guid weddingId);
+        Task<WeddingTask?> GetByIdAsync(Guid id, Guid weddingId);
 
         /// <summary>
         /// Updates an existing task.

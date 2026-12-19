@@ -229,3 +229,5 @@ if (!builder.Configuration.GetValue<bool>("DISABLE_HTTPS_REDIRECTION"))
 }
 
 app.Run();
+
+public partial class Program;

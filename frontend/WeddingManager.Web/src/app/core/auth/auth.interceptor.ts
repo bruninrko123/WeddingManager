@@ -6,8 +6,8 @@ import { AuthService } from './auth.service';
 /**
  * Attaches the stored JWT Bearer token to outgoing API requests and logs out on unexpected `401`s.
  *
- * TODO (Future Architecture Review): Keep this interceptor focused on authentication/401 logout.
- * A global HTTP error interceptor was intentionally deferred; revisit in a future architecture review.
+ * Scoped strictly to authentication and 401 session handling; cross-cutting 5xx/403/network
+ * telemetry and toast notifications live in `httpErrorInterceptor` (see `docs/ADR_ANGULAR_HTTP_ERROR_INTERCEPTOR.md`).
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);

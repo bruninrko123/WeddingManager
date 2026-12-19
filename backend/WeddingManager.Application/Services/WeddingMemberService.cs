@@ -1,4 +1,5 @@
 using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
@@ -13,13 +14,16 @@ public class WeddingMemberService
 {
     private readonly IWeddingUserRepository _weddingUserRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IRequestDiagnostics _diagnostics;
 
     public WeddingMemberService(
         IWeddingUserRepository weddingUserRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IRequestDiagnostics diagnostics)
     {
         _weddingUserRepository = weddingUserRepository;
         _userRepository = userRepository;
+        _diagnostics = diagnostics;
     }
 
     /// <summary>
@@ -42,36 +46,36 @@ public class WeddingMemberService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Member details are required.");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Email))
         {
-            throw new ArgumentException("Member email is required.", nameof(dto.Email));
+            throw new ValidationException("Member email is required.");
         }
 
         if (!Enum.IsDefined(dto.Role))
         {
-            throw new ArgumentException("Invalid role.", nameof(dto.Role));
+            throw new ValidationException("Invalid role.");
         }
 
         var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
         if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, dto.Role))
         {
-            throw new UnauthorizedAccessException("You do not have permission to assign this role.");
+            throw new ForbiddenException("You do not have permission to assign this role.");
         }
 
         var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
         var targetUser = await _userRepository.GetByEmailAsync(normalizedEmail);
         if (targetUser == null)
         {
-            throw new KeyNotFoundException("No registered user was found with that email.");
+            throw new NotFoundException("No registered user was found with that email.");
         }
 
         var existingMembership = await _weddingUserRepository.GetMembershipAsync(targetUser.Id, weddingId);
         if (existingMembership != null)
         {
-            throw new InvalidOperationException("User is already a member of this wedding.");
+            throw new ConflictException("User is already a member of this wedding.");
         }
 
         var membership = new WeddingUser
@@ -83,7 +87,14 @@ public class WeddingMemberService
             User = targetUser
         };
 
-        await _weddingUserRepository.AddAsync(membership);
+        await ExecuteMembershipOperationAsync(
+            weddingId,
+            targetUser.Id,
+            actorUserId,
+            "AddMember",
+            "Adding wedding member.",
+            () => _weddingUserRepository.AddAsync(membership),
+            role: dto.Role.ToString());
         return MapToDto(membership);
     }
 
@@ -98,19 +109,19 @@ public class WeddingMemberService
     {
         if (dto == null)
         {
-            throw new ArgumentNullException(nameof(dto));
+            throw new ValidationException("Member role details are required.");
         }
 
         if (!Enum.IsDefined(dto.Role))
         {
-            throw new ArgumentException("Invalid role.", nameof(dto.Role));
+            throw new ValidationException("Invalid role.");
         }
 
         var actor = await _weddingUserRepository.GetMembershipAsync(actorUserId, weddingId);
         var target = await _weddingUserRepository.GetMembershipAsync(targetUserId, weddingId);
         if (target == null)
         {
-            throw new KeyNotFoundException("Wedding member not found.");
+            throw new NotFoundException("Wedding member not found.");
         }
 
         // Actor must be allowed to manage both the member's current role and the new target role.
@@ -118,7 +129,7 @@ public class WeddingMemberService
             !WeddingRolePermissions.CanManageTargetRole(actor.Role, target.Role) ||
             !WeddingRolePermissions.CanManageTargetRole(actor.Role, dto.Role))
         {
-            throw new UnauthorizedAccessException("You do not have permission to update this member's role.");
+            throw new ForbiddenException("You do not have permission to update this member's role.");
         }
 
         // Prevent leaving a wedding without any Owner.
@@ -127,12 +138,21 @@ public class WeddingMemberService
             var ownerCount = await _weddingUserRepository.CountOwnersAsync(weddingId);
             if (ownerCount <= 1)
             {
-                throw new InvalidOperationException("Cannot demote the last owner.");
+                throw new ConflictException("Cannot demote the last owner.");
             }
         }
 
+        var previousRole = target.Role;
         target.Role = dto.Role;
-        await _weddingUserRepository.UpdateAsync(target);
+        await ExecuteMembershipOperationAsync(
+            weddingId,
+            targetUserId,
+            actorUserId,
+            "UpdateMemberRole",
+            "Updating wedding member role.",
+            () => _weddingUserRepository.UpdateAsync(target),
+            previousRole: previousRole.ToString(),
+            newRole: dto.Role.ToString());
         return MapToDto(target);
     }
 
@@ -145,7 +165,7 @@ public class WeddingMemberService
         var target = await _weddingUserRepository.GetMembershipAsync(targetUserId, weddingId);
         if (target == null)
         {
-            throw new KeyNotFoundException("Wedding member not found.");
+            throw new NotFoundException("Wedding member not found.");
         }
 
         // Any member may leave voluntarily; removing someone else requires role-hierarchy authority.
@@ -153,7 +173,7 @@ public class WeddingMemberService
         {
             if (actor == null || !WeddingRolePermissions.CanManageTargetRole(actor.Role, target.Role))
             {
-                throw new UnauthorizedAccessException("You do not have permission to remove this member.");
+                throw new ForbiddenException("You do not have permission to remove this member.");
             }
         }
 
@@ -163,11 +183,85 @@ public class WeddingMemberService
             var ownerCount = await _weddingUserRepository.CountOwnersAsync(weddingId);
             if (ownerCount <= 1)
             {
-                throw new InvalidOperationException("Cannot remove the last owner.");
+                throw new ConflictException("Cannot remove the last owner.");
             }
         }
 
-        await _weddingUserRepository.RemoveAsync(target);
+        await ExecuteMembershipOperationAsync(
+            weddingId,
+            targetUserId,
+            actorUserId,
+            "RemoveMember",
+            "Removing wedding member.",
+            () => _weddingUserRepository.RemoveAsync(target));
+    }
+
+    private async Task ExecuteMembershipOperationAsync(
+        Guid weddingId,
+        Guid targetUserId,
+        Guid actorUserId,
+        string operation,
+        string description,
+        Func<Task> action,
+        string? role = null,
+        string? previousRole = null,
+        string? newRole = null)
+    {
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            description,
+            new
+            {
+                entity = "WeddingUser",
+                weddingId,
+                targetUserId,
+                actorUserId,
+                operation,
+                role,
+                previousRole,
+                newRole,
+                transactionStatus = "Pending"
+            });
+
+        try
+        {
+            await action();
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                $"{operation} committed.",
+                new
+                {
+                    entity = "WeddingUser",
+                    weddingId,
+                    targetUserId,
+                    actorUserId,
+                    operation,
+                    role,
+                    previousRole,
+                    newRole,
+                    transactionStatus = "Committed"
+                });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                $"{operation} failed.",
+                new
+                {
+                    entity = "WeddingUser",
+                    weddingId,
+                    targetUserId,
+                    actorUserId,
+                    operation,
+                    role,
+                    previousRole,
+                    newRole,
+                    transactionStatus = "RolledBack",
+                    exceptionType = ex.GetType().Name
+                });
+            throw;
+        }
     }
 
     private static WeddingMemberDto MapToDto(WeddingUser membership)
