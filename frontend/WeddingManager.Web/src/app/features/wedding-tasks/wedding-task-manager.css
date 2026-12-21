@@ -19,41 +19,8 @@
 }
 
 .task-check {
-  position: relative;
-  width: 22px;
-  height: 22px;
+  --task-check-size: 22px;
   margin-top: 2px;
-  cursor: pointer;
-}
-
-.task-check input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.task-check span {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  color: transparent;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
-}
-
-.task-check input:checked + span {
-  border-color: var(--sage);
-  background: var(--sage);
-  color: #ffffff;
-  transform: scale(1.04);
 }
 
 .task-body {

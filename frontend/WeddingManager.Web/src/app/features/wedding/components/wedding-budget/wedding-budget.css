@@ -25,29 +25,11 @@
 
 .donut-track,
 .donut-fill {
-  fill: none;
   stroke-width: 11;
 }
 
-.donut-track {
-  stroke: var(--line);
-}
-
 .donut-fill {
-  stroke-linecap: round;
   transition: stroke-dasharray 240ms ease;
-}
-
-.ring-sage {
-  stroke: var(--sage);
-}
-
-.ring-amber {
-  stroke: var(--amber);
-}
-
-.ring-danger {
-  stroke: var(--danger);
 }
 
 .donut-center {

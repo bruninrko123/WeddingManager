@@ -67,7 +67,8 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         modelBuilder.Entity<WeddingUser>()
             .Property(wu => wu.Role)
-            .HasDefaultValue(WeddingRole.Member);
+            .HasDefaultValue(WeddingRole.Member)
+            .HasSentinel((WeddingRole)0);
 
 
         modelBuilder.Entity<WeddingUser>()
@@ -83,11 +84,13 @@ namespace WeddingManager.Infraestructure.Persistence;
         // New suppliers start in the Researching pipeline stage and default to Other category unless specified.
         modelBuilder.Entity<Supplier>()
             .Property(s => s.Status)
-            .HasDefaultValue(SupplierStatus.Researching);
+            .HasDefaultValue(SupplierStatus.Researching)
+            .HasSentinel((SupplierStatus)0);
 
         modelBuilder.Entity<Supplier>()
             .Property(s => s.Category)
-            .HasDefaultValue(SupplierCategory.Other);
+            .HasDefaultValue(SupplierCategory.Other)
+            .HasSentinel((SupplierCategory)0);
 
         // Deleting a supplier cascades to its document metadata rows.
         modelBuilder.Entity<Supplier>()
@@ -102,7 +105,9 @@ namespace WeddingManager.Infraestructure.Persistence;
             entity.Property(i => i.StorageKey).HasMaxLength(500);
             entity.Property(i => i.ContentType).HasMaxLength(100);
             entity.Property(i => i.Caption).HasMaxLength(300);
-            entity.Property(i => i.Category).HasDefaultValue(WeddingImageCategory.Other);
+            entity.Property(i => i.Category)
+                .HasDefaultValue(WeddingImageCategory.Other)
+                .HasSentinel((WeddingImageCategory)0);
             entity.HasIndex(i => new { i.WeddingId, i.UploadedAt });
 
             entity.HasOne(i => i.Wedding)
@@ -125,7 +130,9 @@ namespace WeddingManager.Infraestructure.Persistence;
             entity.Property(e => e.Title).HasMaxLength(150);
             entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.TotalAmount).HasColumnType("numeric(18,2)");
-            entity.Property(e => e.Status).HasDefaultValue(ExpenseStatus.Pending);
+            entity.Property(e => e.Status)
+                .HasDefaultValue(ExpenseStatus.Pending)
+                .HasSentinel((ExpenseStatus)0);
 
             entity.HasOne(e => e.Wedding)
                 .WithMany(w => w.Expenses)

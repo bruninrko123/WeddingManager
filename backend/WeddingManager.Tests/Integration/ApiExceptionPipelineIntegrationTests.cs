@@ -3,16 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Amazon.S3;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using WeddingManager.Application.DTOs;
-using WeddingManager.Application.Interfaces;
-using WeddingManager.Infraestructure.Persistence;
 
 namespace WeddingManager.Tests.Integration;
 
@@ -178,17 +169,8 @@ public class ApiExceptionPipelineIntegrationTests
 
     private static async Task<(string Token, Guid UserId)> RegisterUserAsync(HttpClient client, string email)
     {
-        using var response = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto
-        {
-            Name = "Integration User",
-            Email = email,
-            Password = "Password123!"
-        });
-        response.EnsureSuccessStatusCode();
-
-        var auth = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
-        Assert.NotNull(auth);
-        return (auth!.Token, auth.User.Id);
+        var auth = await WeddingManagerApiFactory.RegisterUserAsync(client, email);
+        return (auth.Token, auth.User.Id);
     }
 
     private static Task<HttpResponseMessage> PostAvatarAsync(HttpClient client, string token, string origin)
@@ -210,77 +192,4 @@ public class ApiExceptionPipelineIntegrationTests
 
     private static string? GetHeaderOrNull(HttpResponseMessage response, string headerName)
         => response.Headers.TryGetValues(headerName, out var values) ? values.FirstOrDefault() : null;
-
-    private sealed class WeddingManagerApiFactory : WebApplicationFactory<Program>
-    {
-        private readonly string _databaseName = $"WeddingManagerIntegrationTests-{Guid.NewGuid():N}";
-
-        public FakeApplicationErrorStore ErrorStore { get; } = new();
-        public StubControllableFileStorage FileStorage { get; } = new();
-
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Production");
-
-            var settings = new Dictionary<string, string?>
-            {
-                ["Jwt:Key"] = "integration-test-jwt-signing-key-at-least-32-chars",
-                ["Jwt:Issuer"] = "WeddingManager",
-                ["Jwt:Audience"] = "WeddingManager.Web",
-                ["AWS:BucketName"] = "test-bucket",
-                ["AWS:Region"] = "us-east-1",
-                ["DISABLE_HTTPS_REDIRECTION"] = "true",
-                ["RUN_MIGRATIONS"] = "false",
-                ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=unused"
-            };
-
-            foreach (var (key, value) in settings)
-            {
-                builder.UseSetting(key, value);
-            }
-
-            builder.ConfigureAppConfiguration((_, config) =>
-            {
-                config.AddInMemoryCollection(settings);
-            });
-
-            builder.ConfigureServices(services =>
-            {
-                services.RemoveAll<DbContextOptions<AppDbContext>>();
-                services.RemoveAll<DbContextOptions>();
-                services.RemoveAll<AppDbContext>();
-                services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-
-                services.AddDbContext<AppDbContext>(
-                    options => options.UseInMemoryDatabase(_databaseName),
-                    contextLifetime: ServiceLifetime.Scoped,
-                    optionsLifetime: ServiceLifetime.Singleton);
-
-                services.RemoveAll<IApplicationErrorStore>();
-                services.AddSingleton<IApplicationErrorStore>(ErrorStore);
-
-                services.RemoveAll<IFileStorage>();
-                services.AddSingleton<IFileStorage>(FileStorage);
-            });
-        }
-    }
-
-    private sealed class StubControllableFileStorage : IFileStorage
-    {
-        public Exception? UploadException { get; set; }
-
-        public Task<string> UploadAsync(Stream file, string key, string contentType)
-        {
-            if (UploadException is not null)
-            {
-                throw UploadException;
-            }
-
-            return Task.FromResult(key);
-        }
-
-        public Task<string> UpdateAsync(Stream file, string key, string contentType) => Task.FromResult(key);
-        public Task DeleteAsync(string key) => Task.CompletedTask;
-        public Task<StoredFile> DownloadAsync(string key) => throw new NotImplementedException();
-    }
 }
