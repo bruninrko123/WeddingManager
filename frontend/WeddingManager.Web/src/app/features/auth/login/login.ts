@@ -22,6 +22,7 @@ export class LoginComponent {
 
   readonly inviteToken = this.route.snapshot.queryParamMap.get('inviteToken')?.trim() ?? '';
   readonly invitedEmail = this.route.snapshot.queryParamMap.get('email')?.trim() ?? '';
+  readonly joinCode = this.route.snapshot.queryParamMap.get('joinCode')?.trim() ?? '';
 
   readonly loginForm = new FormGroup({
     email: new FormControl(this.invitedEmail, {
@@ -50,6 +51,12 @@ export class LoginComponent {
       next: () => {
         if (!this.inviteToken) {
           this.isSubmitting = false;
+          if (this.joinCode) {
+            void this.router.navigate(['/join'], {
+              queryParams: { code: this.joinCode, submit: '1' },
+            });
+            return;
+          }
           void this.router.navigate(['/weddings']);
           return;
         }

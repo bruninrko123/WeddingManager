@@ -104,6 +104,7 @@ public class ServiceExceptionMappingTests
         public Task<Wedding> AddAsync(Wedding wedding) => throw new NotImplementedException();
         public Task<Wedding> AddWithOwnerAsync(Wedding wedding, Guid ownerUserId) => throw new NotImplementedException();
         public Task<Wedding?> GetByIdAsync(Guid id) => Task.FromResult<Wedding?>(null);
+        public Task<Wedding?> GetByShareLinkCodeAsync(string code) => Task.FromResult<Wedding?>(null);
         public Task<IEnumerable<Wedding>> GetAllAsync() => throw new NotImplementedException();
         public Task<IEnumerable<(Wedding Wedding, WeddingRole Role)>> GetAllByUserIdAsync(Guid userId) => throw new NotImplementedException();
         public Task<Wedding> UpdateAsync(Wedding wedding) => throw new NotImplementedException();

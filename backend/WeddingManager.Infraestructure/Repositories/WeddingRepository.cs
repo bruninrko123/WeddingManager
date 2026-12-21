@@ -53,6 +53,12 @@ namespace WeddingManager.Infraestructure.Repositories
         }
 
         /// <inheritdoc />
+        public async Task<Wedding?> GetByShareLinkCodeAsync(string code)
+        {
+            return await _context.Weddings.FirstOrDefaultAsync(w => w.ShareLinkCode == code);
+        }
+
+        /// <inheritdoc />
         public async Task<IEnumerable<Wedding>> GetAllAsync()
         {
             return await _context.Weddings.ToListAsync();

@@ -25,6 +25,138 @@
     <p class="save-note feedback-banner" role="status">{{ memberNotice() }}</p>
   }
 
+  @if (isOwner()) {
+    <section class="surface-card invite-panel" aria-labelledby="share-link-heading">
+      <div class="invite-link-header">
+        <div class="invite-copy">
+          <p class="eyebrow">SHAREABLE INVITE LINK</p>
+          <h2 id="share-link-heading">Share a link with owner approval</h2>
+          <p class="invite-subcopy">
+            Anyone with this link can request to join. No access is granted until you approve them.
+          </p>
+        </div>
+        @if (shareLink(); as link) {
+          <span class="badge badge-role">{{ link.isEnabled ? 'Active' : 'Disabled' }}</span>
+        }
+      </div>
+
+      @if (isLoadingShareLink()) {
+        <div class="loading-state" role="status">Loading shareable link…</div>
+      } @else if (shareLink()?.isEnabled && shareLink()?.shareUrl; as shareUrl) {
+        <div class="invite-link-row">
+          <input
+            type="text"
+            class="invite-url-input"
+            [value]="shareUrl"
+            readonly
+            aria-label="Shareable invite link"
+          />
+          <button
+            class="button button-primary button-sm"
+            type="button"
+            (click)="copyShareLink(shareUrl)"
+          >
+            {{ copiedShareUrl() ? 'Copied!' : 'Copy Link' }}
+          </button>
+          <button
+            class="button button-secondary button-sm"
+            type="button"
+            [disabled]="isUpdatingShareLink()"
+            (click)="enableOrRotateShareLink()"
+          >
+            Reset Link
+          </button>
+          <button
+            class="button button-danger button-sm"
+            type="button"
+            [disabled]="isUpdatingShareLink()"
+            (click)="disableShareLink()"
+          >
+            Disable Link
+          </button>
+        </div>
+      } @else {
+        <button
+          class="button button-primary"
+          type="button"
+          [disabled]="isUpdatingShareLink()"
+          (click)="enableOrRotateShareLink()"
+        >
+          {{ isUpdatingShareLink() ? 'Generating…' : 'Generate Shareable Link' }}
+        </button>
+      }
+    </section>
+
+    @if (isLoadingJoinRequests() || joinRequests().length) {
+      <section class="pending-invites-section" aria-labelledby="join-requests-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">APPROVAL QUEUE</p>
+            <h2 id="join-requests-heading">Join requests</h2>
+          </div>
+          <span class="badge badge-role">{{ joinRequests().length }} pending</span>
+        </div>
+
+        @if (isLoadingJoinRequests()) {
+          <div class="loading-state" role="status">Loading join requests…</div>
+        } @else {
+          <ul class="divider-list pending-list" aria-label="Pending join requests">
+            @for (req of joinRequests(); track req.id) {
+              <li class="divider-row pending-row">
+                <div class="pending-email-row">
+                  <app-user-avatar
+                    [userId]="req.userId"
+                    [name]="req.userName"
+                    [hasProfileImage]="req.hasProfileImage"
+                    size="sm"
+                  ></app-user-avatar>
+                  <div class="pending-main">
+                    <div class="pending-email-row">
+                      <strong>{{ req.userName }}</strong>
+                      <span class="person-email">{{ req.userEmail }}</span>
+                    </div>
+                    <p class="role-summary">Requested {{ req.requestedAt | date: 'mediumDate' }}</p>
+                  </div>
+                </div>
+
+                <div class="pending-actions">
+                  <select
+                    class="role-select"
+                    [attr.aria-label]="'Role for ' + req.userName"
+                    [value]="getSelectedRequestRole(req.id)"
+                    (change)="onRequestRoleChange(req.id, $event)"
+                  >
+                    @for (role of assignableRoles(); track role) {
+                      <option [value]="role" [selected]="role === getSelectedRequestRole(req.id)">
+                        {{ permissionService.getRoleLabel(role) }}
+                      </option>
+                    }
+                  </select>
+                  <button
+                    class="button button-primary button-sm"
+                    type="button"
+                    [disabled]="approvingRequestId() === req.id"
+                    (click)="approveJoinRequest(req)"
+                  >
+                    {{ approvingRequestId() === req.id ? 'Approving…' : 'Approve' }}
+                  </button>
+                  <button
+                    class="button button-danger button-sm"
+                    type="button"
+                    [disabled]="rejectingRequestId() === req.id"
+                    (click)="rejectJoinRequest(req)"
+                  >
+                    {{ rejectingRequestId() === req.id ? 'Rejecting…' : 'Reject' }}
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+
   @if (canManageMembers()) {
     <section class="surface-card invite-panel" aria-labelledby="invite-heading">
       <div class="invite-copy">

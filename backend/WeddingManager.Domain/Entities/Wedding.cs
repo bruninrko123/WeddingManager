@@ -12,6 +12,10 @@ namespace WeddingManager.Domain.Entities
         public string Location { get; set; } = "";
         public decimal? PlannedBudget { get; set; }
 
+        public string? ShareLinkCode { get; set; }
+        public bool ShareLinkEnabled { get; set; }
+        public DateTime? ShareLinkUpdatedAt { get; set; }
+
 
         //Collection for WeddingTasks
         public ICollection<WeddingTask> WeddingTasks { get; set; } = new List<WeddingTask>();
@@ -21,6 +25,8 @@ namespace WeddingManager.Domain.Entities
         public ICollection<WeddingImage> WeddingImages { get; set; } = new List<WeddingImage>();
 
         public ICollection<Expense> Expenses { get; set; } = new List<Expense>();
+
+        public ICollection<WeddingJoinRequest> JoinRequests { get; set; } = new List<WeddingJoinRequest>();
 
     }
 }

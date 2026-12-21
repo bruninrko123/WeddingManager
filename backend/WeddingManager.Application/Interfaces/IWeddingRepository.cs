@@ -24,6 +24,11 @@ namespace WeddingManager.Application.Interfaces
         Task<Wedding?> GetByIdAsync(Guid id);
 
         /// <summary>
+        /// Finds a wedding by its active or stored shareable invite link code.
+        /// </summary>
+        Task<Wedding?> GetByShareLinkCodeAsync(string code);
+
+        /// <summary>
         /// Retrieves all weddings across the system.
         /// </summary>
         Task<IEnumerable<Wedding>> GetAllAsync();

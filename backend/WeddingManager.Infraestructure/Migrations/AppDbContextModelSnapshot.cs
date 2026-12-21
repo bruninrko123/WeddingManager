@@ -17,7 +17,7 @@ namespace WeddingManager.Infraestructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -277,10 +277,23 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Property<decimal?>("PlannedBudget")
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("ShareLinkCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("ShareLinkEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ShareLinkUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateOnly>("WeddingDate")
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ShareLinkCode")
+                        .IsUnique();
 
                     b.ToTable("Weddings");
                 });
@@ -380,6 +393,50 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.HasIndex("WeddingId", "Email");
 
                     b.ToTable("WeddingInvitations");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingJoinRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("AssignedRole")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WeddingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WeddingId", "UserId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 1");
+
+                    b.HasIndex("WeddingId", "Status", "RequestedAt");
+
+                    b.ToTable("WeddingJoinRequests");
                 });
 
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTask", b =>
@@ -612,6 +669,32 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("Wedding");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingJoinRequest", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.User", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WeddingManager.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
+                        .WithMany("JoinRequests")
+                        .HasForeignKey("WeddingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReviewedByUser");
+
+                    b.Navigation("User");
+
+                    b.Navigation("Wedding");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTask", b =>
                 {
                     b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
@@ -660,6 +743,8 @@ namespace WeddingManager.Infraestructure.Migrations
             modelBuilder.Entity("WeddingManager.Domain.Entities.Wedding", b =>
                 {
                     b.Navigation("Expenses");
+
+                    b.Navigation("JoinRequests");
 
                     b.Navigation("WeddingImages");
 

@@ -37,6 +37,8 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         public DbSet<WeddingInvitation> WeddingInvitations { get; set; }
 
+        public DbSet<WeddingJoinRequest> WeddingJoinRequests { get; set; }
+
         public DbSet<ApplicationError> ApplicationErrors { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -121,9 +123,17 @@ namespace WeddingManager.Infraestructure.Persistence;
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        modelBuilder.Entity<Wedding>()
-            .Property(w => w.PlannedBudget)
-            .HasColumnType("numeric(18,2)");
+        modelBuilder.Entity<Wedding>(entity =>
+        {
+            entity.Property(w => w.PlannedBudget)
+                .HasColumnType("numeric(18,2)");
+
+            entity.Property(w => w.ShareLinkCode)
+                .HasMaxLength(64);
+
+            entity.HasIndex(w => w.ShareLinkCode)
+                .IsUnique();
+        });
 
         modelBuilder.Entity<Expense>(entity =>
         {
@@ -183,6 +193,33 @@ namespace WeddingManager.Infraestructure.Persistence;
             entity.HasOne(i => i.InvitedByUser)
                 .WithMany()
                 .HasForeignKey(i => i.InvitedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WeddingJoinRequest>(entity =>
+        {
+            entity.Property(r => r.Status)
+                .HasDefaultValue(JoinRequestStatus.Pending)
+                .HasSentinel((JoinRequestStatus)0);
+
+            entity.HasIndex(r => new { r.WeddingId, r.Status, r.RequestedAt });
+            entity.HasIndex(r => new { r.WeddingId, r.UserId })
+                .IsUnique()
+                .HasFilter("\"Status\" = 1");
+
+            entity.HasOne(r => r.Wedding)
+                .WithMany(w => w.JoinRequests)
+                .HasForeignKey(r => r.WeddingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(r => r.ReviewedByUser)
+                .WithMany()
+                .HasForeignKey(r => r.ReviewedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

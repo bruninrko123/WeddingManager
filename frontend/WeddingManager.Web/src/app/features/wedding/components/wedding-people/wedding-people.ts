@@ -8,9 +8,11 @@ import { WeddingPermissionService } from '../../../../core/auth/wedding-permissi
 import { extractApiErrorMessage } from '../../../../core/errors/api-error';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { WeddingInvitation } from '../../models/wedding-invitation';
+import { WeddingJoinRequest, WeddingShareLink } from '../../models/wedding-join-link';
 import { WeddingMember } from '../../models/wedding-member';
 import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingInvitationService } from '../../services/wedding-invitation';
+import { WeddingJoinLinkService } from '../../services/wedding-join-link';
 import { WeddingMemberService } from '../../services/wedding-member';
 
 export interface InviteLinkBanner {
@@ -21,8 +23,8 @@ export interface InviteLinkBanner {
 }
 
 /**
- * Collaborator directory (`/weddings/:weddingId/people`) with email-locked invitations,
- * copyable invite links, pending invite management, and Owner/Partner role management.
+ * Collaborator directory (`/weddings/:weddingId/people`) with Owner-only shareable invite links
+ * and join-request approvals, email-locked invitations, and Owner/Partner role management.
  */
 @Component({
   selector: 'app-wedding-people',
@@ -36,13 +38,23 @@ export class WeddingPeopleComponent {
   private readonly authService = inject(AuthService);
   private readonly memberService = inject(WeddingMemberService);
   private readonly invitationService = inject(WeddingInvitationService);
+  private readonly joinLinkService = inject(WeddingJoinLinkService);
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly members = signal<WeddingMember[]>([]);
   readonly pendingInvitations = signal<WeddingInvitation[]>([]);
+  readonly shareLink = signal<WeddingShareLink | null>(null);
+  readonly joinRequests = signal<WeddingJoinRequest[]>([]);
+  readonly selectedRequestRoles = signal<Record<string, WeddingRole>>({});
   readonly isLoadingMembers = signal(false);
   readonly isLoadingInvitations = signal(false);
+  readonly isLoadingShareLink = signal(false);
+  readonly isUpdatingShareLink = signal(false);
+  readonly isLoadingJoinRequests = signal(false);
+  readonly approvingRequestId = signal<string | null>(null);
+  readonly rejectingRequestId = signal<string | null>(null);
+  readonly copiedShareUrl = signal(false);
   readonly memberError = signal('');
   readonly memberNotice = signal('');
   readonly isInviting = signal(false);
@@ -54,6 +66,9 @@ export class WeddingPeopleComponent {
 
   readonly WeddingRole = WeddingRole;
 
+  readonly isOwner = computed(
+    () => this.weddingContext.currentUserRole() === WeddingRole.Owner,
+  );
   readonly canManageMembers = computed(() =>
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ManageMembers'),
   );
@@ -81,11 +96,20 @@ export class WeddingPeopleComponent {
         : (this.assignableRoles()[0] ?? WeddingRole.Member);
       this.inviteForm.controls.role.setValue(defaultRole);
       this.inviteLinkBanner.set(null);
+      this.copiedShareUrl.set(false);
       this.loadMembers(wedding.id);
       if (this.canManageMembers()) {
         this.loadPendingInvitations(wedding.id);
       } else {
         this.pendingInvitations.set([]);
+      }
+      if (this.isOwner()) {
+        this.loadShareLink(wedding.id);
+        this.loadJoinRequests(wedding.id);
+      } else {
+        this.shareLink.set(null);
+        this.joinRequests.set([]);
+        this.selectedRequestRoles.set({});
       }
     });
   }
@@ -297,6 +321,192 @@ export class WeddingPeopleComponent {
       error: (err: unknown) => {
         this.confirmingRemoveId.set(null);
         this.memberError.set(extractApiErrorMessage(err, 'Could not remove member.'));
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** Enables or rotates the wedding's reusable shareable invite link (Owner only). */
+  enableOrRotateShareLink(): void {
+    const weddingId = this.weddingContext.activeWeddingId();
+    if (!weddingId || !this.isOwner() || this.isUpdatingShareLink()) return;
+
+    const wasEnabled = Boolean(this.shareLink()?.isEnabled);
+    this.isUpdatingShareLink.set(true);
+    this.copiedShareUrl.set(false);
+    this.memberError.set('');
+    this.memberNotice.set('');
+
+    this.joinLinkService.enableOrRotateShareLink(weddingId).subscribe({
+      next: (link) => {
+        this.shareLink.set(link);
+        this.isUpdatingShareLink.set(false);
+        this.memberNotice.set(
+          wasEnabled
+            ? 'Shareable link reset. The previous link no longer works.'
+            : 'Shareable link enabled. Anyone with it will need your approval to join.',
+        );
+        this.changeDetector.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.isUpdatingShareLink.set(false);
+        this.memberError.set(
+          extractApiErrorMessage(err, 'Could not update the shareable invite link.'),
+        );
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** Disables and clears the wedding's reusable shareable invite link (Owner only). */
+  disableShareLink(): void {
+    const weddingId = this.weddingContext.activeWeddingId();
+    if (!weddingId || !this.isOwner() || this.isUpdatingShareLink()) return;
+
+    this.isUpdatingShareLink.set(true);
+    this.copiedShareUrl.set(false);
+    this.memberError.set('');
+    this.memberNotice.set('');
+
+    this.joinLinkService.disableShareLink(weddingId).subscribe({
+      next: () => {
+        this.shareLink.set({
+          weddingId,
+          isEnabled: false,
+          shareUrl: null,
+          updatedAt: new Date().toISOString(),
+        });
+        this.isUpdatingShareLink.set(false);
+        this.memberNotice.set('Shareable link disabled.');
+        this.changeDetector.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.isUpdatingShareLink.set(false);
+        this.memberError.set(
+          extractApiErrorMessage(err, 'Could not disable the shareable invite link.'),
+        );
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** Copies the active shareable invite link to the clipboard. */
+  async copyShareLink(url: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(url);
+      this.copiedShareUrl.set(true);
+      this.changeDetector.markForCheck();
+    } catch {
+      this.memberError.set('Could not copy automatically. Please copy the link manually.');
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  getSelectedRequestRole(requestId: string): WeddingRole {
+    return this.selectedRequestRoles()[requestId] ?? WeddingRole.Member;
+  }
+
+  onRequestRoleChange(requestId: string, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const role = Number(select.value) as WeddingRole;
+    this.selectedRequestRoles.update((map) => ({ ...map, [requestId]: role }));
+  }
+
+  /** Approves a pending join request with the selected role and updates the directory live. */
+  approveJoinRequest(request: WeddingJoinRequest): void {
+    const weddingId = this.weddingContext.activeWeddingId();
+    if (!weddingId || !this.isOwner() || this.approvingRequestId() === request.id) return;
+
+    const role = this.getSelectedRequestRole(request.id);
+    this.approvingRequestId.set(request.id);
+    this.memberError.set('');
+    this.memberNotice.set('');
+
+    this.joinLinkService.approveJoinRequest(weddingId, request.id, { role }).subscribe({
+      next: (newMember) => {
+        this.approvingRequestId.set(null);
+        this.joinRequests.update((list) => list.filter((item) => item.id !== request.id));
+        this.selectedRequestRoles.update((map) => {
+          const next = { ...map };
+          delete next[request.id];
+          return next;
+        });
+        this.members.update((list) =>
+          [...list.filter((m) => m.userId !== newMember.userId), newMember].sort(
+            (a, b) => a.role - b.role || a.joinedAt.localeCompare(b.joinedAt),
+          ),
+        );
+        this.memberNotice.set(
+          `Approved ${newMember.name} as ${this.permissionService.getRoleLabel(newMember.role)}.`,
+        );
+        this.changeDetector.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.approvingRequestId.set(null);
+        this.memberError.set(extractApiErrorMessage(err, 'Could not approve join request.'));
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** Rejects a pending join request without granting any access. */
+  rejectJoinRequest(request: WeddingJoinRequest): void {
+    const weddingId = this.weddingContext.activeWeddingId();
+    if (!weddingId || !this.isOwner() || this.rejectingRequestId() === request.id) return;
+
+    this.rejectingRequestId.set(request.id);
+    this.memberError.set('');
+    this.memberNotice.set('');
+
+    this.joinLinkService.rejectJoinRequest(weddingId, request.id).subscribe({
+      next: () => {
+        this.rejectingRequestId.set(null);
+        this.joinRequests.update((list) => list.filter((item) => item.id !== request.id));
+        this.selectedRequestRoles.update((map) => {
+          const next = { ...map };
+          delete next[request.id];
+          return next;
+        });
+        this.memberNotice.set(`Rejected join request from ${request.userName}.`);
+        this.changeDetector.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.rejectingRequestId.set(null);
+        this.memberError.set(extractApiErrorMessage(err, 'Could not reject join request.'));
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  private loadShareLink(weddingId: string): void {
+    this.isLoadingShareLink.set(true);
+    this.joinLinkService.getShareLink(weddingId).subscribe({
+      next: (link) => {
+        this.shareLink.set(link);
+        this.isLoadingShareLink.set(false);
+        this.changeDetector.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.isLoadingShareLink.set(false);
+        this.memberError.set(
+          extractApiErrorMessage(err, 'Could not load the shareable invite link.'),
+        );
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  private loadJoinRequests(weddingId: string): void {
+    this.isLoadingJoinRequests.set(true);
+    this.joinLinkService.getPendingJoinRequests(weddingId).subscribe({
+      next: (requests) => {
+        this.joinRequests.set(requests);
+        this.isLoadingJoinRequests.set(false);
+        this.changeDetector.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.isLoadingJoinRequests.set(false);
+        this.memberError.set(extractApiErrorMessage(err, 'Could not load join requests.'));
         this.changeDetector.markForCheck();
       },
     });

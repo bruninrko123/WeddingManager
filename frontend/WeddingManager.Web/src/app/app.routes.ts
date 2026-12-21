@@ -35,6 +35,11 @@ export const routes: Routes = [
       import('./features/auth/invite-accept/invite-accept').then((m) => m.InviteAcceptComponent),
   },
   {
+    path: 'join',
+    loadComponent: () =>
+      import('./features/auth/join-link/join-link').then((m) => m.JoinLinkComponent),
+  },
+  {
     path: 'account',
     loadComponent: () => import('./features/account/account').then((m) => m.AccountComponent),
     canActivate: [authGuard],

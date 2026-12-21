@@ -389,6 +389,8 @@ public class ServiceDiagnosticsTests
         }
 
         public Task<Wedding?> GetByIdAsync(Guid id) => Task.FromResult(_weddings.GetValueOrDefault(id));
+        public Task<Wedding?> GetByShareLinkCodeAsync(string code)
+            => Task.FromResult(_weddings.Values.FirstOrDefault(w => w.ShareLinkCode == code));
         public Task<IEnumerable<Wedding>> GetAllAsync() => Task.FromResult<IEnumerable<Wedding>>(_weddings.Values);
         public Task<IEnumerable<(Wedding Wedding, WeddingRole Role)>> GetAllByUserIdAsync(Guid userId) => throw new NotImplementedException();
         public Task<Wedding> UpdateAsync(Wedding wedding) => Task.FromResult(wedding);

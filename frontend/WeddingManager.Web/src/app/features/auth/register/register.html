@@ -30,6 +30,10 @@
         <p class="save-note" role="status">
           Create your WedPilot account to accept your wedding invitation.
         </p>
+      } @else if (joinCode) {
+        <p class="save-note" role="status">
+          Create your WedPilot account to request access to the wedding workspace.
+        </p>
       }
 
       @if (errorMessage) {
@@ -93,7 +97,13 @@
         Already have an account?
         <a
           routerLink="/login"
-          [queryParams]="inviteToken ? { inviteToken: inviteToken, email: invitedEmail || null } : null"
+          [queryParams]="
+            inviteToken
+              ? { inviteToken: inviteToken, email: invitedEmail || null }
+              : joinCode
+                ? { joinCode: joinCode }
+                : null
+          "
         >
           Sign in
         </a>
