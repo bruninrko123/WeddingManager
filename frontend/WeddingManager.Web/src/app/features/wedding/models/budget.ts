@@ -141,6 +141,24 @@ export function splitExpenseAmount(
   });
 }
 
+/**
+ * Shifts each installment's due date monthly starting at `firstDueDate`,
+ * preserving amounts, payment status, paid dates, and notes.
+ */
+export function recalculateInstallmentDates(
+  rows: ExpenseInstallmentInput[],
+  firstDueDate: string,
+): ExpenseInstallmentInput[] {
+  const [y, m, d] = (firstDueDate || new Date().toISOString().slice(0, 10))
+    .split('-')
+    .map(Number);
+
+  return rows.map((row, index) => ({
+    ...row,
+    dueDate: addMonthsClamped(y, m - 1, d, index),
+  }));
+}
+
 function addMonthsClamped(year: number, monthIndex: number, day: number, monthsToAdd: number): string {
   const targetMonthTotal = monthIndex + monthsToAdd;
   const targetYear = year + Math.floor(targetMonthTotal / 12);

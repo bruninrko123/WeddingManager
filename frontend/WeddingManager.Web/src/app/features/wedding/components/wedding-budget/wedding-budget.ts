@@ -21,6 +21,7 @@ import {
   ExpenseType,
   SaveExpensePayload,
   UpcomingInstallment,
+  recalculateInstallmentDates,
   splitExpenseAmount,
 } from '../../models/budget';
 import { BudgetService } from '../../services/budget';
@@ -76,6 +77,7 @@ export class WeddingBudgetComponent {
   autoSplitCount = 3;
   firstInstallmentDate = new Date().toISOString().slice(0, 10);
   installmentRows: ExpenseInstallmentInput[] = [];
+  private hasCustomInstallmentEdits = false;
 
   readonly ExpenseStatus = ExpenseStatus;
   readonly ExpenseType = ExpenseType;
@@ -254,6 +256,7 @@ export class WeddingBudgetComponent {
     this.autoSplitCount = 3;
     this.firstInstallmentDate = new Date().toISOString().slice(0, 10);
     this.installmentRows = [];
+    this.hasCustomInstallmentEdits = false;
     this.modalError.set('');
     this.isModalOpen.set(true);
   }
@@ -281,9 +284,11 @@ export class WeddingBudgetComponent {
         paidDate: inst.paidDate,
         notes: inst.notes,
       }));
+      this.hasCustomInstallmentEdits = true;
     } else {
       this.paymentMode = 'one-time';
       this.installmentRows = [];
+      this.hasCustomInstallmentEdits = false;
     }
 
     this.isModalOpen.set(true);
@@ -297,11 +302,104 @@ export class WeddingBudgetComponent {
   setPaymentMode(mode: 'one-time' | 'installments'): void {
     this.paymentMode = mode;
     if (mode === 'installments' && this.installmentRows.length === 0) {
-      this.applyAutoSplit();
+      const parsedTotal = Number(this.formTotalAmount);
+      const safeTotal = !Number.isNaN(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
+      const requestedCount = Number(this.autoSplitCount);
+      const safeCount =
+        Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 48
+          ? requestedCount
+          : 3;
+      this.autoSplitCount = safeCount;
+      this.installmentRows = splitExpenseAmount(
+        safeTotal,
+        safeCount,
+        this.firstInstallmentDate || new Date().toISOString().slice(0, 10),
+      );
+      this.hasCustomInstallmentEdits = false;
+      this.modalError.set('');
+      this.changeDetector.markForCheck();
     }
   }
 
+  onAutoSplitCountChange(value: number | string | null): void {
+    this.autoSplitCount = value as number;
+    if (value === '' || value === null) {
+      return;
+    }
+
+    const count = Number(value);
+    if (Number.isInteger(count) && count >= 1 && count <= 48) {
+      const parsedTotal = Number(this.formTotalAmount);
+      const safeTotal = !Number.isNaN(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
+      this.installmentRows = splitExpenseAmount(
+        safeTotal,
+        count,
+        this.firstInstallmentDate || new Date().toISOString().slice(0, 10),
+      );
+      this.hasCustomInstallmentEdits = false;
+      this.modalError.set('');
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  onTotalAmountChange(value: string): void {
+    this.formTotalAmount = value;
+    if (this.paymentMode !== 'installments') {
+      return;
+    }
+
+    const total = Number(value);
+    if (Number.isNaN(total) || total <= 0) {
+      return;
+    }
+
+    if (
+      this.installmentRows.length === 0 ||
+      !this.hasCustomInstallmentEdits ||
+      this.installmentRows.every((r) => Number(r.amount) === 0)
+    ) {
+      const requestedCount = Number(this.autoSplitCount);
+      const targetCount =
+        Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 48
+          ? requestedCount
+          : Math.max(1, this.installmentRows.length || 3);
+      this.installmentRows = splitExpenseAmount(
+        total,
+        targetCount,
+        this.firstInstallmentDate || new Date().toISOString().slice(0, 10),
+      );
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  onFirstInstallmentDateChange(value: string): void {
+    this.firstInstallmentDate = value;
+    if (
+      this.paymentMode === 'installments' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      this.installmentRows.length > 0
+    ) {
+      this.installmentRows = recalculateInstallmentDates(this.installmentRows, value);
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  markCustomInstallmentEdit(): void {
+    this.hasCustomInstallmentEdits = true;
+  }
+
   applyAutoSplit(): void {
+    const count = Number(this.autoSplitCount);
+    if (
+      this.autoSplitCount === null ||
+      (this.autoSplitCount as unknown) === '' ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > 48
+    ) {
+      this.modalError.set('Enter between 1 and 48 installments.');
+      return;
+    }
     const total = Number(this.formTotalAmount);
     if (Number.isNaN(total) || total <= 0) {
       this.modalError.set('Enter a valid total amount before splitting into installments.');
@@ -310,9 +408,11 @@ export class WeddingBudgetComponent {
     this.modalError.set('');
     this.installmentRows = splitExpenseAmount(
       total,
-      this.autoSplitCount,
+      count,
       this.firstInstallmentDate || new Date().toISOString().slice(0, 10),
     );
+    this.hasCustomInstallmentEdits = false;
+    this.changeDetector.markForCheck();
   }
 
   get installmentSum(): number {
@@ -343,6 +443,17 @@ export class WeddingBudgetComponent {
 
     let installments: ExpenseInstallmentInput[] | null = null;
     if (this.paymentMode === 'installments') {
+      const requestedCount = Number(this.autoSplitCount);
+      if (
+        this.autoSplitCount === null ||
+        (this.autoSplitCount as unknown) === '' ||
+        !Number.isInteger(requestedCount) ||
+        requestedCount < 1 ||
+        requestedCount > 48
+      ) {
+        this.modalError.set('Enter between 1 and 48 installments.');
+        return;
+      }
       if (this.installmentRows.length === 0) {
         this.modalError.set('Generate or add at least one installment.');
         return;

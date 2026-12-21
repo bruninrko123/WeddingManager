@@ -393,7 +393,8 @@
                 type="number"
                 min="0.01"
                 step="0.01"
-                [(ngModel)]="formTotalAmount"
+                [ngModel]="formTotalAmount"
+                (ngModelChange)="onTotalAmountChange($event)"
                 placeholder="0.00"
               />
             </div>
@@ -457,9 +458,10 @@
                       id="split-count"
                       name="autoSplitCount"
                       type="number"
-                      min="2"
+                      min="1"
                       max="48"
-                      [(ngModel)]="autoSplitCount"
+                      [ngModel]="autoSplitCount"
+                      (ngModelChange)="onAutoSplitCountChange($event)"
                     />
                   </div>
                   <div class="field">
@@ -468,7 +470,8 @@
                       id="split-start"
                       name="firstInstallmentDate"
                       type="date"
-                      [(ngModel)]="firstInstallmentDate"
+                      [ngModel]="firstInstallmentDate"
+                      (ngModelChange)="onFirstInstallmentDateChange($event)"
                     />
                   </div>
                   <button
@@ -491,12 +494,14 @@
                           step="0.01"
                           [name]="'instAmt' + $index"
                           [(ngModel)]="row.amount"
+                          (change)="markCustomInstallmentEdit()"
                           aria-label="Installment amount"
                         />
                         <input
                           type="date"
                           [name]="'instDue' + $index"
                           [(ngModel)]="row.dueDate"
+                          (change)="markCustomInstallmentEdit()"
                           aria-label="Installment due date"
                         />
                         <label class="inst-paid-toggle">
@@ -504,6 +509,7 @@
                             type="checkbox"
                             [name]="'instPaid' + $index"
                             [(ngModel)]="row.isPaid"
+                            (change)="markCustomInstallmentEdit()"
                           />
                           <span>Paid</span>
                         </label>

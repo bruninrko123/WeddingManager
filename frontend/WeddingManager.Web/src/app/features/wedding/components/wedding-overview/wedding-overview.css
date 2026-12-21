@@ -120,20 +120,6 @@
   font-weight: 600;
 }
 
-.progress-track {
-  height: 8px;
-  margin-top: 12px;
-  border-radius: 999px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--sage);
-  transition: width 200ms ease;
-}
-
 .quick-actions {
   display: flex;
   flex-wrap: wrap;
@@ -151,60 +137,11 @@
   margin-bottom: 14px;
 }
 
-.section-link {
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.section-link:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
-}
-
 .task-row {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-}
-
-.task-check {
-  position: relative;
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-}
-
-.task-check input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.task-check span {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  color: transparent;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
-}
-
-.task-check input:checked + span {
-  border-color: var(--sage);
-  background: var(--sage);
-  color: #ffffff;
-  transform: scale(1.04);
 }
 
 .task-copy strong {
@@ -269,18 +206,6 @@
   white-space: nowrap;
 }
 
-.section-muted,
-.section-empty {
-  padding: 20px 0 6px;
-  color: var(--muted);
-  font-size: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.section-empty p {
-  margin: 0 0 12px;
-}
-
 .budget-overview-card {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
@@ -304,28 +229,7 @@
 
 .donut-track,
 .donut-fill {
-  fill: none;
   stroke-width: 9;
-}
-
-.donut-track {
-  stroke: var(--line);
-}
-
-.donut-fill {
-  stroke-linecap: round;
-}
-
-.ring-sage {
-  stroke: var(--sage);
-}
-
-.ring-amber {
-  stroke: var(--amber);
-}
-
-.ring-danger {
-  stroke: var(--danger);
 }
 
 .budget-overview-donut strong {
@@ -380,8 +284,7 @@
   .hero-copy {
     padding: 22px 20px;
   }
-  .budget-overview-card,
-  .task-row {
+  .budget-overview-card {
     grid-template-columns: 1fr;
   }
   .task-row {
