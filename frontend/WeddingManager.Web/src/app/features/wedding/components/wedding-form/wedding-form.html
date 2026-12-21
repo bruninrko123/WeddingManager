@@ -1,36 +1,36 @@
 <form [formGroup]="weddingForm" (ngSubmit)="onSubmit()" novalidate>
   <div class="form-grid">
     <div class="field field-wide">
-      <label for="wedding-name">Couple or celebration name</label>
+      <label for="wedding-name">{{ 'weddingForm.nameLabel' | t }}</label>
       <input
         id="wedding-name"
         type="text"
         formControlName="name"
-        placeholder="e.g. Bruno &amp; Thamara"
+        [placeholder]="'weddingForm.namePlaceholder' | t"
         autocomplete="off"
       />
       @if (weddingForm.controls.name.touched && weddingForm.controls.name.invalid) {
-        <span class="field-error">Add a name for this wedding.</span>
+        <span class="field-error">{{ 'weddingForm.nameError' | t }}</span>
       }
     </div>
     <div class="field">
-      <label for="wedding-date">Wedding date</label>
+      <label for="wedding-date">{{ 'weddingForm.dateLabel' | t }}</label>
       <input id="wedding-date" type="date" formControlName="weddingDate" />
       @if (weddingForm.controls.weddingDate.touched && weddingForm.controls.weddingDate.invalid) {
-        <span class="field-error">Choose a date.</span>
+        <span class="field-error">{{ 'weddingForm.dateError' | t }}</span>
       }
     </div>
     <div class="field">
-      <label for="wedding-location">Location</label>
+      <label for="wedding-location">{{ 'weddingForm.locationLabel' | t }}</label>
       <input
         id="wedding-location"
         type="text"
         formControlName="location"
-        placeholder="City or venue"
+        [placeholder]="'weddingForm.locationPlaceholder' | t"
         autocomplete="off"
       />
       @if (weddingForm.controls.location.touched && weddingForm.controls.location.invalid) {
-        <span class="field-error">Add a location.</span>
+        <span class="field-error">{{ 'weddingForm.locationError' | t }}</span>
       }
     </div>
   </div>
@@ -38,9 +38,11 @@
     <p class="form-error" role="alert">{{ errorMessage }}</p>
   }
   <div class="form-actions">
-    <button class="button button-secondary" type="button" (click)="cancelled.emit()">Cancel</button>
+    <button class="button button-secondary" type="button" (click)="cancelled.emit()">
+      {{ 'common.cancel' | t }}
+    </button>
     <button class="button button-primary" type="submit" [disabled]="isSaving">
-      {{ isSaving ? 'Saving…' : wedding ? 'Save changes' : 'Create wedding' }}
+      {{ isSaving ? ('common.saving' | t) : wedding ? ('common.saveChanges' | t) : ('weddingForm.create' | t) }}
     </button>
   </div>
 </form>

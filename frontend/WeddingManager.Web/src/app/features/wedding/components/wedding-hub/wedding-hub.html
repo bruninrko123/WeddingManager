@@ -7,10 +7,11 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </a>
 
     <div class="hub-user">
+      <app-language-switcher variant="default"></app-language-switcher>
       @if (authService.currentUser(); as user) {
         <a class="hub-account-link" routerLink="/account">
           <app-user-avatar
@@ -19,27 +20,27 @@
             [hasProfileImage]="!!user.hasProfileImage"
             size="sm"
           ></app-user-avatar>
-          <span>My account · {{ user.name }}</span>
+          <span>{{ 'hub.myAccountUser' | t: { name: user.name } }}</span>
         </a>
       }
       <button class="button button-secondary button-sm" type="button" (click)="signOut()">
-        Sign out
+        {{ 'common.signOut' | t }}
       </button>
     </div>
   </header>
 
   <section class="hub-header">
     <div>
-      <p class="eyebrow">THE PLANNING DESK</p>
-      <h1>Your weddings</h1>
-      <p class="hub-subtitle">Select a celebration workspace or start a new one.</p>
+      <p class="eyebrow">{{ 'hub.eyebrow' | t }}</p>
+      <h1>{{ 'hub.title' | t }}</h1>
+      <p class="hub-subtitle">{{ 'hub.subtitle' | t }}</p>
     </div>
     <button
       class="button button-primary"
       type="button"
       (click)="isCreateOpen = !isCreateOpen"
     >
-      {{ isCreateOpen ? 'Close form' : '+ New wedding' }}
+      {{ isCreateOpen ? ('hub.closeForm' | t) : ('hub.newWedding' | t) }}
     </button>
   </section>
 
@@ -51,13 +52,13 @@
     <section class="form-panel" aria-labelledby="create-wedding-heading">
       <div class="section-heading hub-form-heading">
         <div>
-          <p class="eyebrow">A NEW BEGINNING</p>
-          <h2 id="create-wedding-heading">Create a wedding</h2>
+          <p class="eyebrow">{{ 'hub.createEyebrow' | t }}</p>
+          <h2 id="create-wedding-heading">{{ 'hub.createTitle' | t }}</h2>
         </div>
         <button
           class="icon-button"
           type="button"
-          aria-label="Close form"
+          [attr.aria-label]="'common.closeForm' | t"
           (click)="isCreateOpen = false"
         >
           ×
@@ -72,9 +73,9 @@
   }
 
   @if (weddingContext.isLoading() && !weddingContext.weddings().length) {
-    <div class="loading-state" role="status">Gathering your weddings…</div>
+    <div class="loading-state" role="status">{{ 'hub.loading' | t }}</div>
   } @else if (weddingContext.weddings().length) {
-    <section class="hub-grid" aria-label="Wedding workspaces">
+    <section class="hub-grid" [attr.aria-label]="'hub.workspacesAria' | t">
       @for (wedding of weddingContext.weddings(); track wedding.id) {
         <article class="wedding-card">
           <div class="card-top">
@@ -85,13 +86,13 @@
           </div>
           <h2>{{ wedding.name }}</h2>
           <p class="card-meta">
-            {{ wedding.weddingDate ? (wedding.weddingDate | date: 'longDate') : 'Date TBD' }}
+            {{ wedding.weddingDate ? (wedding.weddingDate | lDate: 'longDate') : ('common.dateTbd' | t) }}
             @if (wedding.location) {
               <span> · {{ wedding.location }}</span>
             }
           </p>
           <a class="card-link" [routerLink]="['/weddings', wedding.id, 'overview']">
-            Open workspace →
+            {{ 'hub.openWorkspace' | t }}
           </a>
         </article>
       }
@@ -99,10 +100,10 @@
   } @else if (!isCreateOpen) {
     <section class="hub-empty">
       <span class="empty-mark" aria-hidden="true">✳</span>
-      <h2>Start with the day you are dreaming of.</h2>
-      <p>Create your first wedding workspace or ask an owner to invite your email.</p>
+      <h2>{{ 'hub.emptyTitle' | t }}</h2>
+      <p>{{ 'hub.emptyBody' | t }}</p>
       <button class="button button-primary" type="button" (click)="isCreateOpen = true">
-        + Create your first wedding
+        {{ 'hub.emptyCta' | t }}
       </button>
     </section>
   }

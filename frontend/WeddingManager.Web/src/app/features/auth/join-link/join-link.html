@@ -7,86 +7,88 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </div>
     <div class="auth-editorial">
-      <p class="auth-kicker">SHAREABLE INVITE LINK</p>
-      <h1>Plan the day together, with owner approval.</h1>
-      <p>
-        Anyone with a shareable link can ask to join. The wedding owner reviews every request and
-        chooses the right role before access is granted.
-      </p>
+      <p class="auth-kicker">{{ 'join.kicker' | t }}</p>
+      <h1>{{ 'join.heroTitle' | t }}</h1>
+      <p>{{ 'join.heroBody' | t }}</p>
     </div>
-    <p class="auth-footnote">Private details stay hidden until a request is approved.</p>
+    <p class="auth-footnote">{{ 'join.footnote' | t }}</p>
   </aside>
 
   <main class="auth-main">
     <section class="auth-card join-card" aria-labelledby="join-link-heading">
+      <div class="auth-lang-bar">
+        <app-language-switcher variant="subtle" [persistToAccount]="false"></app-language-switcher>
+      </div>
       @switch (pageState()) {
         @case ('loading') {
-          <p class="eyebrow">CHECKING LINK</p>
-          <h2 id="join-link-heading">Loading invite link…</h2>
-          <p class="auth-subtitle">Checking whether this wedding link is still active.</p>
+          <p class="eyebrow">{{ 'join.checkingEyebrow' | t }}</p>
+          <h2 id="join-link-heading">{{ 'join.loadingTitle' | t }}</h2>
+          <p class="auth-subtitle">{{ 'join.loadingSubtitle' | t }}</p>
         }
         @case ('inactive') {
-          <p class="eyebrow">LINK UNAVAILABLE</p>
-          <h2 id="join-link-heading">Invite link disabled or invalid</h2>
+          <p class="eyebrow">{{ 'join.unavailableEyebrow' | t }}</p>
+          <h2 id="join-link-heading">{{ 'join.unavailableTitle' | t }}</h2>
           <p class="notice" role="alert">
-            {{ errorMessage() || 'This invite link is no longer active. Ask the wedding owner for a fresh link.' }}
+            {{ errorMessage() || ('join.inactiveDefault' | t) }}
           </p>
           <div class="join-actions">
             @if (authService.isAuthenticated()) {
-              <a class="button button-primary auth-submit" routerLink="/weddings">Go to my weddings</a>
+              <a class="button button-primary auth-submit" routerLink="/weddings">
+                {{ 'auth.goToMyWeddings' | t }}
+              </a>
             } @else {
-              <a class="button button-primary auth-submit" routerLink="/login">Go to sign in</a>
+              <a class="button button-primary auth-submit" routerLink="/login">
+                {{ 'auth.goToSignIn' | t }}
+              </a>
             }
           </div>
         }
         @case ('submitted') {
-          <p class="eyebrow">REQUEST SENT</p>
-          <h2 id="join-link-heading">Request Sent — Waiting for Owner Approval</h2>
+          <p class="eyebrow">{{ 'join.submittedEyebrow' | t }}</p>
+          <h2 id="join-link-heading">{{ 'join.submittedTitle' | t }}</h2>
           <p class="auth-subtitle">
-            Your request to join <strong>{{ weddingName() }}</strong> is waiting for the wedding
-            owner to approve it and assign your role.
+            {{ 'join.submittedBody' | t: { weddingName: weddingName() } }}
           </p>
           <div class="join-summary-box" role="status">
-            <p class="join-note">
-              You don't have access to the workspace yet. Once approved, it will appear in your
-              weddings list automatically.
-            </p>
+            <p class="join-note">{{ 'join.submittedNote' | t }}</p>
           </div>
           <div class="join-actions">
-            <a class="button button-primary auth-submit" routerLink="/weddings">Go to my weddings</a>
+            <a class="button button-primary auth-submit" routerLink="/weddings">
+              {{ 'auth.goToMyWeddings' | t }}
+            </a>
           </div>
         }
         @case ('already-pending') {
-          <p class="eyebrow">APPROVAL PENDING</p>
-          <h2 id="join-link-heading">Request Already Pending</h2>
+          <p class="eyebrow">{{ 'join.pendingEyebrow' | t }}</p>
+          <h2 id="join-link-heading">{{ 'join.pendingTitle' | t }}</h2>
           <p class="auth-subtitle">
-            You already asked to join <strong>{{ weddingName() }}</strong>. Hang tight while the
-            wedding owner reviews your request.
+            {{ 'join.pendingBody' | t: { weddingName: weddingName() } }}
           </p>
           <div class="join-actions">
-            <a class="button button-primary auth-submit" routerLink="/weddings">Go to my weddings</a>
+            <a class="button button-primary auth-submit" routerLink="/weddings">
+              {{ 'auth.goToMyWeddings' | t }}
+            </a>
           </div>
         }
         @case ('already-member') {
-          <p class="eyebrow">ALREADY COLLABORATING</p>
-          <h2 id="join-link-heading">You're already a member</h2>
+          <p class="eyebrow">{{ 'join.memberEyebrow' | t }}</p>
+          <h2 id="join-link-heading">{{ 'join.memberTitle' | t }}</h2>
           <p class="auth-subtitle">
-            Your account already has access to <strong>{{ weddingName() }}</strong>.
+            {{ 'join.memberBody' | t: { weddingName: weddingName() } }}
           </p>
           <div class="join-actions">
-            <a class="button button-primary auth-submit" routerLink="/weddings">Open my weddings</a>
+            <a class="button button-primary auth-submit" routerLink="/weddings">
+              {{ 'auth.openMyWeddings' | t }}
+            </a>
           </div>
         }
         @case ('ready') {
-          <p class="eyebrow">REQUEST TO JOIN</p>
+          <p class="eyebrow">{{ 'join.readyEyebrow' | t }}</p>
           <h2 id="join-link-heading">{{ weddingName() }}</h2>
-          <p class="auth-subtitle">
-            Send a request to collaborate on this wedding workspace. The owner will approve your
-            access and assign your role.
-          </p>
+          <p class="auth-subtitle">{{ 'join.readyBody' | t }}</p>
 
           @if (errorMessage()) {
             <p class="notice" role="alert">{{ errorMessage() }}</p>
@@ -95,8 +97,13 @@
           @if (authService.isAuthenticated()) {
             <div class="join-summary-box">
               <p class="join-meta">
-                Signed in as <strong>{{ authService.currentUser()?.name }}</strong>
-                ({{ authService.currentUser()?.email }})
+                {{
+                  'join.signedInAs'
+                    | t: {
+                      name: authService.currentUser()?.name ?? '',
+                      email: authService.currentUser()?.email ?? ''
+                    }
+                }}
               </p>
             </div>
             <div class="join-actions">
@@ -106,14 +113,14 @@
                 [disabled]="isSubmitting()"
                 (click)="requestToJoin()"
               >
-                {{ isSubmitting() ? 'Sending request…' : 'Request to Join' }}
+                {{ isSubmitting() ? ('join.submitting' | t) : ('join.submitButton' | t) }}
               </button>
               <button
                 class="button button-secondary auth-submit"
                 type="button"
                 (click)="switchAccount()"
               >
-                Sign out &amp; switch account
+                {{ 'auth.switchAccount' | t }}
               </button>
             </div>
           } @else {
@@ -123,14 +130,14 @@
                 routerLink="/register"
                 [queryParams]="{ joinCode: code }"
               >
-                Create account &amp; request access
+                {{ 'join.createAndRequest' | t }}
               </a>
               <a
                 class="button button-secondary auth-submit"
                 routerLink="/login"
                 [queryParams]="{ joinCode: code }"
               >
-                Sign in to request access
+                {{ 'join.signInAndRequest' | t }}
               </a>
             </div>
           }

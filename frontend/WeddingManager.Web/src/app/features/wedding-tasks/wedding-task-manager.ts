@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -16,43 +15,23 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { WeddingPermissionService } from '../../core/auth/wedding-permission.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import type { TranslationKey } from '../../core/i18n/i18n.types';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { WeddingContextService } from '../wedding/services/wedding-context.service';
 import { CreateWeddingTask, UpdateWeddingTask, WeddingTask } from './models/wedding-task';
 import { WeddingTaskService } from './services/wedding-task';
 
 type TaskFilter = 'all' | 'open' | 'done';
 
-const STARTER_CHECKLIST: { title: string; description: string; offsetDays: number }[] = [
-  {
-    title: 'Confirm guest list estimate & budget',
-    description: 'Align on headcount and overall priorities before booking venues.',
-    offsetDays: 14,
-  },
-  {
-    title: 'Shortlist and tour ceremony & reception venues',
-    description: 'Compare available dates, capacity, and included amenities.',
-    offsetDays: 30,
-  },
-  {
-    title: 'Book photographer & videographer',
-    description: 'Review portfolios and lock in your celebration date.',
-    offsetDays: 45,
-  },
-  {
-    title: 'Select catering & tasting menu',
-    description: 'Finalize dietary accommodations and service style.',
-    offsetDays: 60,
-  },
-  {
-    title: 'Send save-the-dates',
-    description: 'Share date and city details with out-of-town guests.',
-    offsetDays: 75,
-  },
-  {
-    title: 'Finalize day-of timeline & vendor contacts',
-    description: 'Confirm arrival windows and point-of-contact details.',
-    offsetDays: 90,
-  },
+const STARTER_CHECKLIST: { titleKey: TranslationKey; descKey: TranslationKey; offsetDays: number }[] = [
+  { titleKey: 'tasks.starter1Title', descKey: 'tasks.starter1Desc', offsetDays: 14 },
+  { titleKey: 'tasks.starter2Title', descKey: 'tasks.starter2Desc', offsetDays: 30 },
+  { titleKey: 'tasks.starter3Title', descKey: 'tasks.starter3Desc', offsetDays: 45 },
+  { titleKey: 'tasks.starter4Title', descKey: 'tasks.starter4Desc', offsetDays: 60 },
+  { titleKey: 'tasks.starter5Title', descKey: 'tasks.starter5Desc', offsetDays: 75 },
+  { titleKey: 'tasks.starter6Title', descKey: 'tasks.starter6Desc', offsetDays: 90 },
 ];
 
 /**
@@ -61,7 +40,7 @@ const STARTER_CHECKLIST: { title: string; description: string; offsetDays: numbe
  */
 @Component({
   selector: 'app-wedding-task-manager',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [LocalDatePipe, TranslatePipe, ReactiveFormsModule],
   templateUrl: './wedding-task-manager.html',
   styleUrl: './wedding-task-manager.css',
 })
@@ -69,6 +48,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
   private readonly taskService = inject(WeddingTaskService);
   private readonly weddingContext = inject(WeddingContextService);
   private readonly permissionService = inject(WeddingPermissionService);
+  private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -220,7 +200,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
       },
       error: () => {
         this.isLoading = false;
-        this.errorMessage = 'Could not load your tasks. Please try again.';
+        this.errorMessage = this.i18n.t('tasks.loadError');
         this.changeDetector.markForCheck();
       },
     });
@@ -268,7 +248,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
       },
       error: () => {
         this.isSaving = false;
-        this.errorMessage = 'Could not save the task. Please try again.';
+        this.errorMessage = this.i18n.t('tasks.saveError');
         this.changeDetector.markForCheck();
       },
     });
@@ -287,8 +267,8 @@ export class WeddingTaskManager implements OnInit, OnChanges {
       due.setDate(due.getDate() + item.offsetDays);
       const dueDate = due.toISOString().slice(0, 10);
       return this.taskService.createTask(weddingId, {
-        title: item.title,
-        description: item.description,
+        title: this.i18n.t(item.titleKey),
+        description: this.i18n.t(item.descKey),
         dueDate,
       });
     });
@@ -301,7 +281,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
       },
       error: () => {
         this.isAddingStarter = false;
-        this.errorMessage = 'Could not add the starter checklist. Please try again.';
+        this.errorMessage = this.i18n.t('tasks.starterError');
         this.loadTasks();
         this.changeDetector.markForCheck();
       },
@@ -326,7 +306,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
           this.changeDetector.markForCheck();
         },
         error: () => {
-          this.errorMessage = 'Could not update the task status.';
+          this.errorMessage = this.i18n.t('tasks.updateError');
           this.changeDetector.markForCheck();
         },
       });
@@ -344,7 +324,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
         this.changeDetector.markForCheck();
       },
       error: () => {
-        this.errorMessage = 'Could not delete the task.';
+        this.errorMessage = this.i18n.t('tasks.deleteError');
         this.confirmingDeleteId = null;
         this.changeDetector.markForCheck();
       },

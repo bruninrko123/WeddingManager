@@ -7,34 +7,35 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </a>
 
     <div class="topbar-actions">
+      <app-language-switcher variant="default"></app-language-switcher>
       <button class="button button-secondary button-sm" type="button" (click)="goBack()">
-        ← Back
+        {{ 'common.back' | t }}
       </button>
-      <a class="button button-secondary button-sm" routerLink="/weddings">All my weddings</a>
+      <a class="button button-secondary button-sm" routerLink="/weddings">
+        {{ 'account.allMyWeddings' | t }}
+      </a>
       <button class="button button-secondary button-sm" type="button" (click)="signOut()">
-        Sign out
+        {{ 'common.signOut' | t }}
       </button>
     </div>
   </header>
 
   <section class="account-header">
-    <p class="eyebrow">PERSONAL SETTINGS</p>
-    <h1>My account</h1>
-    <p class="account-subtitle">
-      Manage your profile photo, bio, sign-in email, and password across every wedding workspace.
-    </p>
+    <p class="eyebrow">{{ 'account.eyebrow' | t }}</p>
+    <h1>{{ 'account.title' | t }}</h1>
+    <p class="account-subtitle">{{ 'account.subtitle' | t }}</p>
   </section>
 
   @if (authService.currentUser(); as user) {
     <div class="account-stack">
       <section class="account-card" aria-labelledby="profile-heading">
         <div class="card-head">
-          <p class="eyebrow">IDENTITY</p>
-          <h2 id="profile-heading">Profile &amp; photo</h2>
+          <p class="eyebrow">{{ 'account.identityEyebrow' | t }}</p>
+          <h2 id="profile-heading">{{ 'account.profileHeading' | t }}</h2>
         </div>
 
         <div class="avatar-row">
@@ -48,7 +49,13 @@
           <div class="avatar-controls">
             <div class="avatar-buttons">
               <label class="button button-secondary button-sm upload-label">
-                {{ isUploadingAvatar() ? 'Uploading…' : user.hasProfileImage ? 'Change photo' : 'Upload photo' }}
+                {{
+                  isUploadingAvatar()
+                    ? ('common.uploading' | t)
+                    : user.hasProfileImage
+                      ? ('account.changePhoto' | t)
+                      : ('account.uploadPhoto' | t)
+                }}
                 <input
                   #avatarInput
                   type="file"
@@ -64,11 +71,11 @@
                   [disabled]="isUploadingAvatar()"
                   (click)="removeAvatar()"
                 >
-                  Remove photo
+                  {{ 'account.removePhoto' | t }}
                 </button>
               }
             </div>
-            <p class="helper-text">JPEG, PNG, WebP, or GIF up to 5 MB.</p>
+            <p class="helper-text">{{ 'account.avatarHint' | t }}</p>
           </div>
         </div>
 
@@ -81,22 +88,22 @@
 
         <form class="account-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
           <div class="field">
-            <label for="account-name">Full name</label>
+            <label for="account-name">{{ 'account.fullName' | t }}</label>
             <input
               id="account-name"
               type="text"
               formControlName="name"
-              placeholder="Your name"
+              [placeholder]="'account.namePlaceholder' | t"
               autocomplete="name"
             />
             @if (profileForm.controls.name.touched && profileForm.controls.name.invalid) {
-              <span class="field-error">Full name is required (up to 120 characters).</span>
+              <span class="field-error">{{ 'account.nameError' | t }}</span>
             }
           </div>
 
           <div class="field">
             <div class="label-row">
-              <label for="account-bio">Short bio / note</label>
+              <label for="account-bio">{{ 'account.bioLabel' | t }}</label>
               <span class="char-counter">{{ bioLength }}/300</span>
             </div>
             <textarea
@@ -104,11 +111,9 @@
               rows="3"
               maxlength="300"
               formControlName="bio"
-              placeholder="e.g. Maid of Honor helping coordinate florals and weekend logistics"
+              [placeholder]="'account.bioPlaceholder' | t"
             ></textarea>
-            <span class="helper-text">
-              Appears alongside your name on each wedding's People tab so collaborators know your role.
-            </span>
+            <span class="helper-text">{{ 'account.bioHint' | t }}</span>
           </div>
 
           @if (profileError()) {
@@ -120,48 +125,81 @@
 
           <div class="form-footer">
             <button class="button button-primary" type="submit" [disabled]="isSavingProfile()">
-              {{ isSavingProfile() ? 'Saving…' : 'Save profile' }}
+              {{ isSavingProfile() ? ('common.saving' | t) : ('account.saveProfile' | t) }}
             </button>
           </div>
         </form>
       </section>
 
+      <section class="account-card" aria-labelledby="language-heading">
+        <div class="card-head">
+          <p class="eyebrow">{{ 'account.languageEyebrow' | t }}</p>
+          <h2 id="language-heading">{{ 'account.languageHeading' | t }}</h2>
+        </div>
+
+        <div class="account-lang-row">
+          <p class="account-lang-copy">{{ 'account.languageDesc' | t }}</p>
+          <div class="field">
+            <label for="account-language-select">{{ 'account.languageLabel' | t }}</label>
+            <select
+              id="account-language-select"
+              [value]="i18n.language()"
+              [disabled]="i18n.isLoadingLanguage()"
+              (change)="onLanguageSelected($event)"
+            >
+              @for (option of supportedLanguages; track option.code) {
+                <option [value]="option.code" [selected]="option.code === i18n.language()">
+                  {{ option.nativeLabel }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (languageError()) {
+          <p class="notice" role="alert">{{ languageError() }}</p>
+        }
+        @if (languageMessage()) {
+          <p class="save-note" role="status">{{ languageMessage() }}</p>
+        }
+      </section>
+
       <section class="account-card" aria-labelledby="email-heading">
         <div class="card-head">
-          <p class="eyebrow">SIGN-IN ADDRESS</p>
-          <h2 id="email-heading">Email address</h2>
+          <p class="eyebrow">{{ 'account.emailEyebrow' | t }}</p>
+          <h2 id="email-heading">{{ 'account.emailHeading' | t }}</h2>
         </div>
 
         <form class="account-form" [formGroup]="emailForm" (ngSubmit)="saveEmail()" novalidate>
           <div class="field-grid">
             <div class="field">
-              <label for="account-email">Email address</label>
+              <label for="account-email">{{ 'account.emailLabel' | t }}</label>
               <input
                 id="account-email"
                 type="email"
                 formControlName="newEmail"
-                placeholder="you@example.com"
+                [placeholder]="'account.emailPlaceholder' | t"
                 autocomplete="email"
               />
               @if (emailForm.controls.newEmail.touched && emailForm.controls.newEmail.invalid) {
-                <span class="field-error">Enter a valid email address.</span>
+                <span class="field-error">{{ 'account.emailError' | t }}</span>
               }
             </div>
 
             <div class="field">
-              <label for="email-current-password">Current password</label>
+              <label for="email-current-password">{{ 'auth.currentPassword' | t }}</label>
               <input
                 id="email-current-password"
                 type="password"
                 formControlName="currentPassword"
-                placeholder="Confirm with your password"
+                [placeholder]="'account.emailPasswordPlaceholder' | t"
                 autocomplete="current-password"
               />
               @if (
                 emailForm.controls.currentPassword.touched &&
                 emailForm.controls.currentPassword.invalid
               ) {
-                <span class="field-error">Current password is required to change your email.</span>
+                <span class="field-error">{{ 'account.emailPasswordError' | t }}</span>
               }
             </div>
           </div>
@@ -175,7 +213,7 @@
 
           <div class="form-footer">
             <button class="button button-primary" type="submit" [disabled]="isSavingEmail()">
-              {{ isSavingEmail() ? 'Updating…' : 'Update email' }}
+              {{ isSavingEmail() ? ('common.updating' | t) : ('account.updateEmail' | t) }}
             </button>
           </div>
         </form>
@@ -183,8 +221,8 @@
 
       <section class="account-card" aria-labelledby="password-heading">
         <div class="card-head">
-          <p class="eyebrow">SECURITY</p>
-          <h2 id="password-heading">Change password</h2>
+          <p class="eyebrow">{{ 'account.securityEyebrow' | t }}</p>
+          <h2 id="password-heading">{{ 'account.passwordHeading' | t }}</h2>
         </div>
 
         <form
@@ -194,54 +232,54 @@
           novalidate
         >
           <div class="field">
-            <label for="current-password">Current password</label>
+            <label for="current-password">{{ 'auth.currentPassword' | t }}</label>
             <input
               id="current-password"
               type="password"
               formControlName="currentPassword"
-              placeholder="Enter current password"
+              [placeholder]="'account.currentPasswordPlaceholder' | t"
               autocomplete="current-password"
             />
             @if (
               passwordForm.controls.currentPassword.touched &&
               passwordForm.controls.currentPassword.invalid
             ) {
-              <span class="field-error">Current password is required.</span>
+              <span class="field-error">{{ 'account.currentPasswordError' | t }}</span>
             }
           </div>
 
           <div class="field-grid">
             <div class="field">
-              <label for="new-password">New password</label>
+              <label for="new-password">{{ 'auth.newPassword' | t }}</label>
               <input
                 id="new-password"
                 type="password"
                 formControlName="newPassword"
-                placeholder="At least 6 characters"
+                [placeholder]="'account.newPasswordPlaceholder' | t"
                 autocomplete="new-password"
               />
               @if (
                 passwordForm.controls.newPassword.touched &&
                 passwordForm.controls.newPassword.invalid
               ) {
-                <span class="field-error">New password must be at least 6 characters.</span>
+                <span class="field-error">{{ 'account.newPasswordError' | t }}</span>
               }
             </div>
 
             <div class="field">
-              <label for="confirm-password">Confirm new password</label>
+              <label for="confirm-password">{{ 'auth.confirmNewPassword' | t }}</label>
               <input
                 id="confirm-password"
                 type="password"
                 formControlName="confirmPassword"
-                placeholder="Repeat new password"
+                [placeholder]="'account.confirmPasswordPlaceholder' | t"
                 autocomplete="new-password"
               />
               @if (
                 passwordForm.controls.confirmPassword.touched &&
                 passwordForm.hasError('passwordMismatch')
               ) {
-                <span class="field-error">Passwords do not match.</span>
+                <span class="field-error">{{ 'account.passwordMismatch' | t }}</span>
               }
             </div>
           </div>
@@ -255,7 +293,7 @@
 
           <div class="form-footer">
             <button class="button button-primary" type="submit" [disabled]="isSavingPassword()">
-              {{ isSavingPassword() ? 'Updating…' : 'Update password' }}
+              {{ isSavingPassword() ? ('common.updating' | t) : ('account.updatePassword' | t) }}
             </button>
           </div>
         </form>

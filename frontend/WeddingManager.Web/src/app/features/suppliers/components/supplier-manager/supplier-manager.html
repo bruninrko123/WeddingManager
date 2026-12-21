@@ -1,29 +1,29 @@
 @if (weddingContext.activeWeddingId(); as weddingId) {
   <header class="page-head">
     <div>
-      <p class="eyebrow">VENDORS &amp; CONTRACTS</p>
-      <h1>Suppliers</h1>
-      <p class="page-subtitle">Track quotes, booked vendors, and contracts in one calm directory.</p>
+      <p class="eyebrow">{{ 'suppliers.eyebrow' | t }}</p>
+      <h1>{{ 'suppliers.title' | t }}</h1>
+      <p class="page-subtitle">{{ 'suppliers.subtitle' | t }}</p>
     </div>
     @if (canManageSuppliers() && !showArchived()) {
       <div class="page-head-actions">
         <button class="button button-primary" type="button" (click)="openCreateForm()">
-          + Add Supplier
+          {{ 'suppliers.addSupplier' | t }}
         </button>
       </div>
     }
   </header>
 
-  <section class="suppliers-toolbar" aria-label="Filter suppliers">
+  <section class="suppliers-toolbar" [attr.aria-label]="'suppliers.filterAria' | t">
     <div class="toolbar-pills">
-      <div class="pill-group" role="tablist" aria-label="Supplier archive state">
+      <div class="pill-group" role="tablist" [attr.aria-label]="'suppliers.archiveStateAria' | t">
         <button
           class="pill-button"
           type="button"
           [class.active]="!showArchived()"
           (click)="toggleArchived(false)"
         >
-          Active
+          {{ 'suppliers.active' | t }}
         </button>
         <button
           class="pill-button"
@@ -31,19 +31,19 @@
           [class.active]="showArchived()"
           (click)="toggleArchived(true)"
         >
-          Archived
+          {{ 'suppliers.archived' | t }}
         </button>
       </div>
 
-      <div class="pill-group" role="tablist" aria-label="Pipeline status">
-        @for (option of statusOptions; track option.value) {
+      <div class="pill-group" role="tablist" [attr.aria-label]="'suppliers.pipelineAria' | t">
+        @for (option of statusValues; track option) {
           <button
             class="pill-button"
             type="button"
-            [class.active]="statusFilter() === option.value"
-            (click)="statusFilter.set(option.value)"
+            [class.active]="statusFilter() === option"
+            (click)="statusFilter.set(option)"
           >
-            {{ option.label }}
+            {{ getStatusFilterLabel(option) }}
           </button>
         }
       </div>
@@ -52,22 +52,22 @@
     <div class="toolbar-inputs">
       <select
         class="category-filter"
-        aria-label="Filter by category"
+        [attr.aria-label]="'suppliers.filterCategoryAria' | t"
         [value]="categoryFilter()"
         (change)="onCategoryFilterChange($any($event.target).value)"
       >
-        @for (option of categoryOptions; track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
+        @for (option of categoryValues; track option) {
+          <option [value]="option">{{ getCategoryFilterLabel(option) }}</option>
         }
       </select>
 
       <input
         class="search-input"
         type="search"
-        placeholder="Search vendors…"
+        [placeholder]="'suppliers.searchPlaceholder' | t"
         [ngModel]="searchQuery()"
         (ngModelChange)="searchQuery.set($event)"
-        aria-label="Search suppliers"
+        [attr.aria-label]="'suppliers.searchAria' | t"
       />
     </div>
   </section>
@@ -77,9 +77,9 @@
   }
 
   @if (isLoading()) {
-    <div class="loading-state" role="status">Gathering your vendors…</div>
+    <div class="loading-state" role="status">{{ 'suppliers.loading' | t }}</div>
   } @else if (filteredSuppliers().length) {
-    <ul class="divider-list" aria-label="Suppliers list">
+    <ul class="divider-list" [attr.aria-label]="'suppliers.listAria' | t">
       @for (supplier of filteredSuppliers(); track supplier.id) {
         <li class="divider-row supplier-row">
           <a
@@ -155,13 +155,17 @@
             <div class="supplier-right">
               @if (canViewDocuments() && supplier.documents.length) {
                 <span class="doc-count">
-                  {{ supplier.documents.length }} {{ supplier.documents.length === 1 ? 'doc' : 'docs' }}
+                  {{
+                    supplier.documents.length === 1
+                      ? ('suppliers.docCountOne' | t: { count: supplier.documents.length })
+                      : ('suppliers.docCountMany' | t: { count: supplier.documents.length })
+                  }}
                 </span>
               }
               <span class="badge" [class]="getStatusClass(supplier.status)">
                 {{ getStatusLabel(supplier.status) }}
               </span>
-              <span class="view-cue">View details →</span>
+              <span class="view-cue">{{ 'suppliers.viewDetails' | t }}</span>
             </div>
           </a>
         </li>
@@ -172,22 +176,22 @@
       <h2>
         {{
           showArchived()
-            ? 'No archived suppliers.'
+            ? ('suppliers.emptyArchivedTitle' | t)
             : suppliers().length
-              ? 'No matching vendors.'
-              : 'No suppliers added yet.'
+              ? ('suppliers.emptyFilteredTitle' | t)
+              : ('suppliers.emptyNoneTitle' | t)
         }}
       </h2>
       <p>
         {{
           showArchived()
-            ? 'Archived vendors stay here for safe reference.'
-            : 'Keep venues, florists, photographers, and contracts neatly organized.'
+            ? ('suppliers.emptyArchivedBody' | t)
+            : ('suppliers.emptyActiveBody' | t)
         }}
       </p>
       @if (canManageSuppliers() && !showArchived() && !suppliers().length) {
         <button class="button button-primary" type="button" (click)="openCreateForm()">
-          + Add your first supplier
+          {{ 'suppliers.emptyAdd' | t }}
         </button>
       }
     </section>
@@ -204,10 +208,15 @@
       >
         <div class="modal-header">
           <div>
-            <p class="eyebrow">NEW VENDOR</p>
-            <h2 id="supplier-form-heading">Add a supplier</h2>
+            <p class="eyebrow">{{ 'suppliers.newVendorEyebrow' | t }}</p>
+            <h2 id="supplier-form-heading">{{ 'suppliers.addModalTitle' | t }}</h2>
           </div>
-          <button class="icon-button" type="button" aria-label="Close form" (click)="closeForm()">
+          <button
+            class="icon-button"
+            type="button"
+            [attr.aria-label]="'common.closeForm' | t"
+            (click)="closeForm()"
+          >
             ×
           </button>
         </div>

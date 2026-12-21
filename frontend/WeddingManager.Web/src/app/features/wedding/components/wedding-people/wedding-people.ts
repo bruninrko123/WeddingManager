@@ -1,11 +1,13 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { WeddingRole } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
-import { extractApiErrorMessage } from '../../../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { WeddingInvitation } from '../../models/wedding-invitation';
 import { WeddingJoinRequest, WeddingShareLink } from '../../models/wedding-join-link';
@@ -28,13 +30,14 @@ export interface InviteLinkBanner {
  */
 @Component({
   selector: 'app-wedding-people',
-  imports: [DatePipe, ReactiveFormsModule, UserAvatarComponent],
+  imports: [LocalDatePipe, TranslatePipe, ReactiveFormsModule, UserAvatarComponent],
   templateUrl: './wedding-people.html',
   styleUrl: './wedding-people.css',
 })
 export class WeddingPeopleComponent {
   readonly weddingContext = inject(WeddingContextService);
   readonly permissionService = inject(WeddingPermissionService);
+  private readonly i18n = inject(I18nService);
   private readonly authService = inject(AuthService);
   private readonly memberService = inject(WeddingMemberService);
   private readonly invitationService = inject(WeddingInvitationService);
@@ -150,14 +153,16 @@ export class WeddingPeopleComponent {
             });
           } else {
             this.memberNotice.set(
-              `Invitation created for ${invitation.email} as ${this.permissionService.getRoleLabel(invitation.role)}.`,
+              this.i18n.t('people.inviteCreatedFallbackNotice', { email: invitation.email }),
             );
           }
           this.changeDetector.markForCheck();
         },
         error: (err: unknown) => {
           this.isInviting.set(false);
-          this.memberError.set(extractApiErrorMessage(err, 'Could not create invitation.'));
+          this.memberError.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'people.inviteError'),
+          );
           this.changeDetector.markForCheck();
         },
       });
@@ -187,13 +192,17 @@ export class WeddingPeopleComponent {
             emailDelivered: updated.emailDelivered !== false,
           });
         } else {
-          this.memberNotice.set(`Invitation resent to ${updated.email}.`);
+          this.memberNotice.set(
+            this.i18n.t('people.resendNotice', { email: updated.email }),
+          );
         }
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.resendingId.set(null);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not resend invitation.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.resendError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -215,12 +224,16 @@ export class WeddingPeopleComponent {
         if (this.inviteLinkBanner()?.email === invitation.email) {
           this.inviteLinkBanner.set(null);
         }
-        this.memberNotice.set(`Revoked invitation for ${invitation.email}.`);
+        this.memberNotice.set(
+          this.i18n.t('people.revokeNotice', { email: invitation.email }),
+        );
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.revokingId.set(null);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not revoke invitation.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.revokeError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -233,7 +246,7 @@ export class WeddingPeopleComponent {
       this.copiedInviteUrl.set(true);
       this.changeDetector.markForCheck();
     } catch {
-      this.memberError.set('Could not copy automatically. Please copy the link manually.');
+      this.memberError.set(this.i18n.t('people.copyFailed'));
       this.changeDetector.markForCheck();
     }
   }
@@ -289,12 +302,14 @@ export class WeddingPeopleComponent {
         if (this.isCurrentUser(updated)) {
           this.weddingContext.refreshActiveWedding().subscribe();
         }
-        this.memberNotice.set(`Updated ${updated.name}'s role.`);
+        this.memberNotice.set(this.i18n.t('people.roleUpdatedNotice', { name: updated.name }));
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         select.value = String(member.role);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not update role.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.roleUpdateError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -315,12 +330,14 @@ export class WeddingPeopleComponent {
           void this.router.navigate(['/weddings']);
           return;
         }
-        this.memberNotice.set(`${member.name} was removed from this wedding.`);
+        this.memberNotice.set(this.i18n.t('people.removedNotice', { name: member.name }));
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.confirmingRemoveId.set(null);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not remove member.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.removeError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -331,7 +348,6 @@ export class WeddingPeopleComponent {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId || !this.isOwner() || this.isUpdatingShareLink()) return;
 
-    const wasEnabled = Boolean(this.shareLink()?.isEnabled);
     this.isUpdatingShareLink.set(true);
     this.copiedShareUrl.set(false);
     this.memberError.set('');
@@ -341,17 +357,13 @@ export class WeddingPeopleComponent {
       next: (link) => {
         this.shareLink.set(link);
         this.isUpdatingShareLink.set(false);
-        this.memberNotice.set(
-          wasEnabled
-            ? 'Shareable link reset. The previous link no longer works.'
-            : 'Shareable link enabled. Anyone with it will need your approval to join.',
-        );
+        this.memberNotice.set(this.i18n.t('people.shareLinkEnabledNotice'));
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.isUpdatingShareLink.set(false);
         this.memberError.set(
-          extractApiErrorMessage(err, 'Could not update the shareable invite link.'),
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.shareLinkEnableError'),
         );
         this.changeDetector.markForCheck();
       },
@@ -377,13 +389,13 @@ export class WeddingPeopleComponent {
           updatedAt: new Date().toISOString(),
         });
         this.isUpdatingShareLink.set(false);
-        this.memberNotice.set('Shareable link disabled.');
+        this.memberNotice.set(this.i18n.t('people.shareLinkDisabledNotice'));
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.isUpdatingShareLink.set(false);
         this.memberError.set(
-          extractApiErrorMessage(err, 'Could not disable the shareable invite link.'),
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.shareLinkDisableError'),
         );
         this.changeDetector.markForCheck();
       },
@@ -397,7 +409,7 @@ export class WeddingPeopleComponent {
       this.copiedShareUrl.set(true);
       this.changeDetector.markForCheck();
     } catch {
-      this.memberError.set('Could not copy automatically. Please copy the link manually.');
+      this.memberError.set(this.i18n.t('people.copyFailed'));
       this.changeDetector.markForCheck();
     }
   }
@@ -437,13 +449,18 @@ export class WeddingPeopleComponent {
           ),
         );
         this.memberNotice.set(
-          `Approved ${newMember.name} as ${this.permissionService.getRoleLabel(newMember.role)}.`,
+          this.i18n.t('people.approveNotice', {
+            name: newMember.name,
+            role: this.permissionService.getRoleLabel(newMember.role),
+          }),
         );
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.approvingRequestId.set(null);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not approve join request.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.approveError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -467,12 +484,14 @@ export class WeddingPeopleComponent {
           delete next[request.id];
           return next;
         });
-        this.memberNotice.set(`Rejected join request from ${request.userName}.`);
+        this.memberNotice.set(this.i18n.t('people.rejectNotice'));
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.rejectingRequestId.set(null);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not reject join request.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.rejectError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -489,7 +508,7 @@ export class WeddingPeopleComponent {
       error: (err: unknown) => {
         this.isLoadingShareLink.set(false);
         this.memberError.set(
-          extractApiErrorMessage(err, 'Could not load the shareable invite link.'),
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.loadShareLinkError'),
         );
         this.changeDetector.markForCheck();
       },
@@ -506,7 +525,9 @@ export class WeddingPeopleComponent {
       },
       error: (err: unknown) => {
         this.isLoadingJoinRequests.set(false);
-        this.memberError.set(extractApiErrorMessage(err, 'Could not load join requests.'));
+        this.memberError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'people.loadJoinRequestsError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -523,7 +544,7 @@ export class WeddingPeopleComponent {
       },
       error: () => {
         this.isLoadingMembers.set(false);
-        this.memberError.set('Could not load wedding collaborators.');
+        this.memberError.set(this.i18n.t('people.loadMembersError'));
         this.changeDetector.markForCheck();
       },
     });

@@ -3,18 +3,22 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { extractApiErrorMessage } from '../../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../../core/errors/api-error';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
 /** Sign-in page component backed by `AuthService.login`, with optional invite pass-through. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LanguageSwitcherComponent],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
 export class LoginComponent {
   private readonly authService = inject(AuthService);
+  private readonly i18n = inject(I18nService);
   private readonly invitationService = inject(WeddingInvitationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -77,11 +81,12 @@ export class LoginComponent {
       error: (err: unknown) => {
         this.isSubmitting = false;
         if (err instanceof HttpErrorResponse && err.status === 401) {
-          this.errorMessage = 'Invalid email or password.';
+          this.errorMessage = this.i18n.t('errors.codes.unauthorized');
         } else {
-          this.errorMessage = extractApiErrorMessage(
+          this.errorMessage = extractLocalizedApiErrorMessage(
             err,
-            'We could not sign you in right now. Please try again.',
+            this.i18n,
+            'auth.login.errorFallback',
           );
         }
         this.changeDetector.markForCheck();

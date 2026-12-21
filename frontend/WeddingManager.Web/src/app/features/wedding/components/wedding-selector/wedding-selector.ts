@@ -1,11 +1,12 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { Wedding } from '../../../wedding/models/wedding';
 
 /** Standalone dropdown selector emitting the chosen wedding ID when changed. */
 @Component({
   selector: 'app-wedding-selector',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './wedding-selector.html',
   styleUrl: './wedding-selector.css',
 })

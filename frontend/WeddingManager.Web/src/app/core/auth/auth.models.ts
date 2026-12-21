@@ -1,3 +1,5 @@
+import type { AppLanguage } from '../i18n/i18n.types';
+
 /** Per-wedding membership roles; numeric values match backend `WeddingRole`. */
 export enum WeddingRole {
   Owner = 1,
@@ -29,6 +31,7 @@ export interface AuthUser {
   email: string;
   bio?: string | null;
   hasProfileImage?: boolean;
+  preferredLanguage?: AppLanguage;
 }
 
 /** Session payload returned after login or registration. */
@@ -48,6 +51,7 @@ export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
+  preferredLanguage?: AppLanguage;
 }
 
 /** Generic message response returned by password reset endpoints. */

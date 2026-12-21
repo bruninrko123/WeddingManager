@@ -1,0 +1,6 @@
+Você foi convidado(a) para o WedPilot
+
+{{InviterName}} convidou você para colaborar em {{WeddingName}} como {{RoleName}}.
+
+Abra este link para revisar e aceitar seu convite (válido por {{ExpirationDays}} dias, vinculado a {{RecipientEmail}}):
+{{InviteUrl}}

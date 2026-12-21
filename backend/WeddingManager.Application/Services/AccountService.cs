@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 
 namespace WeddingManager.Application.Services;
@@ -111,6 +112,67 @@ public class AccountService
                     entity = "User",
                     entityId = userId,
                     operation = "UpdateProfile",
+                    transactionStatus = "RolledBack",
+                    exceptionType = ex.GetType().Name
+                });
+            throw;
+        }
+
+        return MapUserDto(user);
+    }
+
+    /// <summary>
+    /// Updates the user's preferred UI and email language.
+    /// </summary>
+    public async Task<UserDto> UpdateLanguageAsync(Guid userId, UpdateLanguageDto dto)
+    {
+        if (dto == null)
+        {
+            throw new ValidationException("Language preference is required.");
+        }
+
+        var normalized = SupportedLanguages.TryNormalize(dto.PreferredLanguage)
+            ?? throw new ValidationException("Unsupported language.");
+
+        var user = await GetUserOrThrowAsync(userId);
+        user.PreferredLanguage = normalized;
+
+        _diagnostics.Record(
+            "DatabaseSaveStarted",
+            "Updating user preferred language.",
+            new
+            {
+                entity = "User",
+                entityId = userId,
+                operation = "UpdateLanguage",
+                changedFields = new[] { nameof(User.PreferredLanguage) },
+                transactionStatus = "Pending"
+            });
+
+        try
+        {
+            await _userRepository.UpdateAsync(user);
+            _diagnostics.Record(
+                "DatabaseSaveCompleted",
+                "User preferred language update committed.",
+                new
+                {
+                    entity = "User",
+                    entityId = userId,
+                    operation = "UpdateLanguage",
+                    transactionStatus = "Committed"
+                });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record(
+                "DatabaseSaveFailed",
+                "User preferred language update failed.",
+                new
+                {
+                    entity = "User",
+                    entityId = userId,
+                    operation = "UpdateLanguage",
                     transactionStatus = "RolledBack",
                     exceptionType = ex.GetType().Name
                 });
@@ -567,7 +629,8 @@ public class AccountService
             Name = user.Name,
             Email = user.Email,
             Bio = user.Bio,
-            HasProfileImage = !string.IsNullOrWhiteSpace(user.ProfileImageKey)
+            HasProfileImage = !string.IsNullOrWhiteSpace(user.ProfileImageKey),
+            PreferredLanguage = SupportedLanguages.NormalizeOrDefault(user.PreferredLanguage)
         };
     }
 }

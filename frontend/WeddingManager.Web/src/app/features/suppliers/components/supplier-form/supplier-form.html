@@ -1,69 +1,69 @@
 <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()" novalidate>
   <div class="supplier-form-grid">
     <div class="field field-wide">
-      <label for="supplier-name">Supplier or vendor name</label>
+      <label for="supplier-name">{{ 'supplierForm.nameLabel' | t }}</label>
       <input
         id="supplier-name"
         type="text"
         formControlName="name"
-        placeholder="e.g. Atelier Flora"
+        [placeholder]="'supplierForm.namePlaceholder' | t"
       />
       @if (supplierForm.controls.name.touched && supplierForm.controls.name.invalid) {
-        <span class="field-error">Enter a supplier name.</span>
+        <span class="field-error">{{ 'supplierForm.nameError' | t }}</span>
       }
     </div>
 
     <div class="field">
-      <label for="supplier-category">Category</label>
+      <label for="supplier-category">{{ 'supplierForm.categoryLabel' | t }}</label>
       <select id="supplier-category" formControlName="category">
-        @for (cat of categories; track cat.value) {
-          <option [value]="cat.value">{{ cat.label }}</option>
+        @for (cat of categoryValues; track cat) {
+          <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
         }
       </select>
     </div>
 
     <div class="field">
-      <label for="supplier-status">Pipeline status</label>
+      <label for="supplier-status">{{ 'supplierForm.statusLabel' | t }}</label>
       <select id="supplier-status" formControlName="status">
-        @for (item of statuses; track item.value) {
-          <option [value]="item.value">{{ item.label }}</option>
+        @for (item of statusValues; track item) {
+          <option [value]="item">{{ getStatusLabel(item) }}</option>
         }
       </select>
     </div>
 
     <div class="field">
       <label for="supplier-email">
-        Email <span class="field-optional">(optional)</span>
+        {{ 'supplierForm.emailLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
       </label>
       <input
         id="supplier-email"
         type="email"
         formControlName="email"
-        placeholder="studio@example.com"
+        [placeholder]="'supplierForm.emailPlaceholder' | t"
       />
     </div>
 
     <div class="field">
       <label for="supplier-phone">
-        Phone <span class="field-optional">(optional)</span>
+        {{ 'supplierForm.phoneLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
       </label>
       <input
         id="supplier-phone"
         type="text"
         formControlName="phoneNumber"
-        placeholder="+55 11 99999-0000"
+        [placeholder]="'supplierForm.phonePlaceholder' | t"
       />
     </div>
 
     <div class="field field-wide">
       <label for="supplier-notes">
-        Notes <span class="field-optional">(optional)</span>
+        {{ 'supplierForm.notesLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
       </label>
       <textarea
         id="supplier-notes"
         rows="3"
         formControlName="description"
-        placeholder="Package highlights, quote details, or contact notes"
+        [placeholder]="'supplierForm.notesPlaceholder' | t"
       ></textarea>
     </div>
   </div>
@@ -73,9 +73,11 @@
   }
 
   <div class="form-actions">
-    <button class="button button-secondary" type="button" (click)="cancelled.emit()">Cancel</button>
+    <button class="button button-secondary" type="button" (click)="cancelled.emit()">
+      {{ 'common.cancel' | t }}
+    </button>
     <button class="button button-primary" type="submit" [disabled]="isSaving">
-      {{ isSaving ? 'Saving…' : supplier ? 'Save changes' : 'Add supplier' }}
+      {{ isSaving ? ('common.saving' | t) : supplier ? ('common.saveChanges' | t) : ('supplierForm.addSubmit' | t) }}
     </button>
   </div>
 </form>

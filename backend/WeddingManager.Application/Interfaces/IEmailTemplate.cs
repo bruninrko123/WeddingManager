@@ -1,3 +1,5 @@
+using WeddingManager.Domain.Constants;
+
 namespace WeddingManager.Application.Interfaces;
 
 /// <summary>
@@ -9,6 +11,11 @@ public interface IEmailTemplate
     /// Base template file name without extension (resolves <c>{TemplateName}.html</c> and <c>{TemplateName}.txt</c>).
     /// </summary>
     string TemplateName { get; }
+
+    /// <summary>
+    /// Canonical language code used to select localized template assets and layout text.
+    /// </summary>
+    string Language => SupportedLanguages.Default;
 
     /// <summary>
     /// Email subject line.

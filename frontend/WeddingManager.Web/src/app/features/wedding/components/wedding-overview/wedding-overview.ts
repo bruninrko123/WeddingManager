@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -11,8 +11,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import {
-  SUPPLIER_CATEGORY_LABELS,
-  SUPPLIER_STATUS_LABELS,
+  getSupplierCategoryLabel as resolveSupplierCategoryLabel,
+  getSupplierStatusLabel as resolveSupplierStatusLabel,
+} from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
   Supplier,
   SupplierCategory,
   SupplierStatus,
@@ -39,12 +44,13 @@ interface CountdownParts {
  */
 @Component({
   selector: 'app-wedding-overview',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink],
+  imports: [CurrencyPipe, LocalDatePipe, TranslatePipe, DecimalPipe, RouterLink],
   templateUrl: './wedding-overview.html',
   styleUrl: './wedding-overview.css',
 })
 export class WeddingOverviewComponent {
   readonly weddingContext = inject(WeddingContextService);
+  private readonly i18n = inject(I18nService);
   private readonly permissionService = inject(WeddingPermissionService);
   private readonly taskService = inject(WeddingTaskService);
   private readonly supplierService = inject(SupplierService);
@@ -122,7 +128,7 @@ export class WeddingOverviewComponent {
         hours: 0,
         minutes: 0,
         seconds: 0,
-        caption: 'Set your wedding date in Settings',
+        caption: this.i18n.t('countdown.dateTbd'),
       };
     }
 
@@ -142,7 +148,7 @@ export class WeddingOverviewComponent {
         hours: 0,
         minutes: 0,
         seconds: 0,
-        caption: 'Today is the celebration — enjoy every moment',
+        caption: this.i18n.t('countdown.today'),
       };
     }
 
@@ -154,7 +160,7 @@ export class WeddingOverviewComponent {
         hours: 0,
         minutes: 0,
         seconds: 0,
-        caption: 'Celebrated — timeless memories made',
+        caption: this.i18n.t('countdown.celebrated'),
       };
     }
 
@@ -170,7 +176,7 @@ export class WeddingOverviewComponent {
       hours,
       minutes,
       seconds,
-      caption: 'Until the celebration begins',
+      caption: '',
     };
   });
 
@@ -208,7 +214,7 @@ export class WeddingOverviewComponent {
   }
 
   getSupplierStatusLabel(status: SupplierStatus): string {
-    return SUPPLIER_STATUS_LABELS[status] ?? 'Researching';
+    return resolveSupplierStatusLabel(this.i18n, status);
   }
 
   getSupplierStatusClass(status: SupplierStatus): string {
@@ -218,7 +224,7 @@ export class WeddingOverviewComponent {
   }
 
   getSupplierCategoryLabel(category: SupplierCategory | null | undefined): string {
-    return SUPPLIER_CATEGORY_LABELS[category ?? SupplierCategory.Other] ?? 'Other';
+    return resolveSupplierCategoryLabel(this.i18n, category ?? SupplierCategory.Other);
   }
 
   /** Toggles a task's completion status inline from the overview "Upcoming tasks" list. */
@@ -244,7 +250,7 @@ export class WeddingOverviewComponent {
           this.changeDetector.markForCheck();
         },
         error: () => {
-          this.taskError.set('Could not update task status. Please try again.');
+          this.taskError.set(this.i18n.t('overview.updateTaskError'));
           this.changeDetector.markForCheck();
         },
       });
@@ -262,7 +268,7 @@ export class WeddingOverviewComponent {
       },
       error: () => {
         this.isLoadingTasks.set(false);
-        this.taskError.set('Tasks could not be loaded right now.');
+        this.taskError.set(this.i18n.t('overview.loadTasksError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -280,7 +286,7 @@ export class WeddingOverviewComponent {
       },
       error: () => {
         this.isLoadingSuppliers.set(false);
-        this.supplierError.set('Suppliers could not be loaded right now.');
+        this.supplierError.set(this.i18n.t('overview.loadSuppliersError'));
         this.changeDetector.markForCheck();
       },
     });

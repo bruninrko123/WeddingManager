@@ -1,16 +1,20 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import {
+  getDocumentTypeLabel,
+  getSupplierCategoryLabel as resolveSupplierCategoryLabel,
+  getSupplierStatusLabel as resolveSupplierStatusLabel,
+} from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { WeddingContextService } from '../../../wedding/services/wedding-context.service';
 import {
-  DOCUMENT_TYPE_LABELS,
   DocumentType,
-  SUPPLIER_CATEGORY_LABELS,
-  SUPPLIER_STATUS_LABELS,
   Supplier,
   SupplierCategory,
   SupplierDocument,
@@ -27,12 +31,20 @@ import { SupplierFormComponent } from '../supplier-form/supplier-form';
  */
 @Component({
   selector: 'app-supplier-detail',
-  imports: [DatePipe, FormsModule, RouterLink, SupplierFormComponent, DocumentPreviewModalComponent],
+  imports: [
+    LocalDatePipe,
+    TranslatePipe,
+    FormsModule,
+    RouterLink,
+    SupplierFormComponent,
+    DocumentPreviewModalComponent,
+  ],
   templateUrl: './supplier-detail.html',
   styleUrl: './supplier-detail.css',
 })
 export class SupplierDetailComponent {
   readonly weddingContext = inject(WeddingContextService);
+  private readonly i18n = inject(I18nService);
   private readonly supplierService = inject(SupplierService);
   private readonly documentService = inject(SupplierDocumentService);
   private readonly permissionService = inject(WeddingPermissionService);
@@ -64,18 +76,18 @@ export class SupplierDetailComponent {
 
   readonly SupplierStatus = SupplierStatus;
 
-  readonly statusOptions: { value: SupplierStatus; label: string }[] = [
-    { value: SupplierStatus.Researching, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Researching] },
-    { value: SupplierStatus.Quoted, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Quoted] },
-    { value: SupplierStatus.Booked, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Booked] },
+  readonly statusValues: readonly SupplierStatus[] = [
+    SupplierStatus.Researching,
+    SupplierStatus.Quoted,
+    SupplierStatus.Booked,
   ];
 
-  readonly documentTypes: { value: DocumentType; label: string }[] = [
-    { value: DocumentType.Contract, label: DOCUMENT_TYPE_LABELS[DocumentType.Contract] },
-    { value: DocumentType.Invoice, label: DOCUMENT_TYPE_LABELS[DocumentType.Invoice] },
-    { value: DocumentType.Receipt, label: DOCUMENT_TYPE_LABELS[DocumentType.Receipt] },
-    { value: DocumentType.Proposal, label: DOCUMENT_TYPE_LABELS[DocumentType.Proposal] },
-    { value: DocumentType.Other, label: DOCUMENT_TYPE_LABELS[DocumentType.Other] },
+  readonly documentTypeValues: readonly DocumentType[] = [
+    DocumentType.Contract,
+    DocumentType.Invoice,
+    DocumentType.Receipt,
+    DocumentType.Proposal,
+    DocumentType.Other,
   ];
 
   readonly canManageSuppliers = computed(() =>
@@ -123,7 +135,7 @@ export class SupplierDetailComponent {
   }
 
   getStatusLabel(status: SupplierStatus): string {
-    return SUPPLIER_STATUS_LABELS[status] ?? 'Researching';
+    return resolveSupplierStatusLabel(this.i18n, status);
   }
 
   getStatusClass(status: SupplierStatus): string {
@@ -133,12 +145,11 @@ export class SupplierDetailComponent {
   }
 
   getCategoryLabel(category: SupplierCategory | null | undefined): string {
-    return SUPPLIER_CATEGORY_LABELS[category ?? SupplierCategory.Other] ?? 'Other';
+    return resolveSupplierCategoryLabel(this.i18n, category ?? SupplierCategory.Other);
   }
 
   getDocTypeLabel(type: DocumentType | null): string {
-    if (!type) return 'Document';
-    return DOCUMENT_TYPE_LABELS[type] ?? 'Document';
+    return getDocumentTypeLabel(this.i18n, type);
   }
 
   /** Updates only the pipeline status from the quick selector pills in the header. */
@@ -167,7 +178,7 @@ export class SupplierDetailComponent {
         },
         error: () => {
           this.isUpdatingStatus.set(false);
-          this.errorMessage.set('Could not update supplier status.');
+          this.errorMessage.set(this.i18n.t('supplierDetail.statusError'));
           this.changeDetector.markForCheck();
         },
       });
@@ -196,7 +207,7 @@ export class SupplierDetailComponent {
       error: () => {
         this.isArchivingSupplier.set(false);
         this.confirmArchiveSupplier.set(false);
-        this.errorMessage.set('Could not archive supplier.');
+        this.errorMessage.set(this.i18n.t('supplierDetail.archiveError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -230,7 +241,7 @@ export class SupplierDetailComponent {
         },
         error: () => {
           this.isUploading.set(false);
-          this.docErrorMessage.set('Could not upload document. Please try again.');
+          this.docErrorMessage.set(this.i18n.t('supplierDetail.uploadDocError'));
           this.changeDetector.markForCheck();
         },
       });
@@ -258,7 +269,7 @@ export class SupplierDetailComponent {
       error: () => {
         if (this.previewDoc()?.id !== doc.id) return;
         this.isLoadingPreview.set(false);
-        this.previewError.set('Could not load document preview.');
+        this.previewError.set(this.i18n.t('supplierDetail.previewDocError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -290,7 +301,7 @@ export class SupplierDetailComponent {
         URL.revokeObjectURL(objectUrl);
       },
       error: () => {
-        this.docErrorMessage.set('Could not download document.');
+        this.docErrorMessage.set(this.i18n.t('supplierDetail.downloadDocError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -310,7 +321,7 @@ export class SupplierDetailComponent {
       },
       error: () => {
         this.confirmArchiveDocId.set(null);
-        this.docErrorMessage.set('Could not archive document.');
+        this.docErrorMessage.set(this.i18n.t('supplierDetail.archiveDocError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -334,7 +345,7 @@ export class SupplierDetailComponent {
       error: () => {
         this.supplier.set(null);
         this.isLoading.set(false);
-        this.errorMessage.set('Supplier could not be found or you do not have access.');
+        this.errorMessage.set(this.i18n.t('supplierDetail.loadError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -356,7 +367,7 @@ export class SupplierDetailComponent {
       },
       error: () => {
         this.isLoadingDocs.set(false);
-        this.docErrorMessage.set('Could not load supplier documents.');
+        this.docErrorMessage.set(this.i18n.t('supplierDetail.loadDocsError'));
         this.changeDetector.markForCheck();
       },
     });

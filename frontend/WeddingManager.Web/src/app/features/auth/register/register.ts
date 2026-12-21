@@ -2,18 +2,22 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { extractApiErrorMessage } from '../../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../../core/errors/api-error';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
 /** Account registration page component backed by `AuthService.register`, with optional invite pass-through. */
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LanguageSwitcherComponent],
   templateUrl: './register.html',
   styleUrl: '../login/login.css',
 })
 export class RegisterComponent {
   private readonly authService = inject(AuthService);
+  private readonly i18n = inject(I18nService);
   private readonly invitationService = inject(WeddingInvitationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -54,6 +58,7 @@ export class RegisterComponent {
         name: raw.name.trim(),
         email: raw.email.trim(),
         password: raw.password,
+        preferredLanguage: this.i18n.language(),
       })
       .subscribe({
         next: () => {
@@ -84,9 +89,10 @@ export class RegisterComponent {
         },
         error: (err: unknown) => {
           this.isSubmitting = false;
-          this.errorMessage = extractApiErrorMessage(
+          this.errorMessage = extractLocalizedApiErrorMessage(
             err,
-            'We could not create your account. Please try again.',
+            this.i18n,
+            'auth.register.errorFallback',
           );
           this.changeDetector.markForCheck();
         },

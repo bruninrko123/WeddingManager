@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   HostListener,
@@ -10,7 +9,11 @@ import {
   output,
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { DOCUMENT_TYPE_LABELS, DocumentType, SupplierDocument } from '../../models/supplier';
+import { getDocumentTypeLabel } from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { DocumentType, SupplierDocument } from '../../models/supplier';
 
 export type PreviewKind = 'pdf' | 'image' | 'unsupported';
 
@@ -28,12 +31,13 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
  */
 @Component({
   selector: 'app-document-preview-modal',
-  imports: [DatePipe],
+  imports: [LocalDatePipe, TranslatePipe],
   templateUrl: './document-preview-modal.html',
   styleUrl: './document-preview-modal.css',
 })
 export class DocumentPreviewModalComponent implements OnChanges, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly i18n = inject(I18nService);
 
   readonly document = input.required<SupplierDocument>();
   readonly blob = input<Blob | null>(null);
@@ -63,8 +67,7 @@ export class DocumentPreviewModalComponent implements OnChanges, OnDestroy {
   }
 
   getDocTypeLabel(type: DocumentType | null): string {
-    if (!type) return 'Document';
-    return DOCUMENT_TYPE_LABELS[type] ?? 'Document';
+    return getDocumentTypeLabel(this.i18n, type);
   }
 
   close(): void {

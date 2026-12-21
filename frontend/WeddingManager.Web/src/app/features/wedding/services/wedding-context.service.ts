@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, forkJoin, map, Observable, of, tap } from 'rxjs';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { Wedding } from '../models/wedding';
 import { WeddingService } from './wedding';
 
@@ -11,6 +12,7 @@ import { WeddingService } from './wedding';
 })
 export class WeddingContextService {
   private readonly weddingService = inject(WeddingService);
+  private readonly i18n = inject(I18nService);
 
   private readonly weddingsSignal = signal<Wedding[]>([]);
   private readonly activeWeddingSignal = signal<Wedding | null>(null);
@@ -49,7 +51,7 @@ export class WeddingContextService {
       }),
       catchError((err) => {
         this.isLoadingSignal.set(false);
-        this.errorSignal.set('We could not load your weddings. Please try again.');
+        this.errorSignal.set(this.i18n.t('errors.loadWeddingsFailed'));
         throw err;
       }),
     );
@@ -94,7 +96,7 @@ export class WeddingContextService {
       catchError(() => {
         this.activeWeddingSignal.set(null);
         this.isLoadingSignal.set(false);
-        this.errorSignal.set('This wedding could not be loaded or you do not have access.');
+        this.errorSignal.set(this.i18n.t('errors.loadWeddingFailed'));
         return of(null);
       }),
     );

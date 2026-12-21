@@ -1,7 +1,7 @@
 @if (weddingContext.activeWedding(); as wedding) {
-  <section class="hero-split" aria-label="Selected wedding">
+  <section class="hero-split" [attr.aria-label]="'overview.selectedWeddingAria' | t">
     <div class="hero-copy">
-      <p class="eyebrow">THE CELEBRATION</p>
+      <p class="eyebrow">{{ 'overview.heroEyebrow' | t }}</p>
       <h1>{{ wedding.name }}</h1>
 
       <div class="hero-meta">
@@ -12,7 +12,7 @@
             <line x1="8" y1="2" x2="8" y2="6" />
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
-          <span>{{ wedding.weddingDate ? (wedding.weddingDate | date: 'longDate') : 'Date TBD' }}</span>
+          <span>{{ wedding.weddingDate ? (wedding.weddingDate | lDate: 'longDate') : ('common.dateTbd' | t) }}</span>
         </span>
         @if (wedding.location) {
           <span class="meta-item">
@@ -26,22 +26,22 @@
       </div>
 
       @if (countdown().status === 'upcoming') {
-        <div class="countdown-grid" aria-label="Live countdown">
+        <div class="countdown-grid" [attr.aria-label]="'overview.countdownAria' | t">
           <div class="countdown-cell">
             <strong>{{ countdown().days }}</strong>
-            <span>Days</span>
+            <span>{{ 'countdown.days' | t }}</span>
           </div>
           <div class="countdown-cell">
             <strong>{{ padUnit(countdown().hours) }}</strong>
-            <span>Hours</span>
+            <span>{{ 'countdown.hours' | t }}</span>
           </div>
           <div class="countdown-cell">
             <strong>{{ padUnit(countdown().minutes) }}</strong>
-            <span>Min</span>
+            <span>{{ 'countdown.min' | t }}</span>
           </div>
           <div class="countdown-cell">
             <strong>{{ padUnit(countdown().seconds) }}</strong>
-            <span>Sec</span>
+            <span>{{ 'countdown.sec' | t }}</span>
           </div>
         </div>
       } @else {
@@ -52,17 +52,17 @@
     <div class="hero-media">
       <img
         src="/images/hero-wedding.jpg"
-        alt="Warm sunlit wedding table with ivory linens, champagne glasses, and floral arrangements"
+        [alt]="'overview.heroImageAlt' | t"
       />
     </div>
   </section>
 
-  <section class="overview-strip" aria-label="Planning progress and quick actions">
+  <section class="overview-strip" [attr.aria-label]="'overview.progressSectionAria' | t">
     <div class="surface-card progress-card">
       <div class="progress-head">
         <div>
-          <p class="eyebrow">PLANNING PROGRESS</p>
-          <h2>{{ completedCount() }} of {{ totalCount() }} tasks completed</h2>
+          <p class="eyebrow">{{ 'overview.progressEyebrow' | t }}</p>
+          <h2>{{ 'overview.progressTitle' | t: { completed: completedCount(), total: totalCount() } }}</h2>
         </div>
         <span class="progress-percent">{{ progressPercent() }}%</span>
       </div>
@@ -71,27 +71,27 @@
       </div>
     </div>
 
-    <div class="quick-actions" aria-label="Quick actions">
+    <div class="quick-actions" [attr.aria-label]="'overview.quickActionsAria' | t">
       <a class="button button-primary" routerLink="../tasks" [queryParams]="{ compose: '1' }">
-        + Add Task
+        {{ 'overview.addTask' | t }}
       </a>
       @if (canManageSuppliers()) {
         <a class="button button-secondary" routerLink="../suppliers" [queryParams]="{ compose: '1' }">
-          + Add Supplier
+          {{ 'overview.addSupplier' | t }}
         </a>
       } @else if (canViewSuppliers()) {
         <a class="button button-secondary" routerLink="../suppliers">
-          Open Suppliers
+          {{ 'overview.openSuppliers' | t }}
         </a>
       }
       @if (canUploadImages()) {
         <a class="button button-secondary" routerLink="../gallery" [queryParams]="{ upload: '1' }">
-          Upload Photos
+          {{ 'overview.uploadPhotos' | t }}
         </a>
       }
       @if (canManageBudget()) {
         <a class="button button-secondary" routerLink="../budget">
-          Open Budget
+          {{ 'overview.openBudget' | t }}
         </a>
       }
     </div>
@@ -117,29 +117,29 @@
       <div class="budget-overview-body">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">BUDGET SNAPSHOT</p>
-            <h2 id="budget-overview-heading">Wedding budget</h2>
+            <p class="eyebrow">{{ 'overview.budgetEyebrow' | t }}</p>
+            <h2 id="budget-overview-heading">{{ 'overview.budgetTitle' | t }}</h2>
           </div>
-          <a class="section-link" routerLink="../budget">Open budget →</a>
+          <a class="section-link" routerLink="../budget">{{ 'overview.openBudgetLink' | t }}</a>
         </div>
 
         <div class="budget-kpis">
           <div>
-            <span>Planned</span>
-            <strong>{{ budget.plannedBudget !== null ? (budget.plannedBudget | currency) : 'Not set' }}</strong>
+            <span>{{ 'overview.budgetPlanned' | t }}</span>
+            <strong>{{ budget.plannedBudget !== null ? (budget.plannedBudget | currency) : ('common.notSet' | t) }}</strong>
           </div>
           <div>
-            <span>Committed</span>
+            <span>{{ 'overview.budgetCommitted' | t }}</span>
             <strong>{{ budget.totalCommitted | currency }}</strong>
           </div>
           <div>
-            <span>Paid so far</span>
+            <span>{{ 'overview.budgetPaidSoFar' | t }}</span>
             <strong class="kpi-paid">{{ budget.totalPaid | currency }}</strong>
           </div>
           @if (budget.upcomingInstallments[0]; as nextInst) {
             <div>
-              <span>Next payment</span>
-              <strong>{{ nextInst.amount | currency }} · {{ nextInst.dueDate | date: 'mediumDate' }}</strong>
+              <span>{{ 'overview.budgetNextPayment' | t }}</span>
+              <strong>{{ nextInst.amount | currency }} · {{ nextInst.dueDate | lDate: 'mediumDate' }}</strong>
             </div>
           }
         </div>
@@ -151,10 +151,10 @@
     <section class="overview-section" aria-labelledby="upcoming-tasks-heading">
       <div class="section-heading overview-section-head">
         <div>
-          <p class="eyebrow">CHECKLIST</p>
-          <h2 id="upcoming-tasks-heading">Upcoming tasks</h2>
+          <p class="eyebrow">{{ 'overview.checklistEyebrow' | t }}</p>
+          <h2 id="upcoming-tasks-heading">{{ 'overview.upcomingTasks' | t }}</h2>
         </div>
-        <a class="section-link" routerLink="../tasks">All tasks →</a>
+        <a class="section-link" routerLink="../tasks">{{ 'overview.allTasksLink' | t }}</a>
       </div>
 
       @if (taskError()) {
@@ -162,14 +162,14 @@
       }
 
       @if (isLoadingTasks()) {
-        <p class="section-muted" role="status">Gathering upcoming tasks…</p>
+        <p class="section-muted" role="status">{{ 'overview.loadingTasks' | t }}</p>
       } @else if (nextTasks().length) {
         <ul class="divider-list">
           @for (task of nextTasks(); track task.id) {
             <li class="divider-row task-row" [class.task-row-done]="task.isCompleted">
               <label
                 class="task-check"
-                [attr.aria-label]="'Mark ' + task.title + ' complete'"
+                [attr.aria-label]="'overview.markTaskCompleteAria' | t: { title: task.title }"
               >
                 <input
                   type="checkbox"
@@ -189,7 +189,7 @@
                 }
               </div>
               @if (task.dueDate) {
-                <span class="task-date">{{ task.dueDate | date: 'mediumDate' }}</span>
+                <span class="task-date">{{ task.dueDate | lDate: 'mediumDate' }}</span>
               }
             </li>
           }
@@ -197,13 +197,11 @@
       } @else {
         <div class="section-empty">
           <p>
-            {{
-              totalCount() > 0
-                ? 'Everything on your checklist is ticked off.'
-                : 'No tasks yet — add your first milestone or start from a template.'
-            }}
+            {{ totalCount() > 0 ? ('overview.allTasksDone' | t) : ('overview.noTasksYet' | t) }}
           </p>
-          <a class="button button-secondary button-sm" routerLink="../tasks">Go to tasks</a>
+          <a class="button button-secondary button-sm" routerLink="../tasks">
+            {{ 'overview.goToTasks' | t }}
+          </a>
         </div>
       }
     </section>
@@ -211,10 +209,10 @@
     <section class="overview-section" aria-labelledby="recent-suppliers-heading">
       <div class="section-heading overview-section-head">
         <div>
-          <p class="eyebrow">VENDORS</p>
-          <h2 id="recent-suppliers-heading">Recent suppliers</h2>
+          <p class="eyebrow">{{ 'overview.vendorsEyebrow' | t }}</p>
+          <h2 id="recent-suppliers-heading">{{ 'overview.recentSuppliers' | t }}</h2>
         </div>
-        <a class="section-link" routerLink="../suppliers">All suppliers →</a>
+        <a class="section-link" routerLink="../suppliers">{{ 'overview.allSuppliersLink' | t }}</a>
       </div>
 
       @if (supplierError()) {
@@ -222,7 +220,7 @@
       }
 
       @if (isLoadingSuppliers()) {
-        <p class="section-muted" role="status">Gathering your vendors…</p>
+        <p class="section-muted" role="status">{{ 'overview.loadingSuppliers' | t }}</p>
       } @else if (recentSuppliers().length) {
         <ul class="divider-list">
           @for (supplier of recentSuppliers(); track supplier.id) {
@@ -246,10 +244,10 @@
         </ul>
       } @else {
         <div class="section-empty">
-          <p>No vendors added yet. Keep florists, caterers, and venues organized in one place.</p>
+          <p>{{ 'overview.noSuppliersYet' | t }}</p>
           @if (canManageSuppliers()) {
             <a class="button button-secondary button-sm" routerLink="../suppliers" [queryParams]="{ compose: '1' }">
-              + Add supplier
+              {{ 'overview.addSupplier' | t }}
             </a>
           }
         </div>

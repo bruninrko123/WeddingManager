@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -17,12 +16,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { getImageCategoryLabel as resolveImageCategoryLabel } from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
-import {
-  WEDDING_IMAGE_CATEGORY_LABELS,
-  WeddingImage,
-  WeddingImageCategory,
-} from '../../models/wedding-image';
+import { WeddingImage, WeddingImageCategory } from '../../models/wedding-image';
 import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingImageService } from '../../services/wedding-image';
 
@@ -32,12 +31,13 @@ import { WeddingImageService } from '../../services/wedding-image';
  */
 @Component({
   selector: 'app-wedding-gallery',
-  imports: [DatePipe, FormsModule, UserAvatarComponent],
+  imports: [LocalDatePipe, TranslatePipe, FormsModule, UserAvatarComponent],
   templateUrl: './wedding-gallery.html',
   styleUrl: './wedding-gallery.css',
 })
 export class WeddingGalleryComponent implements OnInit, OnDestroy {
   readonly weddingContext = inject(WeddingContextService);
+  private readonly i18n = inject(I18nService);
   private readonly imageService = inject(WeddingImageService);
   private readonly permissionService = inject(WeddingPermissionService);
   private readonly authService = inject(AuthService);
@@ -72,17 +72,17 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   editCaption = '';
   replacementFile: File | null = null;
 
-  readonly categoryOptions: { value: WeddingImageCategory; label: string }[] = [
-    { value: WeddingImageCategory.Ceremony, label: WEDDING_IMAGE_CATEGORY_LABELS[WeddingImageCategory.Ceremony] },
-    { value: WeddingImageCategory.Reception, label: WEDDING_IMAGE_CATEGORY_LABELS[WeddingImageCategory.Reception] },
-    { value: WeddingImageCategory.Venue, label: WEDDING_IMAGE_CATEGORY_LABELS[WeddingImageCategory.Venue] },
-    { value: WeddingImageCategory.Inspiration, label: WEDDING_IMAGE_CATEGORY_LABELS[WeddingImageCategory.Inspiration] },
-    { value: WeddingImageCategory.Other, label: WEDDING_IMAGE_CATEGORY_LABELS[WeddingImageCategory.Other] },
+  readonly categoryValues: readonly WeddingImageCategory[] = [
+    WeddingImageCategory.Ceremony,
+    WeddingImageCategory.Reception,
+    WeddingImageCategory.Venue,
+    WeddingImageCategory.Inspiration,
+    WeddingImageCategory.Other,
   ];
 
-  readonly filterTabs: { value: 'all' | WeddingImageCategory; label: string }[] = [
-    { value: 'all', label: 'All' },
-    ...this.categoryOptions,
+  readonly filterValues: readonly ('all' | WeddingImageCategory)[] = [
+    'all',
+    ...this.categoryValues,
   ];
 
   readonly canUpload = computed(() =>
@@ -166,7 +166,11 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   }
 
   getCategoryLabel(category: WeddingImageCategory): string {
-    return WEDDING_IMAGE_CATEGORY_LABELS[category] ?? 'Other';
+    return resolveImageCategoryLabel(this.i18n, category);
+  }
+
+  getFilterLabel(value: 'all' | WeddingImageCategory): string {
+    return value === 'all' ? this.i18n.t('gallery.allTab') : this.getCategoryLabel(value);
   }
 
   canEditImage(image: WeddingImage): boolean {
@@ -222,9 +226,7 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.isUploading.set(false);
-          this.uploadError.set(
-            'Could not upload one or more photos. Please check image type (JPEG/PNG/WebP/GIF) and 10 MB limit.',
-          );
+          this.uploadError.set(this.i18n.t('gallery.uploadError'));
           this.loadImages(weddingId);
           this.changeDetector.markForCheck();
         },
@@ -307,7 +309,7 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.isSavingEdit.set(false);
-          this.lightboxError.set('Could not save changes to this photo. Please try again.');
+          this.lightboxError.set(this.i18n.t('gallery.saveError'));
           this.changeDetector.markForCheck();
         },
       });
@@ -334,7 +336,7 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
       error: () => {
         this.isDeleting.set(false);
         this.confirmingDelete.set(false);
-        this.lightboxError.set('Could not delete this photo. Please try again.');
+        this.lightboxError.set(this.i18n.t('gallery.deleteError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -352,7 +354,7 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Could not load gallery photos. Please try again.');
+        this.errorMessage.set(this.i18n.t('gallery.loadError'));
         this.changeDetector.markForCheck();
       },
     });

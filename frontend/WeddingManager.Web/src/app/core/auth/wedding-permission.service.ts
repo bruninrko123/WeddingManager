@@ -1,4 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { I18nService } from '../i18n/i18n.service';
+import type { TranslationKey } from '../i18n/i18n.types';
 import { WeddingPermission, WeddingRole } from './auth.models';
 
 // Mirrors backend WeddingRolePermissions.cs for client-side UI gating; the API remains authoritative.
@@ -52,22 +54,18 @@ const ROLE_PERMISSIONS: Record<WeddingRole, ReadonlySet<WeddingPermission>> = {
   ]),
 };
 
-const ROLE_LABELS: Record<WeddingRole, string> = {
-  [WeddingRole.Owner]: 'Owner',
-  [WeddingRole.Partner]: 'Partner',
-  [WeddingRole.Planner]: 'Planner',
-  [WeddingRole.Member]: 'Member',
+const ROLE_LABEL_KEYS: Record<WeddingRole, TranslationKey> = {
+  [WeddingRole.Owner]: 'roles.owner',
+  [WeddingRole.Partner]: 'roles.partner',
+  [WeddingRole.Planner]: 'roles.planner',
+  [WeddingRole.Member]: 'roles.member',
 };
 
-const ROLE_DESCRIPTIONS: Record<WeddingRole, string> = {
-  [WeddingRole.Owner]:
-    'Full control over wedding details, budget, suppliers, tasks, team roles, and deleting the wedding.',
-  [WeddingRole.Partner]:
-    'Can edit wedding details, invite or manage Planners & Members, and manage tasks, suppliers, and budget.',
-  [WeddingRole.Planner]:
-    'Can manage tasks, suppliers, contracts & documents, gallery, and budget without changing team roles.',
-  [WeddingRole.Member]:
-    'Can view wedding details, help complete tasks, browse suppliers, and upload gallery photos.',
+const ROLE_DESCRIPTION_KEYS: Record<WeddingRole, TranslationKey> = {
+  [WeddingRole.Owner]: 'roles.ownerDesc',
+  [WeddingRole.Partner]: 'roles.partnerDesc',
+  [WeddingRole.Planner]: 'roles.plannerDesc',
+  [WeddingRole.Member]: 'roles.memberDesc',
 };
 
 /**
@@ -77,6 +75,7 @@ const ROLE_DESCRIPTIONS: Record<WeddingRole, string> = {
   providedIn: 'root',
 })
 export class WeddingPermissionService {
+  private readonly i18n = inject(I18nService);
   /** Returns true if `role` includes the given `permission`. */
   hasPermission(role: WeddingRole | null | undefined, permission: WeddingPermission): boolean {
     if (!role) return false;
@@ -106,15 +105,16 @@ export class WeddingPermissionService {
     return [];
   }
 
-  /** Returns the human-readable display label for a `WeddingRole`. */
+  /** Returns the localized display label for a `WeddingRole`. */
   getRoleLabel(role: WeddingRole | null | undefined): string {
     if (!role) return '';
-    return ROLE_LABELS[role] ?? 'Member';
+    return this.i18n.t(ROLE_LABEL_KEYS[role] ?? 'roles.member');
   }
 
-  /** Returns a plain-English summary of what a `WeddingRole` can do. */
+  /** Returns a localized summary of what a `WeddingRole` can do. */
   getRoleDescription(role: WeddingRole | null | undefined): string {
     if (!role) return '';
-    return ROLE_DESCRIPTIONS[role] ?? '';
+    const key = ROLE_DESCRIPTION_KEYS[role];
+    return key ? this.i18n.t(key) : '';
   }
 }

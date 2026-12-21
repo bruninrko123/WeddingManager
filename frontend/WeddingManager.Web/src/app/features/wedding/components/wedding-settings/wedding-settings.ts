@@ -1,8 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
-import { extractApiErrorMessage } from '../../../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { WeddingService } from '../../services/wedding';
 import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingForm } from '../wedding-form/wedding-form';
@@ -12,13 +14,14 @@ import { WeddingForm } from '../wedding-form/wedding-form';
  */
 @Component({
   selector: 'app-wedding-settings',
-  imports: [DatePipe, WeddingForm],
+  imports: [LocalDatePipe, TranslatePipe, WeddingForm],
   templateUrl: './wedding-settings.html',
   styleUrl: './wedding-settings.css',
 })
 export class WeddingSettingsComponent {
   readonly weddingContext = inject(WeddingContextService);
   readonly permissionService = inject(WeddingPermissionService);
+  private readonly i18n = inject(I18nService);
   private readonly weddingService = inject(WeddingService);
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -41,7 +44,7 @@ export class WeddingSettingsComponent {
   /** Refreshes the active wedding context after saving wedding metadata. */
   onDetailsSaved(): void {
     this.errorMessage.set('');
-    this.detailsSavedMessage.set('Wedding details updated.');
+    this.detailsSavedMessage.set(this.i18n.t('settings.savedNotice'));
     this.weddingContext.refreshActiveWedding().subscribe(() => {
       this.changeDetector.markForCheck();
     });
@@ -63,7 +66,9 @@ export class WeddingSettingsComponent {
       error: (err: unknown) => {
         this.isDeletingWedding.set(false);
         this.confirmingDeleteWedding.set(false);
-        this.errorMessage.set(extractApiErrorMessage(err, 'Could not delete this wedding.'));
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'settings.deleteError'),
+        );
         this.changeDetector.markForCheck();
       },
     });

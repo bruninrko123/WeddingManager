@@ -248,6 +248,11 @@ namespace WeddingManager.Infraestructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("ProfileImageKey")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");

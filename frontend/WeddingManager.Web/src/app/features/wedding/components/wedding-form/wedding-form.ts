@@ -1,18 +1,21 @@
 import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { Wedding } from '../../../wedding/models/wedding';
 import { WeddingService } from '../../../wedding/services/wedding';
 
 /** Reusable reactive form for creating a wedding or editing an existing wedding's details. */
 @Component({
   selector: 'app-wedding-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './wedding-form.html',
   styleUrl: './wedding-form.css',
 })
 export class WeddingForm implements OnChanges {
   private readonly weddingService = inject(WeddingService);
+  private readonly i18n = inject(I18nService);
 
   weddingForm = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -57,7 +60,7 @@ export class WeddingForm implements OnChanges {
       },
       error: () => {
         this.isSaving = false;
-        this.errorMessage = 'We could not save these details. Please try again.';
+        this.errorMessage = this.i18n.t('weddingForm.saveError');
       },
     });
   }

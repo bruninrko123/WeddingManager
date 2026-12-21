@@ -3,10 +3,10 @@
   [class.avatar-sm]="size() === 'sm'"
   [class.avatar-md]="size() === 'md'"
   [class.avatar-lg]="size() === 'lg'"
-  [attr.aria-label]="name() || 'User avatar'"
+  [attr.aria-label]="name() || ('common.userAvatar' | t)"
 >
   @if (imageUrl(); as url) {
-    <img [src]="url" [alt]="name() ? name() + ' avatar' : 'User avatar'" />
+    <img [src]="url" [alt]="name() ? ('common.avatarAlt' | t: { name: name() }) : ('common.userAvatar' | t)" />
   } @else {
     <span aria-hidden="true">{{ initials }}</span>
   }

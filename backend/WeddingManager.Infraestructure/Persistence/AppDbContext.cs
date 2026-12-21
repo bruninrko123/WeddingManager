@@ -56,6 +56,11 @@ namespace WeddingManager.Infraestructure.Persistence;
             .Property(u => u.ProfileImageKey)
             .HasMaxLength(500);
 
+        modelBuilder.Entity<User>()
+            .Property(u => u.PreferredLanguage)
+            .HasMaxLength(10)
+            .IsRequired();
+
         // Deleting a wedding cascades to its checklist tasks.
         modelBuilder.Entity<WeddingTask>()
             .HasOne(t => t.Wedding)

@@ -7,33 +7,29 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </div>
     <div class="auth-editorial">
-      <p class="auth-kicker">BEGIN TOGETHER</p>
-      <h1>Plan with the people who matter most.</h1>
-      <p>
-        Create your wedding workspace, invite your partner or planner, and keep every milestone on
-        one shared page.
-      </p>
+      <p class="auth-kicker">{{ 'auth.register.kicker' | t }}</p>
+      <h1>{{ 'auth.register.heroTitle' | t }}</h1>
+      <p>{{ 'auth.register.heroBody' | t }}</p>
     </div>
-    <p class="auth-footnote">Role-based access keeps contracts and budgets tidy.</p>
+    <p class="auth-footnote">{{ 'auth.register.footnote' | t }}</p>
   </aside>
 
   <main class="auth-main">
     <section class="auth-card" aria-labelledby="register-heading">
-      <p class="eyebrow">NEW ACCOUNT</p>
-      <h2 id="register-heading">Create account</h2>
-      <p class="auth-subtitle">Start your planning desk in a moment.</p>
+      <div class="auth-lang-bar">
+        <app-language-switcher variant="subtle" [persistToAccount]="false"></app-language-switcher>
+      </div>
+      <p class="eyebrow">{{ 'auth.register.eyebrow' | t }}</p>
+      <h2 id="register-heading">{{ 'auth.register.heading' | t }}</h2>
+      <p class="auth-subtitle">{{ 'auth.register.subtitle' | t }}</p>
 
       @if (inviteToken) {
-        <p class="save-note" role="status">
-          Create your WedPilot account to accept your wedding invitation.
-        </p>
+        <p class="save-note" role="status">{{ 'auth.register.inviteNote' | t }}</p>
       } @else if (joinCode) {
-        <p class="save-note" role="status">
-          Create your WedPilot account to request access to the wedding workspace.
-        </p>
+        <p class="save-note" role="status">{{ 'auth.register.joinNote' | t }}</p>
       }
 
       @if (errorMessage) {
@@ -42,59 +38,59 @@
 
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
         <div class="field">
-          <label for="reg-name">Your name</label>
+          <label for="reg-name">{{ 'auth.register.name' | t }}</label>
           <input
             id="reg-name"
             type="text"
             formControlName="name"
-            placeholder="e.g. Bruno"
+            [placeholder]="'auth.register.namePlaceholder' | t"
             autocomplete="name"
           />
           @if (registerForm.controls.name.touched && registerForm.controls.name.invalid) {
-            <span class="field-error">Enter your name.</span>
+            <span class="field-error">{{ 'auth.register.nameError' | t }}</span>
           }
         </div>
 
         <div class="field">
-          <label for="reg-email">Email</label>
+          <label for="reg-email">{{ 'auth.email' | t }}</label>
           <input
             id="reg-email"
             type="email"
             formControlName="email"
-            placeholder="you@example.com"
+            [placeholder]="'auth.emailPlaceholder' | t"
             autocomplete="email"
             [readonly]="isEmailLocked"
             [class.input-locked]="isEmailLocked"
           />
           @if (isEmailLocked) {
-            <span class="field-hint">Locked to the email address that received this invitation.</span>
+            <span class="field-hint">{{ 'auth.register.emailLockedHint' | t }}</span>
           }
           @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
-            <span class="field-error">Enter a valid email address.</span>
+            <span class="field-error">{{ 'auth.validEmailError' | t }}</span>
           }
         </div>
 
         <div class="field">
-          <label for="reg-password">Password</label>
+          <label for="reg-password">{{ 'auth.password' | t }}</label>
           <input
             id="reg-password"
             type="password"
             formControlName="password"
-            placeholder="At least 6 characters"
+            [placeholder]="'auth.passwordMinPlaceholder' | t"
             autocomplete="new-password"
           />
           @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
-            <span class="field-error">Use at least 6 characters.</span>
+            <span class="field-error">{{ 'auth.passwordMinError' | t }}</span>
           }
         </div>
 
         <button class="button button-primary auth-submit" type="submit" [disabled]="isSubmitting">
-          {{ isSubmitting ? 'Creating account…' : 'Create account' }}
+          {{ isSubmitting ? ('auth.register.submitting' | t) : ('auth.register.submit' | t) }}
         </button>
       </form>
 
       <p class="auth-switch">
-        Already have an account?
+        {{ 'auth.register.switchPrompt' | t }}
         <a
           routerLink="/login"
           [queryParams]="
@@ -105,7 +101,7 @@
                 : null
           "
         >
-          Sign in
+          {{ 'auth.register.switchLink' | t }}
         </a>
       </p>
     </section>

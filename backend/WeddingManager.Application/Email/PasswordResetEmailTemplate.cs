@@ -1,4 +1,5 @@
 using WeddingManager.Application.Interfaces;
+using WeddingManager.Domain.Constants;
 
 namespace WeddingManager.Application.Email;
 
@@ -8,11 +9,17 @@ namespace WeddingManager.Application.Email;
 public sealed record PasswordResetEmailTemplate(
     string Name,
     string ResetUrl,
-    int ExpirationMinutes = 30) : IEmailTemplate
+    int ExpirationMinutes = 30,
+    string Language = SupportedLanguages.Default) : IEmailTemplate
 {
     public string TemplateName => "password-reset";
 
-    public string Subject => "Reset your WedPilot password";
+    public string Subject => SupportedLanguages.NormalizeOrDefault(Language) switch
+    {
+        SupportedLanguages.PortugueseBrazil => "Redefina sua senha do WedPilot",
+        SupportedLanguages.Spanish => "Restablece tu contraseña de WedPilot",
+        _ => "Reset your WedPilot password"
+    };
 
     public IReadOnlyDictionary<string, string> GetTokens() => new Dictionary<string, string>
     {

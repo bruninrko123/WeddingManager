@@ -2,7 +2,7 @@
   class="preview-backdrop"
   role="dialog"
   aria-modal="true"
-  [attr.aria-label]="'Preview ' + document().fileName"
+  [attr.aria-label]="'documents.previewAria' | t: { name: document().fileName }"
   (click)="onBackdropClick($event)"
 >
   <div class="preview-modal">
@@ -10,24 +10,26 @@
       <div class="preview-meta">
         <div class="preview-badges">
           <span class="badge badge-role">{{ getDocTypeLabel(document().documentType) }}</span>
-          <span class="preview-date">Uploaded {{ document().uploadedAt | date: 'mediumDate' }}</span>
+          <span class="preview-date">
+            {{ 'common.uploadedDate' | t: { date: (document().uploadedAt | lDate: 'mediumDate') } }}
+          </span>
         </div>
         <h2>{{ document().fileName }}</h2>
       </div>
 
       <div class="preview-actions">
         <button class="button button-secondary button-sm" type="button" (click)="requestDownload()">
-          Download
+          {{ 'common.download' | t }}
         </button>
         <button class="button button-primary button-sm" type="button" (click)="close()">
-          Close
+          {{ 'common.close' | t }}
         </button>
       </div>
     </header>
 
     <div class="preview-body">
       @if (isLoading()) {
-        <div class="preview-state" role="status">Loading document preview…</div>
+        <div class="preview-state" role="status">{{ 'documents.loadingPreview' | t }}</div>
       } @else if (errorMessage()) {
         <div class="preview-state">
           <p class="notice" role="alert">{{ errorMessage() }}</p>
@@ -44,11 +46,11 @@
         </div>
       } @else {
         <div class="preview-unsupported">
-          <p class="eyebrow">PREVIEW UNAVAILABLE</p>
-          <h3>Inline preview isn't supported for this file type.</h3>
-          <p>Download the file to open it in its native application.</p>
+          <p class="eyebrow">{{ 'documents.unavailableEyebrow' | t }}</p>
+          <h3>{{ 'documents.unsupportedTitle' | t }}</h3>
+          <p>{{ 'documents.unsupportedBody' | t }}</p>
           <button class="button button-primary" type="button" (click)="requestDownload()">
-            Download {{ document().fileName }}
+            {{ 'documents.downloadFile' | t: { name: document().fileName } }}
           </button>
         </div>
       }

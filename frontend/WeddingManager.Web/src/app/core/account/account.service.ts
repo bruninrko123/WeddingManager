@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, AuthUser } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
+import type { AppLanguage } from '../i18n/i18n.types';
 import { UserAvatarService } from './user-avatar.service';
 
 export interface UpdateProfileRequest {
@@ -37,6 +38,13 @@ export class AccountService {
   updateProfile(payload: UpdateProfileRequest): Observable<AuthUser> {
     return this.http
       .put<AuthUser>(`${this.apiUrl}/api/account/profile`, payload)
+      .pipe(tap((user) => this.authService.updateCurrentUser(user)));
+  }
+
+  /** Updates the user's preferred UI/email language and syncs the cached user profile. */
+  updateLanguage(preferredLanguage: AppLanguage): Observable<AuthUser> {
+    return this.http
+      .put<AuthUser>(`${this.apiUrl}/api/account/language`, { preferredLanguage })
       .pipe(tap((user) => this.authService.updateCurrentUser(user)));
   }
 

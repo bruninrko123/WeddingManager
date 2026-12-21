@@ -1,9 +1,9 @@
 @if (weddingContext.activeWedding(); as wedding) {
   <header class="page-head">
     <div>
-      <p class="eyebrow">WORKSPACE ADMINISTRATION</p>
-      <h1>Wedding Settings</h1>
-      <p class="page-subtitle">Update your celebration details or manage wedding ownership.</p>
+      <p class="eyebrow">{{ 'settings.eyebrow' | t }}</p>
+      <h1>{{ 'settings.title' | t }}</h1>
+      <p class="page-subtitle">{{ 'settings.subtitle' | t }}</p>
     </div>
   </header>
 
@@ -14,8 +14,8 @@
   <div class="settings-grid">
     <section class="surface-card settings-card" aria-labelledby="details-heading">
       <div class="card-head">
-        <p class="eyebrow">CELEBRATION DETAILS</p>
-        <h2 id="details-heading">Wedding details</h2>
+        <p class="eyebrow">{{ 'settings.detailsEyebrow' | t }}</p>
+        <h2 id="details-heading">{{ 'settings.detailsHeading' | t }}</h2>
       </div>
 
       @if (detailsSavedMessage()) {
@@ -31,16 +31,16 @@
       } @else {
         <dl class="readonly-details">
           <div>
-            <dt>Couple / celebration</dt>
+            <dt>{{ 'settings.coupleLabel' | t }}</dt>
             <dd>{{ wedding.name }}</dd>
           </div>
           <div>
-            <dt>Date</dt>
-            <dd>{{ wedding.weddingDate ? (wedding.weddingDate | date: 'longDate') : 'Date TBD' }}</dd>
+            <dt>{{ 'settings.dateLabel' | t }}</dt>
+            <dd>{{ wedding.weddingDate ? (wedding.weddingDate | lDate: 'longDate') : ('common.dateTbd' | t) }}</dd>
           </div>
           <div>
-            <dt>Location</dt>
-            <dd>{{ wedding.location || 'TBD' }}</dd>
+            <dt>{{ 'settings.locationLabel' | t }}</dt>
+            <dd>{{ wedding.location || ('common.tbd' | t) }}</dd>
           </div>
         </dl>
       }
@@ -48,16 +48,13 @@
 
     @if (canDeleteWedding()) {
       <section class="surface-card danger-card" aria-labelledby="danger-heading">
-        <p class="eyebrow danger-eyebrow">DANGER ZONE</p>
-        <h2 id="danger-heading">Delete Wedding</h2>
-        <p class="danger-copy">
-          Permanently deletes this wedding along with all tasks, suppliers, gallery photos, budget
-          expenses, and collaborator memberships. This action cannot be undone.
-        </p>
+        <p class="eyebrow danger-eyebrow">{{ 'settings.dangerEyebrow' | t }}</p>
+        <h2 id="danger-heading">{{ 'settings.deleteHeading' | t }}</h2>
+        <p class="danger-copy">{{ 'settings.deleteCopy' | t }}</p>
 
         @if (confirmingDeleteWedding()) {
           <div class="danger-confirm">
-            <span>Delete "{{ wedding.name }}" permanently?</span>
+            <span>{{ 'settings.deleteConfirmPrompt' | t: { name: wedding.name } }}</span>
             <div class="danger-actions">
               <button
                 class="button button-danger button-sm"
@@ -65,14 +62,14 @@
                 [disabled]="isDeletingWedding()"
                 (click)="deleteWedding()"
               >
-                {{ isDeletingWedding() ? 'Deleting…' : 'Yes, delete wedding' }}
+                {{ isDeletingWedding() ? ('common.deleting' | t) : ('settings.confirmDeleteBtn' | t) }}
               </button>
               <button
                 class="button button-secondary button-sm"
                 type="button"
                 (click)="confirmingDeleteWedding.set(false)"
               >
-                Cancel
+                {{ 'common.cancel' | t }}
               </button>
             </div>
           </div>
@@ -82,7 +79,7 @@
             type="button"
             (click)="confirmingDeleteWedding.set(true)"
           >
-            Delete Wedding
+            {{ 'settings.deleteHeading' | t }}
           </button>
         }
       </section>

@@ -54,4 +54,37 @@ describe('AuthService', () => {
     });
     req.flush({ message: 'Your password has been reset. You can now sign in.' });
   });
+
+  it('forwards preferredLanguage on register and persists returned user language', () => {
+    service
+      .register({
+        name: 'Lucas',
+        email: 'lucas@example.com',
+        password: 'Password123!',
+        preferredLanguage: 'pt-BR',
+      })
+      .subscribe((res) => {
+        expect(res.user.preferredLanguage).toBe('pt-BR');
+      });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/auth/register`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      name: 'Lucas',
+      email: 'lucas@example.com',
+      password: 'Password123!',
+      preferredLanguage: 'pt-BR',
+    });
+    req.flush({
+      token: 'jwt-123',
+      user: {
+        id: 'u-1',
+        name: 'Lucas',
+        email: 'lucas@example.com',
+        preferredLanguage: 'pt-BR',
+      },
+    });
+
+    expect(service.currentUser()?.preferredLanguage).toBe('pt-BR');
+  });
 });

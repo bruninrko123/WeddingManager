@@ -5,22 +5,19 @@
       [routerLink]="['/weddings', weddingId, 'suppliers']"
       [queryParams]="backQueryParams"
     >
-      ← Back to Suppliers
+      {{ 'supplierDetail.back' | t }}
     </a>
   </div>
 
   @if (isLoading()) {
-    <div class="loading-state" role="status">Loading vendor details…</div>
+    <div class="loading-state" role="status">{{ 'supplierDetail.loading' | t }}</div>
   } @else if (errorMessage() && !supplier()) {
     <p class="notice" role="alert">{{ errorMessage() }}</p>
   } @else if (supplier(); as item) {
     @if (item.isArchived) {
       <div class="archived-banner" role="status">
-        <strong>Archived vendor</strong>
-        <span>
-          Details and uploads are locked for historical reference, while existing contracts remain
-          available to preview or download.
-        </span>
+        <strong>{{ 'supplierDetail.archivedTitle' | t }}</strong>
+        <span>{{ 'supplierDetail.archivedBody' | t }}</span>
       </div>
     }
 
@@ -32,23 +29,25 @@
       <div class="header-main">
         <p class="eyebrow">{{ getCategoryLabel(item.category) }}</p>
         <h1>{{ item.name }}</h1>
-        <p class="header-created">Added {{ item.createdAt | date: 'mediumDate' }}</p>
+        <p class="header-created">
+          {{ 'supplierDetail.addedDate' | t: { date: (item.createdAt | lDate: 'mediumDate') } }}
+        </p>
       </div>
 
       <div class="header-right">
         <div class="status-section">
           @if (canManageSuppliers() && !item.isArchived) {
-            <span class="status-label">Stage</span>
-            <div class="pill-group" role="group" aria-label="Supplier status">
-              @for (option of statusOptions; track option.value) {
+            <span class="status-label">{{ 'supplierDetail.stage' | t }}</span>
+            <div class="pill-group" role="group" [attr.aria-label]="'supplierDetail.statusAria' | t">
+              @for (option of statusValues; track option) {
                 <button
                   class="pill-button"
                   type="button"
-                  [class.active]="item.status === option.value"
+                  [class.active]="item.status === option"
                   [disabled]="isUpdatingStatus()"
-                  (click)="changeStatus(option.value)"
+                  (click)="changeStatus(option)"
                 >
-                  {{ option.label }}
+                  {{ getStatusLabel(option) }}
                 </button>
               }
             </div>
@@ -66,7 +65,7 @@
               type="button"
               (click)="isEditing.set(!isEditing())"
             >
-              {{ isEditing() ? 'Close editor' : 'Edit details' }}
+              {{ isEditing() ? ('common.closeEditor' | t) : ('supplierDetail.editDetails' | t) }}
             </button>
 
             @if (confirmArchiveSupplier()) {
@@ -76,14 +75,14 @@
                 [disabled]="isArchivingSupplier()"
                 (click)="archiveSupplier()"
               >
-                {{ isArchivingSupplier() ? 'Archiving…' : 'Confirm archive' }}
+                {{ isArchivingSupplier() ? ('common.archiving' | t) : ('common.confirmArchive' | t) }}
               </button>
               <button
                 class="button button-secondary button-sm"
                 type="button"
                 (click)="confirmArchiveSupplier.set(false)"
               >
-                Cancel
+                {{ 'common.cancel' | t }}
               </button>
             } @else {
               <button
@@ -91,7 +90,7 @@
                 type="button"
                 (click)="confirmArchiveSupplier.set(true)"
               >
-                Archive
+                {{ 'common.archive' | t }}
               </button>
             }
           </div>
@@ -103,13 +102,13 @@
       <section class="form-panel" aria-labelledby="inline-edit-heading">
         <div class="section-heading inline-edit-head">
           <div>
-            <p class="eyebrow">UPDATE VENDOR</p>
-            <h2 id="inline-edit-heading">Edit supplier details</h2>
+            <p class="eyebrow">{{ 'supplierDetail.updateEyebrow' | t }}</p>
+            <h2 id="inline-edit-heading">{{ 'supplierDetail.editHeading' | t }}</h2>
           </div>
           <button
             class="icon-button"
             type="button"
-            aria-label="Close editor"
+            [attr.aria-label]="'common.closeEditor' | t"
             (click)="isEditing.set(false)"
           >
             ×
@@ -127,50 +126,50 @@
     <div class="detail-columns">
       <div class="detail-left">
         <section class="detail-section" aria-labelledby="contact-heading">
-          <p class="eyebrow">CONTACT</p>
-          <h2 id="contact-heading">Contact information</h2>
+          <p class="eyebrow">{{ 'supplierDetail.contactEyebrow' | t }}</p>
+          <h2 id="contact-heading">{{ 'supplierDetail.contactHeading' | t }}</h2>
 
           <dl class="contact-list">
             <div class="divider-row">
-              <dt>Category</dt>
+              <dt>{{ 'supplierDetail.category' | t }}</dt>
               <dd>{{ getCategoryLabel(item.category) }}</dd>
             </div>
             <div class="divider-row">
-              <dt>Email</dt>
+              <dt>{{ 'supplierDetail.email' | t }}</dt>
               <dd>
                 @if (item.email) {
                   <a [href]="'mailto:' + item.email">{{ item.email }}</a>
                 } @else {
-                  <span class="empty-value">Not provided</span>
+                  <span class="empty-value">{{ 'common.notProvided' | t }}</span>
                 }
               </dd>
             </div>
             <div class="divider-row">
-              <dt>Phone</dt>
+              <dt>{{ 'supplierDetail.phone' | t }}</dt>
               <dd>
                 @if (item.phoneNumber) {
                   <a [href]="'tel:' + item.phoneNumber">{{ item.phoneNumber }}</a>
                 } @else {
-                  <span class="empty-value">Not provided</span>
+                  <span class="empty-value">{{ 'common.notProvided' | t }}</span>
                 }
               </dd>
             </div>
             @if (item.isArchived && item.archivedAt) {
               <div class="divider-row">
-                <dt>Archived on</dt>
-                <dd>{{ item.archivedAt | date: 'mediumDate' }}</dd>
+                <dt>{{ 'supplierDetail.archivedOn' | t }}</dt>
+                <dd>{{ item.archivedAt | lDate: 'mediumDate' }}</dd>
               </div>
             }
           </dl>
         </section>
 
         <section class="detail-section" aria-labelledby="notes-heading">
-          <p class="eyebrow">NOTES</p>
-          <h2 id="notes-heading">Negotiation &amp; scope</h2>
+          <p class="eyebrow">{{ 'supplierDetail.notesEyebrow' | t }}</p>
+          <h2 id="notes-heading">{{ 'supplierDetail.notesHeading' | t }}</h2>
           @if (item.description) {
             <p class="notes-body">{{ item.description }}</p>
           } @else {
-            <p class="empty-value">No negotiation notes added yet.</p>
+            <p class="empty-value">{{ 'supplierDetail.noNotes' | t }}</p>
           }
         </section>
       </div>
@@ -178,20 +177,22 @@
       <section class="surface-card vault-card" aria-labelledby="vault-heading">
         <div class="vault-head">
           <div>
-            <p class="eyebrow">CONTRACTS &amp; FILES</p>
-            <h2 id="vault-heading">Documents vault</h2>
+            <p class="eyebrow">{{ 'supplierDetail.vaultEyebrow' | t }}</p>
+            <h2 id="vault-heading">{{ 'supplierDetail.vaultHeading' | t }}</h2>
           </div>
           @if (canViewDocuments()) {
             <span class="badge badge-role">
-              {{ documents().length }} {{ documents().length === 1 ? 'file' : 'files' }}
+              {{
+                documents().length === 1
+                  ? ('supplierDetail.fileCountOne' | t: { count: documents().length })
+                  : ('supplierDetail.fileCountMany' | t: { count: documents().length })
+              }}
             </span>
           }
         </div>
 
         @if (!canViewDocuments()) {
-          <p class="empty-value">
-            Your role does not have access to view confidential supplier documents.
-          </p>
+          <p class="empty-value">{{ 'supplierDetail.noDocPermission' | t }}</p>
         } @else {
           @if (docErrorMessage()) {
             <p class="notice vault-error" role="alert">{{ docErrorMessage() }}</p>
@@ -200,9 +201,9 @@
           @if (canManageDocuments() && !item.isArchived) {
             <div class="upload-box">
               <div class="upload-row">
-                <select [(ngModel)]="selectedDocumentType" aria-label="Document category">
-                  @for (docType of documentTypes; track docType.value) {
-                    <option [value]="docType.value">{{ docType.label }}</option>
+                <select [(ngModel)]="selectedDocumentType" [attr.aria-label]="'supplierDetail.docCategoryAria' | t">
+                  @for (docType of documentTypeValues; track docType) {
+                    <option [value]="docType">{{ getDocTypeLabel(docType) }}</option>
                   }
                 </select>
                 <input
@@ -218,13 +219,13 @@
                 [disabled]="!selectedFile || isUploading()"
                 (click)="uploadDocument(docFileInput)"
               >
-                {{ isUploading() ? 'Uploading…' : 'Upload document' }}
+                {{ isUploading() ? ('common.uploading' | t) : ('supplierDetail.uploadDoc' | t) }}
               </button>
             </div>
           }
 
           @if (isLoadingDocs()) {
-            <p class="empty-value" role="status">Loading documents…</p>
+            <p class="empty-value" role="status">{{ 'supplierDetail.loadingDocs' | t }}</p>
           } @else if (documents().length) {
             <ul class="divider-list">
               @for (doc of documents(); track doc.id) {
@@ -239,7 +240,7 @@
                     </button>
                     <div class="doc-sub">
                       <span class="badge badge-role">{{ getDocTypeLabel(doc.documentType) }}</span>
-                      <span>Uploaded {{ doc.uploadedAt | date: 'mediumDate' }}</span>
+                      <span>{{ 'common.uploadedDate' | t: { date: (doc.uploadedAt | lDate: 'mediumDate') } }}</span>
                     </div>
                   </div>
 
@@ -249,14 +250,14 @@
                       type="button"
                       (click)="openPreview(doc)"
                     >
-                      Preview
+                      {{ 'common.preview' | t }}
                     </button>
                     <button
                       class="button button-secondary button-sm"
                       type="button"
                       (click)="downloadDocument(doc)"
                     >
-                      Download
+                      {{ 'common.download' | t }}
                     </button>
 
                     @if (canManageDocuments() && !item.isArchived) {
@@ -266,14 +267,14 @@
                           type="button"
                           (click)="archiveDocument(doc.id)"
                         >
-                          Remove
+                          {{ 'common.remove' | t }}
                         </button>
                         <button
                           class="button button-secondary button-sm"
                           type="button"
                           (click)="confirmArchiveDocId.set(null)"
                         >
-                          Keep
+                          {{ 'common.keep' | t }}
                         </button>
                       } @else {
                         <button
@@ -281,7 +282,7 @@
                           type="button"
                           (click)="confirmArchiveDocId.set(doc.id)"
                         >
-                          Archive
+                          {{ 'common.archive' | t }}
                         </button>
                       }
                     }
@@ -290,7 +291,7 @@
               }
             </ul>
           } @else {
-            <p class="empty-value">No contracts or invoices uploaded yet.</p>
+            <p class="empty-value">{{ 'supplierDetail.noDocs' | t }}</p>
           }
         }
       </section>

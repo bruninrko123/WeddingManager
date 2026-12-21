@@ -1,3 +1,5 @@
+using WeddingManager.Domain.Constants;
+
 namespace WeddingManager.Domain.Entities
 {
     /// <summary>
@@ -11,6 +13,7 @@ namespace WeddingManager.Domain.Entities
         public string PasswordHash { get; set; } = string.Empty;
         public string? Bio { get; set; }
         public string? ProfileImageKey { get; set; }
+        public string PreferredLanguage { get; set; } = SupportedLanguages.Default;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public ICollection<WeddingUser> WeddingUsers { get; set; } = new List<WeddingUser>();

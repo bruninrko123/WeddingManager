@@ -1,27 +1,29 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { TranslatePipe } from '../i18n/translate.pipe';
 import { ErrorNotificationService } from './error-notification.service';
 
 @Component({
   selector: 'app-error-toast',
   standalone: true,
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (notifications().length > 0) {
-      <div class="toast-stack" role="region" aria-label="Error notifications">
+      <div class="toast-stack" role="region" [attr.aria-label]="'common.errorNotifications' | t">
         @for (toast of notifications(); track toast.id) {
           <div class="toast-card" role="alert" aria-live="assertive">
             <div class="toast-accent" aria-hidden="true"></div>
             <div class="toast-body">
               <p class="toast-message">{{ toast.message }}</p>
               @if (toast.errorId && !toast.message.includes(toast.errorId)) {
-                <p class="toast-ref">Reference: {{ toast.errorId }}</p>
+                <p class="toast-ref">{{ 'errors.reference' | t: { errorId: toast.errorId } }}</p>
               }
             </div>
             <button
               type="button"
               class="toast-close"
               (click)="dismiss(toast.id)"
-              aria-label="Dismiss error notification"
+              [attr.aria-label]="'common.dismissError' | t"
             >
               &times;
             </button>

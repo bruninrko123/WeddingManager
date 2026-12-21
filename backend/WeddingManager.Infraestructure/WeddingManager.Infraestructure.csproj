@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Email\Templates\**\*.*" />
+    <EmbeddedResource Include="Email\Templates\**\*.*" WithCulture="false" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Interfaces;
+using WeddingManager.Domain.Constants;
 
 namespace WeddingManager.Infraestructure.Email;
 
@@ -25,9 +26,12 @@ public sealed partial class EmailTemplateRenderer : IEmailTemplateRenderer
     {
         ArgumentNullException.ThrowIfNull(template);
 
+        var language = SupportedLanguages.NormalizeOrDefault(template.Language);
+        var suffix = language == SupportedLanguages.Default ? string.Empty : $".{language}";
+
         var layoutTask = _templateLoader.LoadAsync(LayoutFileName, cancellationToken);
-        var htmlTask = _templateLoader.LoadAsync($"{template.TemplateName}.html", cancellationToken);
-        var textTask = _templateLoader.LoadAsync($"{template.TemplateName}.txt", cancellationToken);
+        var htmlTask = _templateLoader.LoadAsync($"{template.TemplateName}{suffix}.html", cancellationToken);
+        var textTask = _templateLoader.LoadAsync($"{template.TemplateName}{suffix}.txt", cancellationToken);
 
         await Task.WhenAll(layoutTask, htmlTask, textTask);
 
@@ -37,8 +41,10 @@ public sealed partial class EmailTemplateRenderer : IEmailTemplateRenderer
             layoutTask.Result,
             new Dictionary<string, string>
             {
+                ["Lang"] = language,
                 ["Title"] = WebUtility.HtmlEncode(template.Subject),
-                ["Body"] = renderedBody
+                ["Body"] = renderedBody,
+                ["FooterText"] = GetFooterText(language)
             },
             htmlEncodeValues: false);
 
@@ -46,6 +52,13 @@ public sealed partial class EmailTemplateRenderer : IEmailTemplateRenderer
 
         return new RenderedEmailDto(template.Subject, fullHtml, plainText);
     }
+
+    private static string GetFooterText(string language) => language switch
+    {
+        SupportedLanguages.PortugueseBrazil => "Enviado pelo WedPilot · Espaço de Planejamento de Casamento",
+        SupportedLanguages.Spanish => "Enviado por WedPilot · Espacio de Planificación de Bodas",
+        _ => "Sent by WedPilot · Wedding Planning Workspace"
+    };
 
     private static string ReplaceTokens(
         string templateContent,

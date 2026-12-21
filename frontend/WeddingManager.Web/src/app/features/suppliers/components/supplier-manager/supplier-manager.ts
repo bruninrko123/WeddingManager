@@ -12,10 +12,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import {
+  getSupplierCategoryLabel as resolveSupplierCategoryLabel,
+  getSupplierStatusLabel as resolveSupplierStatusLabel,
+} from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { WeddingContextService } from '../../../wedding/services/wedding-context.service';
 import {
-  SUPPLIER_CATEGORY_LABELS,
-  SUPPLIER_STATUS_LABELS,
   Supplier,
   SupplierCategory,
   SupplierStatus,
@@ -29,12 +33,13 @@ import { SupplierFormComponent } from '../supplier-form/supplier-form';
  */
 @Component({
   selector: 'app-supplier-manager',
-  imports: [FormsModule, RouterLink, SupplierFormComponent],
+  imports: [FormsModule, RouterLink, SupplierFormComponent, TranslatePipe],
   templateUrl: './supplier-manager.html',
   styleUrl: './supplier-manager.css',
 })
 export class SupplierManagerComponent {
   readonly weddingContext = inject(WeddingContextService);
+  private readonly i18n = inject(I18nService);
   private readonly supplierService = inject(SupplierService);
   private readonly permissionService = inject(WeddingPermissionService);
   private readonly route = inject(ActivatedRoute);
@@ -54,24 +59,24 @@ export class SupplierManagerComponent {
   readonly SupplierStatus = SupplierStatus;
   readonly SupplierCategory = SupplierCategory;
 
-  readonly statusOptions: { value: 'all' | SupplierStatus; label: string }[] = [
-    { value: 'all', label: 'All stages' },
-    { value: SupplierStatus.Researching, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Researching] },
-    { value: SupplierStatus.Quoted, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Quoted] },
-    { value: SupplierStatus.Booked, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Booked] },
+  readonly statusValues: readonly ('all' | SupplierStatus)[] = [
+    'all',
+    SupplierStatus.Researching,
+    SupplierStatus.Quoted,
+    SupplierStatus.Booked,
   ];
 
-  readonly categoryOptions: { value: 'all' | SupplierCategory; label: string }[] = [
-    { value: 'all', label: 'All categories' },
-    { value: SupplierCategory.Venue, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Venue] },
-    { value: SupplierCategory.Catering, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Catering] },
-    { value: SupplierCategory.Photography, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Photography] },
-    { value: SupplierCategory.FloralsAndDecor, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.FloralsAndDecor] },
-    { value: SupplierCategory.MusicAndDj, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.MusicAndDj] },
-    { value: SupplierCategory.AttireAndBeauty, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.AttireAndBeauty] },
-    { value: SupplierCategory.Planning, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Planning] },
-    { value: SupplierCategory.Transport, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Transport] },
-    { value: SupplierCategory.Other, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Other] },
+  readonly categoryValues: readonly ('all' | SupplierCategory)[] = [
+    'all',
+    SupplierCategory.Venue,
+    SupplierCategory.Catering,
+    SupplierCategory.Photography,
+    SupplierCategory.FloralsAndDecor,
+    SupplierCategory.MusicAndDj,
+    SupplierCategory.AttireAndBeauty,
+    SupplierCategory.Planning,
+    SupplierCategory.Transport,
+    SupplierCategory.Other,
   ];
 
   readonly canManageSuppliers = computed(() =>
@@ -177,7 +182,11 @@ export class SupplierManagerComponent {
   }
 
   getStatusLabel(status: SupplierStatus): string {
-    return SUPPLIER_STATUS_LABELS[status] ?? 'Researching';
+    return resolveSupplierStatusLabel(this.i18n, status);
+  }
+
+  getStatusFilterLabel(value: 'all' | SupplierStatus): string {
+    return value === 'all' ? this.i18n.t('suppliers.allStatus') : this.getStatusLabel(value);
   }
 
   getStatusClass(status: SupplierStatus): string {
@@ -187,7 +196,11 @@ export class SupplierManagerComponent {
   }
 
   getCategoryLabel(category: SupplierCategory | null | undefined): string {
-    return SUPPLIER_CATEGORY_LABELS[category ?? SupplierCategory.Other] ?? 'Other';
+    return resolveSupplierCategoryLabel(this.i18n, category ?? SupplierCategory.Other);
+  }
+
+  getCategoryFilterLabel(value: 'all' | SupplierCategory): string {
+    return value === 'all' ? this.i18n.t('common.allCategories') : this.getCategoryLabel(value);
   }
 
   private loadSuppliers(weddingId: string, archived: boolean): void {
@@ -205,7 +218,7 @@ export class SupplierManagerComponent {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Could not load suppliers. Please try again.');
+        this.errorMessage.set(this.i18n.t('suppliers.loadError'));
         this.changeDetector.markForCheck();
       },
     });

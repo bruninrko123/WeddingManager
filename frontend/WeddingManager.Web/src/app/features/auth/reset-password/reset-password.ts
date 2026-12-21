@@ -9,7 +9,10 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { extractApiErrorMessage } from '../../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../../core/errors/api-error';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 
 function passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
   const newPassword = control.get('newPassword')?.value;
@@ -23,12 +26,13 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
 /** Password reset completion page reading `?token=` from the email link. */
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LanguageSwitcherComponent],
   templateUrl: './reset-password.html',
   styleUrl: './reset-password.css',
 })
 export class ResetPasswordComponent {
   private readonly authService = inject(AuthService);
+  private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
@@ -55,7 +59,7 @@ export class ResetPasswordComponent {
 
   onSubmit(): void {
     if (!this.token) {
-      this.errorMessage = 'This password reset link is missing a token.';
+      this.errorMessage = this.i18n.t('auth.reset.invalidLink');
       return;
     }
 
@@ -70,18 +74,18 @@ export class ResetPasswordComponent {
 
     const { newPassword } = this.form.getRawValue();
     this.authService.resetPassword(this.token, newPassword).subscribe({
-      next: (res) => {
+      next: () => {
         this.isSubmitting = false;
         this.isCompleted = true;
-        this.successMessage =
-          res.message || 'Your password has been reset. You can now sign in.';
+        this.successMessage = this.i18n.t('auth.reset.successMessage');
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.isSubmitting = false;
-        this.errorMessage = extractApiErrorMessage(
+        this.errorMessage = extractLocalizedApiErrorMessage(
           err,
-          'This password reset link is invalid or has expired.',
+          this.i18n,
+          'auth.reset.errorFallback',
         );
         this.changeDetector.markForCheck();
       },

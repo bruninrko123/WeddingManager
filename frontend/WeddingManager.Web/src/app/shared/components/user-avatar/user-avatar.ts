@@ -1,11 +1,13 @@
 import { ChangeDetectorRef, Component, effect, inject, input, signal } from '@angular/core';
 import { UserAvatarService } from '../../../core/account/user-avatar.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /**
  * Displays a user's authenticated profile photo with a warm initials fallback.
  */
 @Component({
   selector: 'app-user-avatar',
+  imports: [TranslatePipe],
   templateUrl: './user-avatar.html',
   styleUrl: './user-avatar.css',
 })

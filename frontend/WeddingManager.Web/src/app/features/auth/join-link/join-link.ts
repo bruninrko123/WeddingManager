@@ -1,7 +1,10 @@
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { extractApiError } from '../../../core/errors/api-error';
+import { extractApiError, localizeParsedApiError } from '../../../core/errors/api-error';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { WeddingJoinLinkService } from '../../wedding/services/wedding-join-link';
 
 type JoinPageState =
@@ -18,12 +21,13 @@ type JoinPageState =
  */
 @Component({
   selector: 'app-join-link',
-  imports: [RouterLink],
+  imports: [RouterLink, TranslatePipe, LanguageSwitcherComponent],
   templateUrl: './join-link.html',
   styleUrl: './join-link.css',
 })
 export class JoinLinkComponent {
   readonly authService = inject(AuthService);
+  private readonly i18n = inject(I18nService);
   private readonly joinLinkService = inject(WeddingJoinLinkService);
   private readonly route = inject(ActivatedRoute);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -39,7 +43,7 @@ export class JoinLinkComponent {
   constructor() {
     if (!this.code) {
       this.pageState.set('inactive');
-      this.errorMessage.set('This invite link is missing a code.');
+      this.errorMessage.set(this.i18n.t('join.missingCode'));
       return;
     }
 
@@ -47,7 +51,7 @@ export class JoinLinkComponent {
       next: (preview) => {
         if (!preview.isActive) {
           this.pageState.set('inactive');
-          this.errorMessage.set('This invite link is invalid or has been disabled by the owner.');
+          this.errorMessage.set(this.i18n.t('join.inactiveDefault'));
           this.changeDetector.markForCheck();
           return;
         }
@@ -62,8 +66,14 @@ export class JoinLinkComponent {
       },
       error: (err: unknown) => {
         this.pageState.set('inactive');
+        const parsed = extractApiError(err, this.i18n.t('join.inactiveDefault'));
         this.errorMessage.set(
-          extractApiError(err, 'This invite link could not be verified right now.').message,
+          localizeParsedApiError(
+            parsed,
+            (key, params) => this.i18n.t(key, params),
+            this.i18n.language(),
+            'join.inactiveDefault',
+          ),
         );
         this.changeDetector.markForCheck();
       },
@@ -85,16 +95,22 @@ export class JoinLinkComponent {
       },
       error: (err: unknown) => {
         this.isSubmitting.set(false);
-        const parsed = extractApiError(err, 'We could not submit your request right now.');
+        const parsed = extractApiError(err, this.i18n.t('join.submitError'));
+        const message = localizeParsedApiError(
+          parsed,
+          (key, params) => this.i18n.t(key, params),
+          this.i18n.language(),
+          'join.submitError',
+        );
         if (parsed.errorCode === 'already_member') {
           this.pageState.set('already-member');
         } else if (parsed.errorCode === 'request_already_pending') {
           this.pageState.set('already-pending');
         } else if (parsed.errorCode === 'share_link_inactive' || parsed.status === 404) {
           this.pageState.set('inactive');
-          this.errorMessage.set(parsed.message);
+          this.errorMessage.set(message);
         } else {
-          this.errorMessage.set(parsed.message);
+          this.errorMessage.set(message);
         }
         this.changeDetector.markForCheck();
       },

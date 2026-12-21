@@ -123,4 +123,26 @@ describe('AccountService', () => {
     expect(invalidateSpy).toHaveBeenCalledTimes(2);
     expect(authService.currentUser()?.hasProfileImage).toBe(false);
   });
+
+  it('updates preferred language and syncs AuthService currentUser', () => {
+    const updatedUser = {
+      id: 'user-1',
+      name: 'Alice',
+      email: 'alice@example.com',
+      bio: null,
+      hasProfileImage: false,
+      preferredLanguage: 'es' as const,
+    };
+
+    service.updateLanguage('es').subscribe((res) => {
+      expect(res.preferredLanguage).toBe('es');
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/account/language`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ preferredLanguage: 'es' });
+    req.flush(updatedUser);
+
+    expect(authService.currentUser()?.preferredLanguage).toBe('es');
+  });
 });

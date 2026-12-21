@@ -1,31 +1,29 @@
 @if (weddingContext.activeWeddingId()) {
   <header class="page-head">
     <div>
-      <p class="eyebrow">SHARED MOMENTS &amp; MOODBOARD</p>
-      <h1>Gallery</h1>
-      <p class="page-subtitle">
-        Collect venue scouting snapshots, floral inspiration, and celebration memories together.
-      </p>
+      <p class="eyebrow">{{ 'gallery.eyebrow' | t }}</p>
+      <h1>{{ 'gallery.title' | t }}</h1>
+      <p class="page-subtitle">{{ 'gallery.subtitle' | t }}</p>
     </div>
     @if (canUpload()) {
       <div class="page-head-actions">
         <button class="button button-primary" type="button" (click)="openUploadModal()">
-          + Upload Photos
+          {{ 'gallery.uploadPhotos' | t }}
         </button>
       </div>
     }
   </header>
 
   <div class="gallery-toolbar">
-    <div class="pill-group" role="tablist" aria-label="Filter photos by category">
-      @for (tab of filterTabs; track tab.value) {
+    <div class="pill-group" role="tablist" [attr.aria-label]="'gallery.filterAria' | t">
+      @for (tab of filterValues; track tab) {
         <button
           class="pill-button"
           type="button"
-          [class.active]="activeCategory() === tab.value"
-          (click)="activeCategory.set(tab.value)"
+          [class.active]="activeCategory() === tab"
+          (click)="activeCategory.set(tab)"
         >
-          {{ tab.label }}
+          {{ getFilterLabel(tab) }}
         </button>
       }
     </div>
@@ -36,14 +34,14 @@
   }
 
   @if (isLoading()) {
-    <div class="loading-state" role="status">Developing your wedding gallery…</div>
+    <div class="loading-state" role="status">{{ 'gallery.loading' | t }}</div>
   } @else if (filteredImages().length) {
-    <section class="gallery-grid" aria-label="Wedding photos">
+    <section class="gallery-grid" [attr.aria-label]="'gallery.photosAria' | t">
       @for (image of filteredImages(); track image.id) {
         <button
           class="gallery-tile"
           type="button"
-          [attr.aria-label]="(image.caption || image.fileName) + ' by ' + image.uploadedByName"
+          [attr.aria-label]="'gallery.photoByAria' | t: { title: image.caption || image.fileName, uploader: image.uploadedByName }"
           (click)="openLightbox(image)"
         >
           @if (imageUrls()[image.id]; as url) {
@@ -65,22 +63,14 @@
   } @else {
     <section class="empty-editorial">
       <h2>
-        {{
-          images().length
-            ? 'No photos in this category yet.'
-            : 'Start collecting your favorite wedding moments.'
-        }}
+        {{ images().length ? ('gallery.emptyCategoryTitle' | t) : ('gallery.emptyAllTitle' | t) }}
       </h2>
       <p>
-        {{
-          images().length
-            ? 'Try choosing another category above or add new photos here.'
-            : 'Upload venue walkthroughs, decor inspiration, or cherished photos for everyone in this wedding.'
-        }}
+        {{ images().length ? ('gallery.emptyCategoryBody' | t) : ('gallery.emptyAllBody' | t) }}
       </p>
       @if (canUpload()) {
         <button class="button button-primary" type="button" (click)="openUploadModal()">
-          + Upload your first photos
+          {{ 'gallery.emptyCta' | t }}
         </button>
       }
     </section>
@@ -97,13 +87,13 @@
       >
         <div class="modal-header">
           <div>
-            <p class="eyebrow">ADD TO GALLERY</p>
-            <h2 id="upload-modal-heading">Upload photos</h2>
+            <p class="eyebrow">{{ 'gallery.uploadEyebrow' | t }}</p>
+            <h2 id="upload-modal-heading">{{ 'gallery.uploadTitle' | t }}</h2>
           </div>
           <button
             class="icon-button"
             type="button"
-            aria-label="Close upload dialog"
+            [attr.aria-label]="'gallery.closeUploadAria' | t"
             (click)="closeUploadModal()"
           >
             ×
@@ -112,7 +102,7 @@
 
         <form class="upload-form" (ngSubmit)="submitUpload()" novalidate>
           <div class="field">
-            <label for="gallery-files">Choose photo(s)</label>
+            <label for="gallery-files">{{ 'gallery.choosePhotos' | t }}</label>
             <input
               id="gallery-files"
               type="file"
@@ -120,29 +110,29 @@
               accept="image/jpeg,image/png,image/webp,image/gif"
               (change)="onFilesSelected($event)"
             />
-            <span class="field-hint">JPEG, PNG, WebP, or GIF up to 10 MB each.</span>
+            <span class="field-hint">{{ 'gallery.fileHint' | t }}</span>
           </div>
 
           @if (uploadPreviews().length) {
             <div class="upload-previews">
               @for (src of uploadPreviews(); track src) {
-                <img [src]="src" alt="Selected photo preview" />
+                <img [src]="src" [alt]="'gallery.previewAlt' | t" />
               }
             </div>
           }
 
           <div class="field">
-            <label for="upload-category">Category</label>
+            <label for="upload-category">{{ 'gallery.categoryLabel' | t }}</label>
             <select id="upload-category" name="uploadCategory" [(ngModel)]="uploadCategory">
-              @for (cat of categoryOptions; track cat.value) {
-                <option [value]="cat.value">{{ cat.label }}</option>
+              @for (cat of categoryValues; track cat) {
+                <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
               }
             </select>
           </div>
 
           <div class="field">
             <label for="upload-caption">
-              Caption <span class="field-optional">(optional)</span>
+              {{ 'gallery.captionLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
             </label>
             <textarea
               id="upload-caption"
@@ -150,7 +140,7 @@
               rows="3"
               maxlength="300"
               [(ngModel)]="uploadCaption"
-              placeholder="Share the story or detail behind this photo"
+              [placeholder]="'gallery.captionPlaceholder' | t"
             ></textarea>
           </div>
 
@@ -160,14 +150,14 @@
 
           <div class="form-actions">
             <button class="button button-secondary" type="button" (click)="closeUploadModal()">
-              Cancel
+              {{ 'common.cancel' | t }}
             </button>
             <button
               class="button button-primary"
               type="submit"
               [disabled]="!selectedFiles().length || isUploading()"
             >
-              {{ isUploading() ? 'Uploading…' : 'Upload to gallery' }}
+              {{ isUploading() ? ('common.uploading' | t) : ('gallery.uploadSubmit' | t) }}
             </button>
           </div>
         </form>
@@ -195,7 +185,7 @@
             <button
               class="lightbox-nav lightbox-prev"
               type="button"
-              aria-label="Previous photo"
+              [attr.aria-label]="'gallery.prevAria' | t"
               (click)="prevImage()"
             >
               ‹
@@ -203,7 +193,7 @@
             <button
               class="lightbox-nav lightbox-next"
               type="button"
-              aria-label="Next photo"
+              [attr.aria-label]="'gallery.nextAria' | t"
               (click)="nextImage()"
             >
               ›
@@ -222,13 +212,13 @@
               ></app-user-avatar>
               <div>
                 <strong>{{ active.uploadedByName }}</strong>
-                <span>{{ active.uploadedAt | date: 'mediumDate' }}</span>
+                <span>{{ active.uploadedAt | lDate: 'mediumDate' }}</span>
               </div>
             </div>
             <button
               class="icon-button"
               type="button"
-              aria-label="Close photo viewer"
+              [attr.aria-label]="'gallery.closeViewerAria' | t"
               (click)="closeLightbox()"
             >
               ×
@@ -241,29 +231,29 @@
             @if (isEditingLightbox()) {
               <form class="lightbox-edit-form" (ngSubmit)="saveLightboxEdit(active)" novalidate>
                 <div class="field">
-                  <label for="edit-category">Category</label>
+                  <label for="edit-category">{{ 'gallery.categoryLabel' | t }}</label>
                   <select id="edit-category" name="editCategory" [(ngModel)]="editCategory">
-                    @for (cat of categoryOptions; track cat.value) {
-                      <option [value]="cat.value">{{ cat.label }}</option>
+                    @for (cat of categoryValues; track cat) {
+                      <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
                     }
                   </select>
                 </div>
 
                 <div class="field">
-                  <label for="edit-caption">Caption</label>
+                  <label for="edit-caption">{{ 'gallery.captionLabel' | t }}</label>
                   <textarea
                     id="edit-caption"
                     name="editCaption"
                     rows="3"
                     maxlength="300"
                     [(ngModel)]="editCaption"
-                    placeholder="Add a caption"
+                    [placeholder]="'gallery.editCaptionPlaceholder' | t"
                   ></textarea>
                 </div>
 
                 <div class="field">
                   <label for="replace-file">
-                    Replace photo <span class="field-optional">(optional)</span>
+                    {{ 'gallery.replacePhoto' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
                   </label>
                   <input
                     id="replace-file"
@@ -279,10 +269,10 @@
                     type="button"
                     (click)="isEditingLightbox.set(false)"
                   >
-                    Cancel
+                    {{ 'common.cancel' | t }}
                   </button>
                   <button class="button button-primary button-sm" type="submit" [disabled]="isSavingEdit()">
-                    {{ isSavingEdit() ? 'Saving…' : 'Save changes' }}
+                    {{ isSavingEdit() ? ('common.saving' | t) : ('common.saveChanges' | t) }}
                   </button>
                 </div>
               </form>
@@ -290,7 +280,7 @@
               @if (active.caption) {
                 <p class="lightbox-caption">{{ active.caption }}</p>
               } @else {
-                <p class="lightbox-caption muted">No caption added yet.</p>
+                <p class="lightbox-caption muted">{{ 'gallery.noCaption' | t }}</p>
               }
             }
 
@@ -307,7 +297,7 @@
                   type="button"
                   (click)="startEditLightbox(active)"
                 >
-                  Edit
+                  {{ 'common.edit' | t }}
                 </button>
                 @if (confirmingDelete()) {
                   <button
@@ -316,14 +306,14 @@
                     [disabled]="isDeleting()"
                     (click)="deleteImage(active)"
                   >
-                    {{ isDeleting() ? 'Deleting…' : 'Confirm delete' }}
+                    {{ isDeleting() ? ('common.deleting' | t) : ('common.confirmDelete' | t) }}
                   </button>
                   <button
                     class="button button-secondary button-sm"
                     type="button"
                     (click)="confirmingDelete.set(false)"
                   >
-                    Keep
+                    {{ 'common.keep' | t }}
                   </button>
                 } @else {
                   <button
@@ -331,12 +321,12 @@
                     type="button"
                     (click)="confirmingDelete.set(true)"
                   >
-                    Delete
+                    {{ 'common.delete' | t }}
                   </button>
                 }
               </div>
             }
-            <p class="future-social-hint">Reactions &amp; comments coming soon</p>
+            <p class="future-social-hint">{{ 'gallery.socialHint' | t }}</p>
           </div>
         </aside>
       </section>

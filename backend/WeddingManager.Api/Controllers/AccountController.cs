@@ -37,6 +37,21 @@ public class AccountController : ControllerBase
     }
 
     /// <summary>
+    /// Updates the signed-in user's preferred UI and email language.
+    /// </summary>
+    [HttpPut("api/account/language")]
+    public async Task<IActionResult> UpdateLanguage([FromBody] UpdateLanguageDto dto)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _accountService.UpdateLanguageAsync(userId, dto);
+        return Ok(user);
+    }
+
+    /// <summary>
     /// Updates the signed-in user's email after verifying their current password, returning a refreshed JWT session.
     /// </summary>
     [HttpPut("api/account/email")]

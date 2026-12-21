@@ -5,6 +5,7 @@ using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.Options;
 using WeddingManager.Application.Security;
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 
 namespace WeddingManager.Application.Services;
@@ -75,11 +76,17 @@ public class AuthService
             throw new ConflictException("An account with this email already exists.");
         }
 
+        var preferredLanguage = string.IsNullOrWhiteSpace(dto.PreferredLanguage)
+            ? SupportedLanguages.Default
+            : SupportedLanguages.TryNormalize(dto.PreferredLanguage)
+                ?? throw new ValidationException("Unsupported language.");
+
         var user = new User
         {
             Id = Guid.NewGuid(),
             Name = dto.Name.Trim(),
             Email = normalizedEmail,
+            PreferredLanguage = preferredLanguage,
             CreatedAt = DateTime.UtcNow
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
@@ -198,7 +205,7 @@ public class AuthService
             new { entity = "PasswordResetToken", entityId = resetTokenEntity.Id, userId = user.Id, operation = "ForgotPassword" });
 
         var renderedEmail = await _emailTemplateRenderer.RenderAsync(
-            new PasswordResetEmailTemplate(user.Name, resetUrl),
+            new PasswordResetEmailTemplate(user.Name, resetUrl, Language: user.PreferredLanguage),
             cancellationToken);
 
         _diagnostics.Record(
@@ -358,7 +365,8 @@ public class AuthService
             Name = user.Name,
             Email = user.Email,
             Bio = user.Bio,
-            HasProfileImage = !string.IsNullOrWhiteSpace(user.ProfileImageKey)
+            HasProfileImage = !string.IsNullOrWhiteSpace(user.ProfileImageKey),
+            PreferredLanguage = SupportedLanguages.NormalizeOrDefault(user.PreferredLanguage)
         };
     }
 

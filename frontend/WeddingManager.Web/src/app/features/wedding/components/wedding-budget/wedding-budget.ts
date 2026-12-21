@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -9,12 +9,18 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
+import {
+  getExpenseStatusLabel,
+  getExpenseTypeLabel,
+} from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { Supplier } from '../../../suppliers/models/supplier';
 import { SupplierService } from '../../../suppliers/services/supplier';
 import {
   BudgetSummary,
-  EXPENSE_STATUS_LABELS,
-  EXPENSE_TYPE_LABELS,
   Expense,
   ExpenseInstallmentInput,
   ExpenseStatus,
@@ -26,19 +32,19 @@ import {
 } from '../../models/budget';
 import { BudgetService } from '../../services/budget';
 import { WeddingContextService } from '../../services/wedding-context.service';
-import { extractApiErrorMessage } from '../../../../core/errors/api-error';
 
 /**
  * Full Budget, Expenses & Installments workspace (`/weddings/:weddingId/budget`).
  */
 @Component({
   selector: 'app-wedding-budget',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, FormsModule],
+  imports: [CurrencyPipe, LocalDatePipe, TranslatePipe, DecimalPipe, FormsModule],
   templateUrl: './wedding-budget.html',
   styleUrl: './wedding-budget.css',
 })
 export class WeddingBudgetComponent {
   readonly weddingContext = inject(WeddingContextService);
+  private readonly i18n = inject(I18nService);
   private readonly budgetService = inject(BudgetService);
   private readonly supplierService = inject(SupplierService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -82,28 +88,28 @@ export class WeddingBudgetComponent {
   readonly ExpenseStatus = ExpenseStatus;
   readonly ExpenseType = ExpenseType;
 
-  readonly categoryOptions: { value: ExpenseType; label: string }[] = [
-    { value: ExpenseType.Venue, label: EXPENSE_TYPE_LABELS[ExpenseType.Venue] },
-    { value: ExpenseType.Decoration, label: EXPENSE_TYPE_LABELS[ExpenseType.Decoration] },
-    { value: ExpenseType.Food, label: EXPENSE_TYPE_LABELS[ExpenseType.Food] },
-    { value: ExpenseType.Photography, label: EXPENSE_TYPE_LABELS[ExpenseType.Photography] },
-    { value: ExpenseType.Service, label: EXPENSE_TYPE_LABELS[ExpenseType.Service] },
-    { value: ExpenseType.Other, label: EXPENSE_TYPE_LABELS[ExpenseType.Other] },
+  readonly categoryValues: readonly ExpenseType[] = [
+    ExpenseType.Venue,
+    ExpenseType.Decoration,
+    ExpenseType.Food,
+    ExpenseType.Photography,
+    ExpenseType.Service,
+    ExpenseType.Other,
   ];
 
-  readonly statusOptions: { value: ExpenseStatus; label: string }[] = [
-    { value: ExpenseStatus.Pending, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Pending] },
-    { value: ExpenseStatus.PartiallyPaid, label: EXPENSE_STATUS_LABELS[ExpenseStatus.PartiallyPaid] },
-    { value: ExpenseStatus.Paid, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Paid] },
-    { value: ExpenseStatus.Overdue, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Overdue] },
-    { value: ExpenseStatus.Cancelled, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Cancelled] },
+  readonly statusValues: readonly ExpenseStatus[] = [
+    ExpenseStatus.Pending,
+    ExpenseStatus.PartiallyPaid,
+    ExpenseStatus.Paid,
+    ExpenseStatus.Overdue,
+    ExpenseStatus.Cancelled,
   ];
 
-  readonly oneTimeStatusOptions: { value: ExpenseStatus; label: string }[] = [
-    { value: ExpenseStatus.Pending, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Pending] },
-    { value: ExpenseStatus.Paid, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Paid] },
-    { value: ExpenseStatus.Overdue, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Overdue] },
-    { value: ExpenseStatus.Cancelled, label: EXPENSE_STATUS_LABELS[ExpenseStatus.Cancelled] },
+  readonly oneTimeStatusValues: readonly ExpenseStatus[] = [
+    ExpenseStatus.Pending,
+    ExpenseStatus.Paid,
+    ExpenseStatus.Overdue,
+    ExpenseStatus.Cancelled,
   ];
 
   readonly filteredExpenses = computed(() => {
@@ -170,11 +176,11 @@ export class WeddingBudgetComponent {
   }
 
   getCategoryLabel(type: ExpenseType): string {
-    return EXPENSE_TYPE_LABELS[type] ?? 'Other';
+    return getExpenseTypeLabel(this.i18n, type);
   }
 
   getStatusLabel(status: ExpenseStatus): string {
-    return EXPENSE_STATUS_LABELS[status] ?? 'Pending';
+    return getExpenseStatusLabel(this.i18n, status);
   }
 
   getStatusClass(status: ExpenseStatus): string {
@@ -222,7 +228,7 @@ export class WeddingBudgetComponent {
     const raw = this.plannedBudgetInput.trim();
     const parsed = raw === '' ? null : Number(raw);
     if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) {
-      this.errorMessage.set('Enter a valid non-negative planned budget.');
+      this.errorMessage.set(this.i18n.t('budget.plannedInvalidError'));
       return;
     }
 
@@ -237,7 +243,7 @@ export class WeddingBudgetComponent {
       },
       error: () => {
         this.isSavingPlanned.set(false);
-        this.errorMessage.set('Could not save planned budget.');
+        this.errorMessage.set(this.i18n.t('budget.plannedSaveError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -397,12 +403,12 @@ export class WeddingBudgetComponent {
       count < 1 ||
       count > 48
     ) {
-      this.modalError.set('Enter between 1 and 48 installments.');
+      this.modalError.set(this.i18n.t('budget.installmentCountRangeError'));
       return;
     }
     const total = Number(this.formTotalAmount);
     if (Number.isNaN(total) || total <= 0) {
-      this.modalError.set('Enter a valid total amount before splitting into installments.');
+      this.modalError.set(this.i18n.t('budget.amountInvalidError'));
       return;
     }
     this.modalError.set('');
@@ -433,11 +439,11 @@ export class WeddingBudgetComponent {
     const title = this.formTitle.trim();
     const total = Number(this.formTotalAmount);
     if (!title) {
-      this.modalError.set('Enter an expense title.');
+      this.modalError.set(this.i18n.t('budget.titleRequiredError'));
       return;
     }
     if (Number.isNaN(total) || total <= 0) {
-      this.modalError.set('Enter a valid amount greater than zero.');
+      this.modalError.set(this.i18n.t('budget.amountInvalidError'));
       return;
     }
 
@@ -451,16 +457,19 @@ export class WeddingBudgetComponent {
         requestedCount < 1 ||
         requestedCount > 48
       ) {
-        this.modalError.set('Enter between 1 and 48 installments.');
+        this.modalError.set(this.i18n.t('budget.installmentCountRangeError'));
         return;
       }
       if (this.installmentRows.length === 0) {
-        this.modalError.set('Generate or add at least one installment.');
+        this.modalError.set(this.i18n.t('budget.installmentInvalidError'));
         return;
       }
       if (Math.abs(this.installmentDifference) > 0.01) {
         this.modalError.set(
-          'Installment amounts must equal the total amount (or click Auto-split to recalculate).',
+          this.i18n.t('budget.installmentSumMismatch', {
+            sum: this.installmentSum.toFixed(2),
+            total: total.toFixed(2),
+          }),
         );
         return;
       }
@@ -506,7 +515,7 @@ export class WeddingBudgetComponent {
       error: (err: unknown) => {
         this.isSavingExpense.set(false);
         this.modalError.set(
-          extractApiErrorMessage(err, 'Could not save this expense. Please verify your details.'),
+          extractLocalizedApiErrorMessage(err, this.i18n, 'budget.saveError'),
         );
         this.changeDetector.markForCheck();
       },
@@ -527,7 +536,7 @@ export class WeddingBudgetComponent {
     this.budgetService.toggleInstallment(weddingId, expenseId, installmentId, nextPaid).subscribe({
       next: () => this.loadBudget(weddingId),
       error: () => {
-        this.errorMessage.set('Could not update installment payment status.');
+        this.errorMessage.set(this.i18n.t('budget.toggleInstallmentError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -557,7 +566,7 @@ export class WeddingBudgetComponent {
     this.budgetService.updateExpense(weddingId, expense.id, payload).subscribe({
       next: () => this.loadBudget(weddingId),
       error: () => {
-        this.errorMessage.set('Could not update payment status.');
+        this.errorMessage.set(this.i18n.t('budget.updateStatusError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -574,7 +583,7 @@ export class WeddingBudgetComponent {
       },
       error: () => {
         this.confirmingDeleteId.set(null);
-        this.errorMessage.set('Could not delete expense.');
+        this.errorMessage.set(this.i18n.t('budget.deleteError'));
         this.changeDetector.markForCheck();
       },
     });
@@ -591,7 +600,7 @@ export class WeddingBudgetComponent {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Could not load budget details. Please try again.');
+        this.errorMessage.set(this.i18n.t('budget.loadError'));
         this.changeDetector.markForCheck();
       },
     });

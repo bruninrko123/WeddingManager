@@ -7,33 +7,29 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </div>
     <div class="auth-editorial">
-      <p class="auth-kicker">THE PLANNING DESK</p>
-      <h1>A calm place for every detail of the day.</h1>
-      <p>
-        Bring partners, planners, and helpers together with clear tasks, vendor notes, and
-        contracts in one quiet workspace.
-      </p>
+      <p class="auth-kicker">{{ 'auth.login.kicker' | t }}</p>
+      <h1>{{ 'auth.login.heroTitle' | t }}</h1>
+      <p>{{ 'auth.login.heroBody' | t }}</p>
     </div>
-    <p class="auth-footnote">Thoughtfully organized from first yes to last dance.</p>
+    <p class="auth-footnote">{{ 'auth.login.footnote' | t }}</p>
   </aside>
 
   <main class="auth-main">
     <section class="auth-card" aria-labelledby="login-heading">
-      <p class="eyebrow">WELCOME BACK</p>
-      <h2 id="login-heading">Sign in</h2>
-      <p class="auth-subtitle">Continue planning your celebrations.</p>
+      <div class="auth-lang-bar">
+        <app-language-switcher variant="subtle" [persistToAccount]="false"></app-language-switcher>
+      </div>
+      <p class="eyebrow">{{ 'auth.login.eyebrow' | t }}</p>
+      <h2 id="login-heading">{{ 'auth.login.heading' | t }}</h2>
+      <p class="auth-subtitle">{{ 'auth.login.subtitle' | t }}</p>
 
       @if (inviteToken) {
-        <p class="save-note" role="status">
-          Sign in with your invited email to join the wedding workspace.
-        </p>
+        <p class="save-note" role="status">{{ 'auth.login.inviteNote' | t }}</p>
       } @else if (joinCode) {
-        <p class="save-note" role="status">
-          Sign in to request access to the wedding workspace.
-        </p>
+        <p class="save-note" role="status">{{ 'auth.login.joinNote' | t }}</p>
       }
 
       @if (errorMessage) {
@@ -42,43 +38,43 @@
 
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
         <div class="field">
-          <label for="login-email">Email</label>
+          <label for="login-email">{{ 'auth.email' | t }}</label>
           <input
             id="login-email"
             type="email"
             formControlName="email"
-            placeholder="you@example.com"
+            [placeholder]="'auth.emailPlaceholder' | t"
             autocomplete="email"
           />
           @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
-            <span class="field-error">Enter a valid email address.</span>
+            <span class="field-error">{{ 'auth.validEmailError' | t }}</span>
           }
         </div>
 
         <div class="field">
           <div class="field-label-row">
-            <label for="login-password">Password</label>
-            <a class="forgot-link" routerLink="/forgot-password">Forgot password?</a>
+            <label for="login-password">{{ 'auth.password' | t }}</label>
+            <a class="forgot-link" routerLink="/forgot-password">{{ 'auth.login.forgotLink' | t }}</a>
           </div>
           <input
             id="login-password"
             type="password"
             formControlName="password"
-            placeholder="Your password"
+            [placeholder]="'auth.passwordPlaceholder' | t"
             autocomplete="current-password"
           />
           @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
-            <span class="field-error">Enter your password.</span>
+            <span class="field-error">{{ 'auth.login.passwordError' | t }}</span>
           }
         </div>
 
         <button class="button button-primary auth-submit" type="submit" [disabled]="isSubmitting">
-          {{ isSubmitting ? 'Signing in…' : 'Sign in' }}
+          {{ isSubmitting ? ('auth.login.submitting' | t) : ('auth.login.submit' | t) }}
         </button>
       </form>
 
       <p class="auth-switch">
-        New to WedPilot?
+        {{ 'auth.login.switchPrompt' | t }}
         <a
           routerLink="/register"
           [queryParams]="
@@ -89,7 +85,7 @@
                 : null
           "
         >
-          Create an account
+          {{ 'auth.login.switchLink' | t }}
         </a>
       </p>
     </section>

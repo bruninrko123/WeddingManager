@@ -3,7 +3,7 @@
     <button
       class="menu-toggle"
       type="button"
-      aria-label="Toggle workspace navigation"
+      [attr.aria-label]="'nav.toggle' | t"
       [attr.aria-expanded]="isMobileMenuOpen"
       (click)="isMobileMenuOpen = !isMobileMenuOpen"
     >
@@ -20,7 +20,7 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </a>
   </header>
 
@@ -28,7 +28,7 @@
     <div class="sidebar-backdrop" (click)="closeMobileMenu()"></div>
   }
 
-  <aside class="sidebar" [class.sidebar-open]="isMobileMenuOpen" aria-label="Workspace navigation">
+  <aside class="sidebar" [class.sidebar-open]="isMobileMenuOpen" [attr.aria-label]="'nav.workspaceAria' | t">
     <div class="sidebar-top">
       <div class="sidebar-brand-row">
         <a class="brand" routerLink="/weddings" (click)="closeMobileMenu()">
@@ -38,12 +38,12 @@
               <circle cx="17.5" cy="14" r="6.5" />
             </svg>
           </span>
-          <span>WedPilot</span>
+          <span>{{ 'common.brand' | t }}</span>
         </a>
         <button
           class="icon-button mobile-close"
           type="button"
-          aria-label="Close navigation"
+          [attr.aria-label]="'nav.close' | t"
           (click)="closeMobileMenu()"
         >
           ×
@@ -51,11 +51,11 @@
       </div>
 
       <a class="all-weddings-link" routerLink="/weddings" (click)="closeMobileMenu()">
-        ← All weddings
+        {{ 'nav.allWeddings' | t }}
       </a>
 
       <div class="switcher-box">
-        <label for="sidebar-wedding-switch">Celebration</label>
+        <label for="sidebar-wedding-switch">{{ 'nav.celebration' | t }}</label>
         <select
           id="sidebar-wedding-switch"
           [value]="weddingContext.activeWeddingId() ?? ''"
@@ -80,7 +80,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1.5" />
             <rect x="3" y="16" width="7" height="5" rx="1.5" />
           </svg>
-          <span>Overview</span>
+          <span>{{ 'nav.overview' | t }}</span>
         </a>
 
         <a routerLink="tasks" routerLinkActive="active" (click)="closeMobileMenu()">
@@ -88,9 +88,9 @@
             <path d="M9 11l3 3L22 4" />
             <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
           </svg>
-          <span class="nav-label">Tasks</span>
+          <span class="nav-label">{{ 'nav.tasks' | t }}</span>
           @if ((weddingContext.openTaskCount() ?? 0) > 0) {
-            <span class="nav-badge" aria-label="Open tasks">{{ weddingContext.openTaskCount() }}</span>
+            <span class="nav-badge" [attr.aria-label]="'nav.openTasksAria' | t">{{ weddingContext.openTaskCount() }}</span>
           }
         </a>
 
@@ -100,7 +100,7 @@
             <line x1="3" y1="6" x2="21" y2="6" />
             <path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
-          <span>Suppliers</span>
+          <span>{{ 'nav.suppliers' | t }}</span>
         </a>
 
         <a routerLink="people" routerLinkActive="active" (click)="closeMobileMenu()">
@@ -110,7 +110,7 @@
             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
-          <span>People</span>
+          <span>{{ 'nav.people' | t }}</span>
         </a>
 
         <a routerLink="gallery" routerLinkActive="active" (click)="closeMobileMenu()">
@@ -119,7 +119,7 @@
             <circle cx="8.5" cy="8.5" r="1.5" />
             <polyline points="21 15 16 10 5 21" />
           </svg>
-          <span>Gallery</span>
+          <span>{{ 'nav.gallery' | t }}</span>
         </a>
 
         @if (canManageBudget()) {
@@ -129,7 +129,7 @@
               <path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0" />
               <line x1="12" y1="6" x2="12" y2="18" />
             </svg>
-            <span>Budget</span>
+            <span>{{ 'nav.budget' | t }}</span>
           </a>
         }
 
@@ -138,12 +138,13 @@
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
-          <span>Wedding Settings</span>
+          <span>{{ 'nav.settings' | t }}</span>
         </a>
       </nav>
     </div>
 
     <div class="sidebar-footer">
+      <app-language-switcher variant="sidebar"></app-language-switcher>
       @if (authService.currentUser(); as user) {
         <a class="account-card" routerLink="/account" (click)="closeMobileMenu()">
           <app-user-avatar
@@ -154,13 +155,13 @@
           ></app-user-avatar>
           <div class="user-summary">
             <strong>{{ user.name }}</strong>
-            <span>My account</span>
+            <span>{{ 'nav.myAccount' | t }}</span>
           </div>
           <span class="account-cue" aria-hidden="true">→</span>
         </a>
       }
       <button class="button button-ghost button-sm signout-btn" type="button" (click)="signOut()">
-        Sign out
+        {{ 'common.signOut' | t }}
       </button>
     </div>
   </aside>
@@ -169,7 +170,7 @@
     @if (weddingContext.error()) {
       <p class="notice" role="alert">{{ weddingContext.error() }}</p>
     } @else if (weddingContext.isLoading() && !weddingContext.activeWedding()) {
-      <div class="loading-state" role="status">Opening your celebration workspace…</div>
+      <div class="loading-state" role="status">{{ 'nav.openingWorkspace' | t }}</div>
     } @else if (weddingContext.activeWedding()) {
       <div class="workspace-content page-enter">
         <router-outlet></router-outlet>

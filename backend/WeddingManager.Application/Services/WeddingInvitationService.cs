@@ -6,6 +6,7 @@ using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.Options;
 using WeddingManager.Application.Security;
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
 using WeddingManager.Domain.Security;
@@ -116,7 +117,9 @@ public class WeddingInvitationService
         var now = DateTime.UtcNow;
 
         var actorUser = await _userRepository.GetByIdAsync(actorUserId);
-        var inviterName = actorUser?.Name ?? "A collaborator";
+        var emailLanguage = SupportedLanguages.NormalizeOrDefault(
+            existingUser?.PreferredLanguage ?? actorUser?.PreferredLanguage);
+        var inviterName = actorUser?.Name ?? GetFallbackInviterName(emailLanguage);
 
         var invitation = new WeddingInvitation
         {
@@ -165,6 +168,7 @@ public class WeddingInvitationService
             inviterName,
             dto.Role,
             inviteUrl,
+            emailLanguage,
             cancellationToken);
 
         return MapToDto(invitation, inviteUrl, emailDelivered);
@@ -213,15 +217,22 @@ public class WeddingInvitationService
                 "Rotated invitation token hash committed.",
                 new { entity = "WeddingInvitation", entityId = invitationId, weddingId, operation = "ResendInvitation", transactionStatus = "Committed" });
 
+            var recipientUser = await _userRepository.GetByEmailAsync(invitation.Email);
+            var actorUser = await _userRepository.GetByIdAsync(actorUserId);
+            var emailLanguage = SupportedLanguages.NormalizeOrDefault(
+                recipientUser?.PreferredLanguage ??
+                actorUser?.PreferredLanguage ??
+                invitation.InvitedByUser?.PreferredLanguage);
             var inviteUrl = BuildInviteUrl(rawToken);
             var weddingName = invitation.Wedding?.Name ?? "a wedding";
-            var inviterName = invitation.InvitedByUser?.Name ?? "A collaborator";
+            var inviterName = invitation.InvitedByUser?.Name ?? GetFallbackInviterName(emailLanguage);
             var emailDelivered = await TrySendInvitationEmailAsync(
                 invitation.Email,
                 weddingName,
                 inviterName,
                 invitation.Role,
                 inviteUrl,
+                emailLanguage,
                 cancellationToken);
 
             return MapToDto(invitation, inviteUrl, emailDelivered);
@@ -422,12 +433,13 @@ public class WeddingInvitationService
         string inviterName,
         WeddingRole role,
         string inviteUrl,
+        string emailLanguage,
         CancellationToken cancellationToken)
     {
         _diagnostics.Record(
             "EmailDeliveryStarted",
             "Rendering and sending wedding invitation email.",
-            new { operation = "SendInvitationEmail", role = role.ToString() });
+            new { operation = "SendInvitationEmail", role = role.ToString(), language = emailLanguage });
 
         try
         {
@@ -435,9 +447,10 @@ public class WeddingInvitationService
                 new WeddingInvitationEmailTemplate(
                     inviterName,
                     weddingName,
-                    role.ToString(),
+                    WeddingInvitationEmailTemplate.GetLocalizedRoleName(role, emailLanguage),
                     recipientEmail,
-                    inviteUrl),
+                    inviteUrl,
+                    Language: emailLanguage),
                 cancellationToken);
 
             await _emailSender.SendAsync(
@@ -468,6 +481,13 @@ public class WeddingInvitationService
             return false;
         }
     }
+
+    private static string GetFallbackInviterName(string language) => language switch
+    {
+        SupportedLanguages.PortugueseBrazil => "Um colaborador",
+        SupportedLanguages.Spanish => "Un colaborador",
+        _ => "A collaborator"
+    };
 
     private static WeddingInvitationDto MapToDto(
         WeddingInvitation invitation,

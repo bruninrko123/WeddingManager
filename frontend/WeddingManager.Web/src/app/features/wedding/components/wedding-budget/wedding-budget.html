@@ -1,15 +1,13 @@
 @if (weddingContext.activeWeddingId()) {
   <header class="page-head">
     <div>
-      <p class="eyebrow">FINANCIAL OVERVIEW</p>
-      <h1>Budget &amp; Expenses</h1>
-      <p class="page-subtitle">
-        Track planned spending, vendor commitments, and upcoming installment due dates.
-      </p>
+      <p class="eyebrow">{{ 'budget.eyebrow' | t }}</p>
+      <h1>{{ 'budget.title' | t }}</h1>
+      <p class="page-subtitle">{{ 'budget.subtitle' | t }}</p>
     </div>
     <div class="page-head-actions">
       <button class="button button-primary" type="button" (click)="openAddExpenseModal()">
-        + Add Expense
+        {{ 'budget.addExpense' | t }}
       </button>
     </div>
   </header>
@@ -19,9 +17,9 @@
   }
 
   @if (isLoading() && !summary()) {
-    <div class="loading-state" role="status">Tallying your wedding budget…</div>
+    <div class="loading-state" role="status">{{ 'budget.loading' | t }}</div>
   } @else if (summary(); as data) {
-    <section class="surface-card summary-card" aria-label="Budget summary">
+    <section class="surface-card summary-card" [attr.aria-label]="'budget.summaryAria' | t">
       <div class="donut-wrap">
         <svg class="donut-svg" viewBox="0 0 110 110" aria-hidden="true">
           <circle class="donut-track" cx="55" cy="55" r="44" />
@@ -36,22 +34,22 @@
         </svg>
         <div class="donut-center">
           <strong>{{ data.percentageUsed | number: '1.0-0' }}%</strong>
-          <span>committed</span>
+          <span>{{ 'budget.committedCenter' | t }}</span>
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-cell">
-          <span class="kpi-label">Planned budget</span>
+          <span class="kpi-label">{{ 'budget.plannedBudget' | t }}</span>
           @if (isEditingPlanned()) {
             <div class="planned-edit">
               <input
                 type="number"
                 min="0"
                 step="0.01"
-                aria-label="Planned budget amount"
+                [attr.aria-label]="'budget.plannedAmountAria' | t"
                 [(ngModel)]="plannedBudgetInput"
-                placeholder="e.g. 25000"
+                [placeholder]="'budget.plannedPlaceholder' | t"
               />
               <button
                 class="button button-primary button-sm"
@@ -59,50 +57,50 @@
                 [disabled]="isSavingPlanned()"
                 (click)="savePlannedBudget()"
               >
-                Save
+                {{ 'common.save' | t }}
               </button>
               <button
                 class="button button-secondary button-sm"
                 type="button"
                 (click)="isEditingPlanned.set(false)"
               >
-                Cancel
+                {{ 'common.cancel' | t }}
               </button>
             </div>
           } @else {
             <div class="planned-display">
               <strong class="kpi-num">
-                {{ data.plannedBudget !== null ? (data.plannedBudget | currency) : 'Not set' }}
+                {{ data.plannedBudget !== null ? (data.plannedBudget | currency) : ('common.notSet' | t) }}
               </strong>
               <button
                 class="button button-ghost button-sm"
                 type="button"
                 (click)="startEditPlannedBudget()"
               >
-                {{ data.plannedBudget !== null ? 'Edit' : 'Set target' }}
+                {{ data.plannedBudget !== null ? ('common.edit' | t) : ('budget.setTarget' | t) }}
               </button>
             </div>
           }
         </div>
 
         <div class="kpi-cell">
-          <span class="kpi-label">Total committed</span>
+          <span class="kpi-label">{{ 'budget.totalCommitted' | t }}</span>
           <strong class="kpi-num">{{ data.totalCommitted | currency }}</strong>
         </div>
 
         <div class="kpi-cell">
-          <span class="kpi-label">Paid so far</span>
+          <span class="kpi-label">{{ 'budget.paidSoFar' | t }}</span>
           <strong class="kpi-num kpi-sage">{{ data.totalPaid | currency }}</strong>
         </div>
 
         <div class="kpi-cell">
-          <span class="kpi-label">Remaining to pay</span>
+          <span class="kpi-label">{{ 'budget.remainingToPay' | t }}</span>
           <strong class="kpi-num">{{ data.totalRemainingToPay | currency }}</strong>
         </div>
 
         @if (data.remainingBudget !== null) {
           <div class="kpi-cell">
-            <span class="kpi-label">Budget headroom</span>
+            <span class="kpi-label">{{ 'budget.headroom' | t }}</span>
             <strong class="kpi-num" [class.kpi-danger]="data.remainingBudget < 0">
               {{ data.remainingBudget | currency }}
             </strong>
@@ -114,12 +112,12 @@
     <section class="budget-section" aria-labelledby="upcoming-installments-heading">
       <div class="section-heading budget-section-head">
         <div>
-          <p class="eyebrow">PAYMENT SCHEDULE</p>
-          <h2 id="upcoming-installments-heading">Upcoming installments</h2>
+          <p class="eyebrow">{{ 'budget.paymentScheduleEyebrow' | t }}</p>
+          <h2 id="upcoming-installments-heading">{{ 'budget.upcomingInstallments' | t }}</h2>
         </div>
         @if (data.overdueInstallmentCount > 0) {
           <span class="badge badge-overdue">
-            {{ data.overdueInstallmentCount }} overdue
+            {{ 'budget.overdueCount' | t: { count: data.overdueInstallmentCount } }}
           </span>
         }
       </div>
@@ -136,7 +134,7 @@
                 <strong>
                   {{ item.expenseTitle }}
                   <span class="inst-step">
-                    · Installment {{ item.installmentNumber }} of {{ item.totalInstallments }}
+                    · {{ 'budget.installmentStep' | t: { num: item.installmentNumber, total: item.totalInstallments } }}
                   </span>
                 </strong>
                 <span class="due-meta">
@@ -144,68 +142,68 @@
                   @if (item.supplierName) {
                     · {{ item.supplierName }}
                   }
-                  · Due {{ item.dueDate | date: 'mediumDate' }}
+                  · {{ 'common.dueDateLabel' | t: { date: (item.dueDate | lDate: 'mediumDate') } }}
                 </span>
               </div>
               <div class="due-right">
                 <strong class="due-amount">{{ item.amount | currency }}</strong>
                 @if (item.isOverdue) {
-                  <span class="badge badge-overdue">Overdue</span>
+                  <span class="badge badge-overdue">{{ 'budget.overdueBadge' | t }}</span>
                 } @else if (isDueSoon(item)) {
-                  <span class="badge badge-quoted">Due soon</span>
+                  <span class="badge badge-quoted">{{ 'budget.dueSoonBadge' | t }}</span>
                 }
                 <button
                   class="button button-secondary button-sm"
                   type="button"
                   (click)="toggleInstallmentPaid(item.expenseId, item.id, true)"
                 >
-                  Mark paid
+                  {{ 'budget.markPaid' | t }}
                 </button>
               </div>
             </li>
           }
         </ul>
       } @else {
-        <p class="empty-inline">No unpaid installments scheduled right now.</p>
+        <p class="empty-inline">{{ 'budget.noUpcoming' | t }}</p>
       }
     </section>
 
     <section class="budget-section" aria-labelledby="expenses-heading">
       <div class="section-heading budget-section-head">
         <div>
-          <p class="eyebrow">LEDGER</p>
-          <h2 id="expenses-heading">Expenses ({{ data.expenses.length }})</h2>
+          <p class="eyebrow">{{ 'budget.ledgerEyebrow' | t }}</p>
+          <h2 id="expenses-heading">{{ 'budget.expensesHeading' | t: { count: data.expenses.length } }}</h2>
         </div>
 
         <div class="expense-filters">
           <select
-            aria-label="Filter expenses by category"
+            [attr.aria-label]="'budget.filterCategoryAria' | t"
             [value]="categoryFilter()"
             (change)="onCategoryFilterChange($any($event.target).value)"
           >
-            <option value="all">All categories</option>
-            @for (cat of categoryOptions; track cat.value) {
-              <option [value]="cat.value">{{ cat.label }}</option>
+            <option value="all">{{ 'common.allCategories' | t }}</option>
+            @for (cat of categoryValues; track cat) {
+              <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
             }
           </select>
 
           <select
-            aria-label="Filter expenses by status"
+            [attr.aria-label]="'budget.filterStatusAria' | t"
             [value]="statusFilter()"
             (change)="onStatusFilterChange($any($event.target).value)"
           >
-            <option value="all">All statuses</option>
-            @for (st of statusOptions; track st.value) {
-              <option [value]="st.value">{{ st.label }}</option>
+            <option value="all">{{ 'common.allStatuses' | t }}</option>
+            @for (st of statusValues; track st) {
+              <option [value]="st">{{ getStatusLabel(st) }}</option>
             }
           </select>
 
           <input
             type="search"
-            placeholder="Search expenses…"
+            [placeholder]="'budget.searchPlaceholder' | t"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
-            aria-label="Search expenses"
+            [attr.aria-label]="'budget.searchAria' | t"
           />
         </div>
       </div>
@@ -228,16 +226,16 @@
                       · {{ expense.supplierName }}
                     }
                     @if (expense.installments.length) {
-                      · {{ expense.installments.length }} installments
+                      · {{ 'budget.installmentsCount' | t: { count: expense.installments.length } }}
                     } @else if (expense.dueDate) {
-                      · Due {{ expense.dueDate | date: 'mediumDate' }}
+                      · {{ 'common.dueDateLabel' | t: { date: (expense.dueDate | lDate: 'mediumDate') } }}
                     }
                   </p>
                 </div>
 
                 <div class="expense-amounts">
                   <strong>{{ expense.totalAmount | currency }}</strong>
-                  <span>{{ expense.paidAmount | currency }} paid</span>
+                  <span>{{ 'budget.paidAmount' | t: { amount: (expense.paidAmount | currency) ?? '' } }}</span>
                 </div>
 
                 <div class="expense-actions">
@@ -247,7 +245,7 @@
                       type="button"
                       (click)="toggleExpand(expense.id)"
                     >
-                      {{ expandedExpenseIds()[expense.id] ? 'Hide schedule' : 'Installments' }}
+                      {{ expandedExpenseIds()[expense.id] ? ('budget.hideSchedule' | t) : ('budget.installmentsBtn' | t) }}
                     </button>
                   } @else if (expense.status !== ExpenseStatus.Cancelled) {
                     <button
@@ -255,7 +253,7 @@
                       type="button"
                       (click)="toggleOneTimePaid(expense)"
                     >
-                      {{ expense.status === ExpenseStatus.Paid ? 'Mark unpaid' : 'Mark paid' }}
+                      {{ expense.status === ExpenseStatus.Paid ? ('budget.markUnpaid' | t) : ('budget.markPaid' | t) }}
                     </button>
                   }
                   <button
@@ -263,7 +261,7 @@
                     type="button"
                     (click)="openEditExpenseModal(expense)"
                   >
-                    Edit
+                    {{ 'common.edit' | t }}
                   </button>
                   @if (confirmingDeleteId() === expense.id) {
                     <button
@@ -271,14 +269,14 @@
                       type="button"
                       (click)="deleteExpense(expense.id)"
                     >
-                      Remove
+                      {{ 'common.remove' | t }}
                     </button>
                     <button
                       class="button button-secondary button-sm"
                       type="button"
                       (click)="confirmingDeleteId.set(null)"
                     >
-                      Keep
+                      {{ 'common.keep' | t }}
                     </button>
                   } @else {
                     <button
@@ -286,7 +284,7 @@
                       type="button"
                       (click)="confirmingDeleteId.set(expense.id)"
                     >
-                      Delete
+                      {{ 'common.delete' | t }}
                     </button>
                   }
                 </div>
@@ -304,14 +302,16 @@
                           (change)="toggleInstallmentPaid(expense.id, inst.id)"
                         />
                         <span>
-                          #{{ inst.installmentNumber }} · Due {{ inst.dueDate | date: 'mediumDate' }}
+                          #{{ inst.installmentNumber }} · {{ 'common.dueDateLabel' | t: { date: (inst.dueDate | lDate: 'mediumDate') } }}
                         </span>
                       </label>
                       <div class="inst-right">
                         @if (inst.isPaid && inst.paidDate) {
-                          <span class="badge badge-paid">Paid {{ inst.paidDate | date: 'mediumDate' }}</span>
+                          <span class="badge badge-paid">
+                            {{ 'budget.paidDateBadge' | t: { date: (inst.paidDate | lDate: 'mediumDate') } }}
+                          </span>
                         } @else if (inst.isOverdue) {
-                          <span class="badge badge-overdue">Overdue</span>
+                          <span class="badge badge-overdue">{{ 'budget.overdueBadge' | t }}</span>
                         }
                         <strong>{{ inst.amount | currency }}</strong>
                       </div>
@@ -324,17 +324,11 @@
         </ul>
       } @else {
         <div class="empty-editorial">
-          <h2>{{ data.expenses.length ? 'No matching expenses.' : 'No expenses recorded yet.' }}</h2>
-          <p>
-            {{
-              data.expenses.length
-                ? 'Adjust your filters or search query above.'
-                : 'Add venue deposits, catering quotes, or installment plans to keep your wedding budget on track.'
-            }}
-          </p>
+          <h2>{{ data.expenses.length ? ('budget.emptyFilteredTitle' | t) : ('budget.emptyNoneTitle' | t) }}</h2>
+          <p>{{ data.expenses.length ? ('budget.emptyFilteredBody' | t) : ('budget.emptyNoneBody' | t) }}</p>
           @if (!data.expenses.length) {
             <button class="button button-primary" type="button" (click)="openAddExpenseModal()">
-              + Add your first expense
+              {{ 'budget.emptyCta' | t }}
             </button>
           }
         </div>
@@ -353,12 +347,19 @@
       >
         <div class="modal-header">
           <div>
-            <p class="eyebrow">{{ editingExpenseId() ? 'UPDATE EXPENSE' : 'NEW EXPENSE' }}</p>
+            <p class="eyebrow">
+              {{ editingExpenseId() ? ('budget.updateExpenseEyebrow' | t) : ('budget.newExpenseEyebrow' | t) }}
+            </p>
             <h2 id="expense-modal-heading">
-              {{ editingExpenseId() ? 'Edit expense' : 'Add an expense' }}
+              {{ editingExpenseId() ? ('budget.editExpenseTitle' | t) : ('budget.addExpenseTitle' | t) }}
             </h2>
           </div>
-          <button class="icon-button" type="button" aria-label="Close dialog" (click)="closeModal()">
+          <button
+            class="icon-button"
+            type="button"
+            [attr.aria-label]="'common.closeDialog' | t"
+            (click)="closeModal()"
+          >
             ×
           </button>
         </div>
@@ -366,27 +367,27 @@
         <form class="expense-form" (ngSubmit)="saveExpense()" novalidate>
           <div class="expense-form-grid">
             <div class="field field-wide">
-              <label for="exp-title">Expense title</label>
+              <label for="exp-title">{{ 'budget.expenseTitleLabel' | t }}</label>
               <input
                 id="exp-title"
                 name="formTitle"
                 type="text"
                 [(ngModel)]="formTitle"
-                placeholder="e.g. Reception Venue Deposit & Balance"
+                [placeholder]="'budget.expenseTitlePlaceholder' | t"
               />
             </div>
 
             <div class="field">
-              <label for="exp-category">Category</label>
+              <label for="exp-category">{{ 'budget.categoryLabel' | t }}</label>
               <select id="exp-category" name="formCategory" [(ngModel)]="formCategory">
-                @for (cat of categoryOptions; track cat.value) {
-                  <option [value]="cat.value">{{ cat.label }}</option>
+                @for (cat of categoryValues; track cat) {
+                  <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
                 }
               </select>
             </div>
 
             <div class="field">
-              <label for="exp-amount">Total amount</label>
+              <label for="exp-amount">{{ 'budget.totalAmountLabel' | t }}</label>
               <input
                 id="exp-amount"
                 name="formTotalAmount"
@@ -401,10 +402,10 @@
 
             <div class="field">
               <label for="exp-supplier">
-                Linked supplier <span class="field-optional">(optional)</span>
+                {{ 'budget.linkedSupplierLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
               </label>
               <select id="exp-supplier" name="formSupplierId" [(ngModel)]="formSupplierId">
-                <option value="">None</option>
+                <option value="">{{ 'common.none' | t }}</option>
                 @for (sup of suppliers(); track sup.id) {
                   <option [value]="sup.id">{{ sup.name }}</option>
                 }
@@ -412,7 +413,7 @@
             </div>
 
             <div class="field">
-              <label>Payment schedule</label>
+              <label>{{ 'budget.paymentScheduleLabel' | t }}</label>
               <div class="pill-group">
                 <button
                   class="pill-button"
@@ -420,7 +421,7 @@
                   [class.active]="paymentMode === 'one-time'"
                   (click)="setPaymentMode('one-time')"
                 >
-                  One-time
+                  {{ 'budget.oneTime' | t }}
                 </button>
                 <button
                   class="pill-button"
@@ -428,24 +429,24 @@
                   [class.active]="paymentMode === 'installments'"
                   (click)="setPaymentMode('installments')"
                 >
-                  Split into installments
+                  {{ 'budget.splitIntoInstallments' | t }}
                 </button>
               </div>
             </div>
 
             @if (paymentMode === 'one-time') {
               <div class="field">
-                <label for="exp-status">Status</label>
+                <label for="exp-status">{{ 'budget.statusLabel' | t }}</label>
                 <select id="exp-status" name="formStatus" [(ngModel)]="formStatus">
-                  @for (st of oneTimeStatusOptions; track st.value) {
-                    <option [value]="st.value">{{ st.label }}</option>
+                  @for (st of oneTimeStatusValues; track st) {
+                    <option [value]="st">{{ getStatusLabel(st) }}</option>
                   }
                 </select>
               </div>
 
               <div class="field">
                 <label for="exp-due">
-                  Due date <span class="field-optional">(optional)</span>
+                  {{ 'budget.dueDateLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
                 </label>
                 <input id="exp-due" name="formDueDate" type="date" [(ngModel)]="formDueDate" />
               </div>
@@ -453,7 +454,7 @@
               <div class="field field-wide split-box">
                 <div class="split-controls">
                   <div class="field">
-                    <label for="split-count">Number of installments</label>
+                    <label for="split-count">{{ 'budget.numInstallments' | t }}</label>
                     <input
                       id="split-count"
                       name="autoSplitCount"
@@ -465,7 +466,7 @@
                     />
                   </div>
                   <div class="field">
-                    <label for="split-start">First due date</label>
+                    <label for="split-start">{{ 'budget.firstDueDate' | t }}</label>
                     <input
                       id="split-start"
                       name="firstInstallmentDate"
@@ -479,7 +480,7 @@
                     type="button"
                     (click)="applyAutoSplit()"
                   >
-                    Auto-split evenly
+                    {{ 'budget.autoSplitBtn' | t }}
                   </button>
                 </div>
 
@@ -495,14 +496,14 @@
                           [name]="'instAmt' + $index"
                           [(ngModel)]="row.amount"
                           (change)="markCustomInstallmentEdit()"
-                          aria-label="Installment amount"
+                          [attr.aria-label]="'budget.installmentAmountAria' | t"
                         />
                         <input
                           type="date"
                           [name]="'instDue' + $index"
                           [(ngModel)]="row.dueDate"
                           (change)="markCustomInstallmentEdit()"
-                          aria-label="Installment due date"
+                          [attr.aria-label]="'budget.installmentDueAria' | t"
                         />
                         <label class="inst-paid-toggle">
                           <input
@@ -511,14 +512,14 @@
                             [(ngModel)]="row.isPaid"
                             (change)="markCustomInstallmentEdit()"
                           />
-                          <span>Paid</span>
+                          <span>{{ 'budget.paidCheckbox' | t }}</span>
                         </label>
                       </div>
                     }
                     <p class="split-sum" [class.split-mismatch]="installmentDifference !== 0">
-                      Sum: {{ installmentSum | currency }}
+                      {{ 'budget.sumLabel' | t: { sum: (installmentSum | currency) ?? '' } }}
                       @if (installmentDifference !== 0) {
-                        <span>(difference {{ installmentDifference | currency }})</span>
+                        <span>{{ 'budget.sumDiff' | t: { diff: (installmentDifference | currency) ?? '' } }}</span>
                       }
                     </p>
                   </div>
@@ -528,14 +529,14 @@
 
             <div class="field field-wide">
               <label for="exp-notes">
-                Notes <span class="field-optional">(optional)</span>
+                {{ 'budget.notesLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
               </label>
               <textarea
                 id="exp-notes"
                 name="formNotes"
                 rows="2"
                 [(ngModel)]="formNotes"
-                placeholder="Payment method, contract reference, or reminders"
+                [placeholder]="'budget.notesPlaceholder' | t"
               ></textarea>
             </div>
           </div>
@@ -546,10 +547,16 @@
 
           <div class="form-actions">
             <button class="button button-secondary" type="button" (click)="closeModal()">
-              Cancel
+              {{ 'common.cancel' | t }}
             </button>
             <button class="button button-primary" type="submit" [disabled]="isSavingExpense()">
-              {{ isSavingExpense() ? 'Saving…' : editingExpenseId() ? 'Save changes' : 'Add expense' }}
+              {{
+                isSavingExpense()
+                  ? ('common.saving' | t)
+                  : editingExpenseId()
+                    ? ('common.saveChanges' | t)
+                    : ('budget.addExpenseSubmit' | t)
+              }}
             </button>
           </div>
         </form>

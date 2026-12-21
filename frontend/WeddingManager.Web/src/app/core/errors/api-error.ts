@@ -1,4 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import type { I18nService } from '../i18n/i18n.service';
+import type { AppLanguage, TranslationKey, TranslationParams } from '../i18n/i18n.types';
 
 /**
  * Shared API error parser used by both UI components (inline 4xx/validation banners)
@@ -195,4 +197,80 @@ export function extractApiError(err: unknown, fallback: string): ParsedApiError 
  */
 export function extractApiErrorMessage(err: unknown, fallback: string): string {
   return extractApiError(err, fallback).message;
+}
+
+const LOCALIZED_ERROR_CODE_KEYS: Record<string, TranslationKey> = {
+  already_member: 'errors.codes.already_member',
+  request_already_pending: 'errors.codes.request_already_pending',
+  share_link_inactive: 'errors.codes.share_link_inactive',
+  storage_unavailable: 'errors.codes.storage_unavailable',
+  database_unavailable: 'errors.codes.database_unavailable',
+  email_delivery_failed: 'errors.codes.email_delivery_failed',
+  internal_server_error: 'errors.codes.internal_server_error',
+  forbidden: 'errors.codes.forbidden',
+  unauthorized: 'errors.codes.unauthorized',
+  conflict: 'errors.codes.conflict',
+  validation_error: 'errors.codes.validation_error',
+  resource_not_found: 'errors.codes.resource_not_found',
+};
+
+const SPECIFIC_ERROR_CODE_KEYS = new Set([
+  'already_member',
+  'request_already_pending',
+  'share_link_inactive',
+  'storage_unavailable',
+  'database_unavailable',
+  'email_delivery_failed',
+  'internal_server_error',
+]);
+
+/**
+ * Localizes a parsed API error while keeping server `detail` messages intact for English
+ * and unmapped generic codes.
+ */
+export function localizeParsedApiError(
+  parsed: ParsedApiError,
+  translate: (key: TranslationKey, params?: TranslationParams) => string,
+  lang: AppLanguage,
+  fallbackKey: TranslationKey = 'errors.server',
+): string {
+  if (parsed.status === 0) {
+    return translate('errors.network');
+  }
+
+  if (parsed.isServerError) {
+    const codeKey = parsed.errorCode ? LOCALIZED_ERROR_CODE_KEYS[parsed.errorCode] : undefined;
+    const base = translate(codeKey ?? fallbackKey);
+    return parsed.errorId
+      ? `${base} ${translate('errors.reference', { errorId: parsed.errorId })}`
+      : base;
+  }
+
+  if (parsed.errorCode && SPECIFIC_ERROR_CODE_KEYS.has(parsed.errorCode)) {
+    return translate(LOCALIZED_ERROR_CODE_KEYS[parsed.errorCode]);
+  }
+
+  if (lang !== 'en' && parsed.errorCode && LOCALIZED_ERROR_CODE_KEYS[parsed.errorCode]) {
+    return translate(LOCALIZED_ERROR_CODE_KEYS[parsed.errorCode]);
+  }
+
+  return parsed.message;
+}
+
+/**
+ * Parses and localizes an API error using the active `I18nService` language.
+ */
+export function extractLocalizedApiErrorMessage(
+  err: unknown,
+  i18n: I18nService,
+  fallbackKey: TranslationKey,
+): string {
+  const fallback = i18n.t(fallbackKey);
+  const parsed = extractApiError(err, fallback);
+  return localizeParsedApiError(
+    parsed,
+    (key, params) => i18n.t(key, params),
+    i18n.language(),
+    fallbackKey,
+  );
 }

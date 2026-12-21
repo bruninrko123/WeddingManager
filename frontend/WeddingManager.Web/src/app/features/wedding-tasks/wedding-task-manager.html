@@ -1,25 +1,25 @@
 <header class="page-head">
   <div>
-    <p class="eyebrow">CHECKLIST</p>
-    <h1>Wedding tasks</h1>
-    <p class="page-subtitle">Keep milestones, reminders, and day-of details moving together.</p>
+    <p class="eyebrow">{{ 'tasks.eyebrow' | t }}</p>
+    <h1>{{ 'tasks.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'tasks.subtitle' | t }}</p>
   </div>
   <div class="page-head-actions">
     <button class="button button-primary" type="button" (click)="openCreateModal()">
-      + Add Task
+      {{ 'tasks.addTask' | t }}
     </button>
   </div>
 </header>
 
 <div class="tasks-toolbar">
-  <div class="pill-group" role="tablist" aria-label="Filter tasks">
+  <div class="pill-group" role="tablist" [attr.aria-label]="'tasks.filterAria' | t">
     <button
       class="pill-button"
       type="button"
       [class.active]="filter === 'all'"
       (click)="setFilter('all')"
     >
-      All ({{ tasks.length }})
+      {{ 'tasks.filterAll' | t: { count: tasks.length } }}
     </button>
     <button
       class="pill-button"
@@ -27,7 +27,7 @@
       [class.active]="filter === 'open'"
       (click)="setFilter('open')"
     >
-      Open ({{ openCount }})
+      {{ 'tasks.filterOpen' | t: { count: openCount } }}
     </button>
     <button
       class="pill-button"
@@ -35,13 +35,13 @@
       [class.active]="filter === 'done'"
       (click)="setFilter('done')"
     >
-      Done ({{ doneCount }})
+      {{ 'tasks.filterDone' | t: { count: doneCount } }}
     </button>
   </div>
 
   @if (tasks.length) {
     <button class="button button-ghost button-sm" type="button" (click)="openCreateModal()">
-      + Quick add
+      {{ 'tasks.quickAdd' | t }}
     </button>
   }
 </div>
@@ -51,7 +51,7 @@
 }
 
 @if (isLoading) {
-  <div class="loading-state" role="status">Loading your wedding checklist…</div>
+  <div class="loading-state" role="status">{{ 'tasks.loading' | t }}</div>
 } @else if (filteredTasks.length) {
   <ul class="divider-list">
     @for (task of filteredTasks; track task.id) {
@@ -59,7 +59,9 @@
         <label
           class="task-check"
           [attr.aria-label]="
-            'Mark ' + task.title + (task.isCompleted ? ' incomplete' : ' complete')
+            task.isCompleted
+              ? ('tasks.markIncompleteAria' | t: { title: task.title })
+              : ('tasks.markCompleteAria' | t: { title: task.title })
           "
         >
           <input
@@ -79,7 +81,11 @@
             <h3>{{ task.title }}</h3>
             @if (task.dueDate) {
               <span class="task-due" [class.task-due-overdue]="isOverdue(task)">
-                {{ isOverdue(task) ? 'Overdue · ' : 'Due ' }}{{ task.dueDate | date: 'mediumDate' }}
+                {{
+                  isOverdue(task)
+                    ? ('common.overdueDateLabel' | t: { date: (task.dueDate | lDate: 'mediumDate') })
+                    : ('common.dueDateLabel' | t: { date: (task.dueDate | lDate: 'mediumDate') })
+                }}
               </span>
             }
           </div>
@@ -90,7 +96,7 @@
 
         <div class="task-actions">
           <button class="button button-secondary button-sm" type="button" (click)="editTask(task)">
-            Edit
+            {{ 'common.edit' | t }}
           </button>
           @if (canDeleteTasks) {
             @if (confirmingDeleteId === task.id) {
@@ -99,14 +105,14 @@
                 type="button"
                 (click)="deleteTask(task.id)"
               >
-                Remove
+                {{ 'common.remove' | t }}
               </button>
               <button
                 class="button button-secondary button-sm"
                 type="button"
                 (click)="confirmingDeleteId = null"
               >
-                Keep
+                {{ 'common.keep' | t }}
               </button>
             } @else {
               <button
@@ -114,7 +120,7 @@
                 type="button"
                 (click)="confirmingDeleteId = task.id"
               >
-                Delete
+                {{ 'common.delete' | t }}
               </button>
             }
           }
@@ -124,19 +130,28 @@
   </ul>
 } @else if (tasks.length) {
   <div class="empty-editorial">
-    <h3>No {{ filter }} tasks right now.</h3>
-    <p>Switch filters above to see the rest of your checklist.</p>
+    <h3>
+      @switch (filter) {
+        @case ('open') {
+          {{ 'tasks.noFilteredOpen' | t }}
+        }
+        @case ('done') {
+          {{ 'tasks.noFilteredDone' | t }}
+        }
+        @default {
+          {{ 'tasks.noFilteredAll' | t }}
+        }
+      }
+    </h3>
+    <p>{{ 'tasks.noFilteredHint' | t }}</p>
   </div>
 } @else {
   <div class="empty-editorial">
-    <h2>A clear list, a lovely start.</h2>
-    <p>
-      Add your first milestone, or begin with a gentle 6-step starter checklist you can customize
-      anytime.
-    </p>
+    <h2>{{ 'tasks.emptyTitle' | t }}</h2>
+    <p>{{ 'tasks.emptyBody' | t }}</p>
     <div class="empty-actions">
       <button class="button button-primary" type="button" (click)="openCreateModal()">
-        + Add your first task
+        {{ 'tasks.emptyAdd' | t }}
       </button>
       <button
         class="button button-secondary"
@@ -144,7 +159,7 @@
         [disabled]="isAddingStarter"
         (click)="addStarterChecklist()"
       >
-        {{ isAddingStarter ? 'Adding starter checklist…' : 'Use starter checklist' }}
+        {{ isAddingStarter ? ('tasks.addingStarter' | t) : ('tasks.useStarter' | t) }}
       </button>
     </div>
   </div>
@@ -161,13 +176,13 @@
     >
       <div class="modal-header">
         <div>
-          <p class="eyebrow">{{ editingTaskId ? 'UPDATE TASK' : 'NEW MILESTONE' }}</p>
-          <h2 id="task-modal-heading">{{ editingTaskId ? 'Edit task' : 'Add a task' }}</h2>
+          <p class="eyebrow">{{ editingTaskId ? ('tasks.editEyebrow' | t) : ('tasks.newEyebrow' | t) }}</p>
+          <h2 id="task-modal-heading">{{ editingTaskId ? ('tasks.editTitle' | t) : ('tasks.newTitle' | t) }}</h2>
         </div>
         <button
           class="icon-button"
           type="button"
-          aria-label="Close task dialog"
+          [attr.aria-label]="'tasks.closeDialogAria' | t"
           (click)="closeComposer()"
         >
           ×
@@ -176,45 +191,45 @@
 
       <form class="composer-form" [formGroup]="taskForm" (ngSubmit)="saveTask()" novalidate>
         <div class="field">
-          <label for="task-title">Task title</label>
+          <label for="task-title">{{ 'tasks.titleLabel' | t }}</label>
           <input
             id="task-title"
             type="text"
             formControlName="title"
-            placeholder="e.g. Confirm floral centerpiece mockup"
+            [placeholder]="'tasks.titlePlaceholder' | t"
             autofocus
           />
           @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
-            <span class="field-error">Enter a task title.</span>
+            <span class="field-error">{{ 'tasks.titleError' | t }}</span>
           }
         </div>
 
         <div class="field">
           <label for="task-description">
-            Notes <span class="field-optional">(optional)</span>
+            {{ 'tasks.notesLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
           </label>
           <textarea
             id="task-description"
             rows="3"
             formControlName="description"
-            placeholder="Helpful context, links, or questions for your partner"
+            [placeholder]="'tasks.notesPlaceholder' | t"
           ></textarea>
         </div>
 
         <div class="field">
           <label for="task-date">
-            Due date <span class="field-optional">(optional)</span>
+            {{ 'tasks.dueDateLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
           </label>
           <input id="task-date" type="date" formControlName="dueDate" />
-          <span class="field-hint">Leave blank for flexible or undated milestones.</span>
+          <span class="field-hint">{{ 'tasks.dueDateHint' | t }}</span>
         </div>
 
         <div class="form-actions">
           <button class="button button-secondary" type="button" (click)="closeComposer()">
-            Cancel
+            {{ 'common.cancel' | t }}
           </button>
           <button class="button button-primary" type="submit" [disabled]="isSaving">
-            {{ isSaving ? 'Saving…' : editingTaskId ? 'Save changes' : 'Add task' }}
+            {{ isSaving ? ('common.saving' | t) : editingTaskId ? ('common.saveChanges' | t) : ('tasks.saveSubmit' | t) }}
           </button>
         </div>
       </form>

@@ -1,23 +1,24 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  SUPPLIER_CATEGORY_LABELS,
-  SUPPLIER_STATUS_LABELS,
-  Supplier,
-  SupplierCategory,
-  SupplierStatus,
-} from '../../models/supplier';
+  getSupplierCategoryLabel,
+  getSupplierStatusLabel,
+} from '../../../../core/i18n/enum-labels';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { Supplier, SupplierCategory, SupplierStatus } from '../../models/supplier';
 import { SupplierService } from '../../services/supplier';
 
 /** Form component for creating a new supplier or editing an active supplier's details. */
 @Component({
   selector: 'app-supplier-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './supplier-form.html',
   styleUrl: './supplier-form.css',
 })
 export class SupplierFormComponent implements OnChanges {
   private readonly supplierService = inject(SupplierService);
+  private readonly i18n = inject(I18nService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   @Input({ required: true }) weddingId!: string;
@@ -25,23 +26,31 @@ export class SupplierFormComponent implements OnChanges {
   @Output() saved = new EventEmitter<Supplier>();
   @Output() cancelled = new EventEmitter<void>();
 
-  readonly statuses: { value: SupplierStatus; label: string }[] = [
-    { value: SupplierStatus.Researching, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Researching] },
-    { value: SupplierStatus.Quoted, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Quoted] },
-    { value: SupplierStatus.Booked, label: SUPPLIER_STATUS_LABELS[SupplierStatus.Booked] },
+  readonly statusValues: readonly SupplierStatus[] = [
+    SupplierStatus.Researching,
+    SupplierStatus.Quoted,
+    SupplierStatus.Booked,
   ];
 
-  readonly categories: { value: SupplierCategory; label: string }[] = [
-    { value: SupplierCategory.Venue, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Venue] },
-    { value: SupplierCategory.Catering, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Catering] },
-    { value: SupplierCategory.Photography, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Photography] },
-    { value: SupplierCategory.FloralsAndDecor, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.FloralsAndDecor] },
-    { value: SupplierCategory.MusicAndDj, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.MusicAndDj] },
-    { value: SupplierCategory.AttireAndBeauty, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.AttireAndBeauty] },
-    { value: SupplierCategory.Planning, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Planning] },
-    { value: SupplierCategory.Transport, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Transport] },
-    { value: SupplierCategory.Other, label: SUPPLIER_CATEGORY_LABELS[SupplierCategory.Other] },
+  readonly categoryValues: readonly SupplierCategory[] = [
+    SupplierCategory.Venue,
+    SupplierCategory.Catering,
+    SupplierCategory.Photography,
+    SupplierCategory.FloralsAndDecor,
+    SupplierCategory.MusicAndDj,
+    SupplierCategory.AttireAndBeauty,
+    SupplierCategory.Planning,
+    SupplierCategory.Transport,
+    SupplierCategory.Other,
   ];
+
+  getStatusLabel(status: SupplierStatus): string {
+    return getSupplierStatusLabel(this.i18n, status);
+  }
+
+  getCategoryLabel(category: SupplierCategory): string {
+    return getSupplierCategoryLabel(this.i18n, category);
+  }
 
   readonly supplierForm = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -105,7 +114,7 @@ export class SupplierFormComponent implements OnChanges {
       },
       error: () => {
         this.isSaving = false;
-        this.errorMessage = 'Could not save supplier details. Please try again.';
+        this.errorMessage = this.i18n.t('supplierForm.saveError');
         this.changeDetector.markForCheck();
       },
     });

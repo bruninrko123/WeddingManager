@@ -7,89 +7,102 @@
           <circle cx="17.5" cy="14" r="6.5" />
         </svg>
       </span>
-      <span>WedPilot</span>
+      <span>{{ 'common.brand' | t }}</span>
     </div>
     <div class="auth-editorial">
-      <p class="auth-kicker">COLLABORATOR INVITATION</p>
-      <h1>Plan the day together, in one calm workspace.</h1>
-      <p>
-        Invitations are locked to the invited email address so shared schedules, vendor notes, and
-        budgets stay with the right people.
-      </p>
+      <p class="auth-kicker">{{ 'invite.kicker' | t }}</p>
+      <h1>{{ 'invite.heroTitle' | t }}</h1>
+      <p>{{ 'invite.heroBody' | t }}</p>
     </div>
-    <p class="auth-footnote">Role-based access keeps every helper focused on what matters.</p>
+    <p class="auth-footnote">{{ 'invite.footnote' | t }}</p>
   </aside>
 
   <main class="auth-main">
     <section class="auth-card invite-card" aria-labelledby="invite-accept-heading">
+      <div class="auth-lang-bar">
+        <app-language-switcher variant="subtle" [persistToAccount]="false"></app-language-switcher>
+      </div>
       @if (isLoading()) {
-        <p class="eyebrow">CHECKING INVITATION</p>
-        <h2 id="invite-accept-heading">Loading invitation…</h2>
-        <p class="auth-subtitle">Verifying your invitation link.</p>
+        <p class="eyebrow">{{ 'invite.checkingEyebrow' | t }}</p>
+        <h2 id="invite-accept-heading">{{ 'invite.loadingTitle' | t }}</h2>
+        <p class="auth-subtitle">{{ 'invite.loadingSubtitle' | t }}</p>
       } @else if (loadError()) {
-        <p class="eyebrow">INVITATION UNAVAILABLE</p>
-        <h2 id="invite-accept-heading">Unable to open invitation</h2>
+        <p class="eyebrow">{{ 'invite.unavailableEyebrow' | t }}</p>
+        <h2 id="invite-accept-heading">{{ 'invite.unavailableTitle' | t }}</h2>
         <p class="notice" role="alert">{{ loadError() }}</p>
         <div class="invite-actions">
           @if (authService.isAuthenticated()) {
-            <a class="button button-primary auth-submit" routerLink="/weddings">Go to my weddings</a>
+            <a class="button button-primary auth-submit" routerLink="/weddings">
+              {{ 'auth.goToMyWeddings' | t }}
+            </a>
           } @else {
-            <a class="button button-primary auth-submit" routerLink="/login">Go to sign in</a>
+            <a class="button button-primary auth-submit" routerLink="/login">
+              {{ 'auth.goToSignIn' | t }}
+            </a>
           }
         </div>
       } @else if (preview(); as inv) {
         @if (inv.status !== 'Pending') {
-          <p class="eyebrow">INVITATION {{ inv.status.toUpperCase() }}</p>
+          <p class="eyebrow">{{ 'invite.statusEyebrow' | t: { status: getStatusLabel(inv.status) } }}</p>
           <h2 id="invite-accept-heading">
             @switch (inv.status) {
               @case ('Accepted') {
-                Already accepted
+                {{ 'invite.acceptedTitle' | t }}
               }
               @case ('Revoked') {
-                Invitation revoked
+                {{ 'invite.revokedTitle' | t }}
               }
               @case ('Expired') {
-                Invitation expired
+                {{ 'invite.expiredTitle' | t }}
               }
             }
           </h2>
           <p class="auth-subtitle">
             @switch (inv.status) {
               @case ('Accepted') {
-                This invitation to <strong>{{ inv.weddingName }}</strong> has already been used.
+                {{ 'invite.acceptedBody' | t: { weddingName: inv.weddingName } }}
               }
               @case ('Revoked') {
-                This invitation to <strong>{{ inv.weddingName }}</strong> was revoked by a wedding
-                organizer. Ask them to send a fresh invite if you still need access.
+                {{ 'invite.revokedBody' | t: { weddingName: inv.weddingName } }}
               }
               @case ('Expired') {
-                This invitation to <strong>{{ inv.weddingName }}</strong> expired on
-                {{ inv.expiresAt | date: 'mediumDate' }}. Ask {{ inv.inviterName }} to resend it.
+                {{
+                  'invite.expiredBody'
+                    | t: {
+                      weddingName: inv.weddingName,
+                      date: (inv.expiresAt | lDate: 'mediumDate'),
+                      inviterName: inv.inviterName
+                    }
+                }}
               }
             }
           </p>
           <div class="invite-actions">
             @if (authService.isAuthenticated()) {
               <a class="button button-primary auth-submit" routerLink="/weddings">
-                Go to my weddings
+                {{ 'auth.goToMyWeddings' | t }}
               </a>
             } @else {
-              <a class="button button-primary auth-submit" routerLink="/login">Go to sign in</a>
+              <a class="button button-primary auth-submit" routerLink="/login">
+                {{ 'auth.goToSignIn' | t }}
+              </a>
             }
           </div>
         } @else {
-          <p class="eyebrow">YOU ARE INVITED</p>
+          <p class="eyebrow">{{ 'invite.youAreInvited' | t }}</p>
           <h2 id="invite-accept-heading">{{ inv.weddingName }}</h2>
           <p class="auth-subtitle">
-            <strong>{{ inv.inviterName }}</strong> invited you to join as
+            {{ 'invite.invitedBy' | t: { inviterName: inv.inviterName } }}
             <span class="badge badge-role">{{ permissionService.getRoleLabel(inv.role) }}</span>.
           </p>
 
           <div class="invite-summary-box">
             <p class="invite-role-desc">{{ permissionService.getRoleDescription(inv.role) }}</p>
             <p class="invite-meta">
-              Locked to <strong>{{ inv.invitedEmail }}</strong> · Expires
-              {{ inv.expiresAt | date: 'mediumDate' }}
+              {{
+                'invite.lockedMeta'
+                  | t: { email: inv.invitedEmail, date: (inv.expiresAt | lDate: 'mediumDate') }
+              }}
             </p>
           </div>
 
@@ -106,13 +119,18 @@
                   [disabled]="isAccepting()"
                   (click)="acceptInvitation()"
                 >
-                  {{ isAccepting() ? 'Joining wedding…' : 'Accept & Open Wedding' }}
+                  {{ isAccepting() ? ('invite.accepting' | t) : ('invite.acceptButton' | t) }}
                 </button>
               </div>
             } @else {
               <p class="notice" role="alert">
-                Signed in as <strong>{{ authService.currentUser()?.email }}</strong>, but this
-                invitation is for <strong>{{ inv.invitedEmail }}</strong>.
+                {{
+                  'invite.wrongAccount'
+                    | t: {
+                      currentEmail: authService.currentUser()?.email ?? '',
+                      invitedEmail: inv.invitedEmail
+                    }
+                }}
               </p>
               <div class="invite-actions">
                 <button
@@ -120,10 +138,10 @@
                   type="button"
                   (click)="switchAccount()"
                 >
-                  Sign out &amp; switch account
+                  {{ 'auth.switchAccount' | t }}
                 </button>
                 <a class="button button-secondary auth-submit" routerLink="/weddings">
-                  Back to my weddings
+                  {{ 'auth.backToMyWeddings' | t }}
                 </a>
               </div>
             }
@@ -135,16 +153,16 @@
                   routerLink="/login"
                   [queryParams]="{ inviteToken: token, email: inv.invitedEmail }"
                 >
-                  Sign in to accept
+                  {{ 'invite.signInToAccept' | t }}
                 </a>
               </div>
               <p class="auth-switch">
-                Need a new account instead?
+                {{ 'invite.needNewAccount' | t }}
                 <a
                   routerLink="/register"
                   [queryParams]="{ inviteToken: token, email: inv.invitedEmail }"
                 >
-                  Create account
+                  {{ 'auth.createAccount' | t }}
                 </a>
               </p>
             } @else {
@@ -154,16 +172,16 @@
                   routerLink="/register"
                   [queryParams]="{ inviteToken: token, email: inv.invitedEmail }"
                 >
-                  Create account &amp; join
+                  {{ 'invite.createAndJoin' | t }}
                 </a>
               </div>
               <p class="auth-switch">
-                Already have an account?
+                {{ 'invite.alreadyHaveAccount' | t }}
                 <a
                   routerLink="/login"
                   [queryParams]="{ inviteToken: token, email: inv.invitedEmail }"
                 >
-                  Sign in
+                  {{ 'common.signIn' | t }}
                 </a>
               </p>
             }

@@ -12,7 +12,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountService } from '../../core/account/account.service';
 import { UserAvatarService } from '../../core/account/user-avatar.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { extractApiErrorMessage } from '../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../core/errors/api-error';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { AppLanguage, SUPPORTED_LANGUAGES } from '../../core/i18n/i18n.types';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher';
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar';
 import { WeddingContextService } from '../wedding/services/wedding-context.service';
 
@@ -31,12 +35,14 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
  */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, RouterLink, UserAvatarComponent],
+  imports: [ReactiveFormsModule, RouterLink, UserAvatarComponent, TranslatePipe, LanguageSwitcherComponent],
   templateUrl: './account.html',
   styleUrl: './account.css',
 })
 export class AccountComponent implements OnInit {
   readonly authService = inject(AuthService);
+  readonly i18n = inject(I18nService);
+  readonly supportedLanguages = SUPPORTED_LANGUAGES;
   private readonly accountService = inject(AccountService);
   private readonly avatarService = inject(UserAvatarService);
   private readonly weddingContext = inject(WeddingContextService);
@@ -59,6 +65,9 @@ export class AccountComponent implements OnInit {
   readonly isSavingPassword = signal(false);
   readonly passwordMessage = signal('');
   readonly passwordError = signal('');
+
+  readonly languageMessage = signal('');
+  readonly languageError = signal('');
 
   readonly profileForm = new FormGroup({
     name: new FormControl('', {
@@ -146,13 +155,13 @@ export class AccountComponent implements OnInit {
     this.avatarError.set('');
 
     if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
-      this.avatarError.set('Please choose a JPEG, PNG, WebP, or GIF image.');
+      this.avatarError.set(this.i18n.t('account.avatarTypeError'));
       input.value = '';
       return;
     }
 
     if (file.size > MAX_AVATAR_BYTES) {
-      this.avatarError.set('Profile photos must be 5 MB or smaller.');
+      this.avatarError.set(this.i18n.t('account.avatarSizeError'));
       input.value = '';
       return;
     }
@@ -161,13 +170,15 @@ export class AccountComponent implements OnInit {
     this.accountService.uploadAvatar(file).subscribe({
       next: () => {
         this.isUploadingAvatar.set(false);
-        this.avatarMessage.set('Profile photo updated.');
+        this.avatarMessage.set(this.i18n.t('account.avatarSaved'));
         input.value = '';
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.isUploadingAvatar.set(false);
-        this.avatarError.set(extractApiErrorMessage(err, 'Could not upload profile photo.'));
+        this.avatarError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'account.avatarUploadError'),
+        );
         input.value = '';
         this.changeDetector.markForCheck();
       },
@@ -183,15 +194,36 @@ export class AccountComponent implements OnInit {
     this.accountService.deleteAvatar().subscribe({
       next: () => {
         this.isUploadingAvatar.set(false);
-        this.avatarMessage.set('Profile photo removed.');
+        this.avatarMessage.set(this.i18n.t('account.avatarRemoved'));
         this.changeDetector.markForCheck();
       },
       error: (err: unknown) => {
         this.isUploadingAvatar.set(false);
-        this.avatarError.set(extractApiErrorMessage(err, 'Could not remove profile photo.'));
+        this.avatarError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'account.avatarRemoveError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  /** Persists the user's selected display/email language to PostgreSQL. */
+  async onLanguageSelected(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const lang = select.value as AppLanguage;
+    if (!lang || lang === this.i18n.language()) {
+      return;
+    }
+
+    this.languageMessage.set('');
+    this.languageError.set('');
+    const ok = await this.i18n.setLanguage(lang, { persistToAccount: true });
+    if (ok) {
+      this.languageMessage.set(this.i18n.t('account.languageSaved'));
+    } else {
+      this.languageError.set(this.i18n.t('account.languageError'));
+    }
+    this.changeDetector.markForCheck();
   }
 
   /** Saves updated full name and short bio. */
@@ -222,12 +254,14 @@ export class AccountComponent implements OnInit {
         next: (user) => {
           this.isSavingProfile.set(false);
           this.profileForm.patchValue({ name: user.name, bio: user.bio ?? '' });
-          this.profileMessage.set('Profile details saved.');
+          this.profileMessage.set(this.i18n.t('account.profileSaved'));
           this.changeDetector.markForCheck();
         },
         error: (err: unknown) => {
           this.isSavingProfile.set(false);
-          this.profileError.set(extractApiErrorMessage(err, 'Could not update profile details.'));
+          this.profileError.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'account.profileError'),
+          );
           this.changeDetector.markForCheck();
         },
       });
@@ -254,12 +288,14 @@ export class AccountComponent implements OnInit {
         next: (session) => {
           this.isSavingEmail.set(false);
           this.emailForm.reset({ newEmail: session.user.email, currentPassword: '' });
-          this.emailMessage.set('Email address updated.');
+          this.emailMessage.set(this.i18n.t('account.emailSaved'));
           this.changeDetector.markForCheck();
         },
         error: (err: unknown) => {
           this.isSavingEmail.set(false);
-          this.emailError.set(extractApiErrorMessage(err, 'Could not update email address.'));
+          this.emailError.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'account.emailUpdateError'),
+          );
           this.changeDetector.markForCheck();
         },
       });
@@ -286,12 +322,14 @@ export class AccountComponent implements OnInit {
         next: () => {
           this.isSavingPassword.set(false);
           this.passwordForm.reset({ currentPassword: '', newPassword: '', confirmPassword: '' });
-          this.passwordMessage.set('Password updated.');
+          this.passwordMessage.set(this.i18n.t('account.passwordSaved'));
           this.changeDetector.markForCheck();
         },
         error: (err: unknown) => {
           this.isSavingPassword.set(false);
-          this.passwordError.set(extractApiErrorMessage(err, 'Could not update password.'));
+          this.passwordError.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'account.passwordUpdateError'),
+          );
           this.changeDetector.markForCheck();
         },
       });

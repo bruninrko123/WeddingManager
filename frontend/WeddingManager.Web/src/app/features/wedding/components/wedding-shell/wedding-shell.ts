@@ -13,6 +13,8 @@ import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { UserAvatarService } from '../../../../core/account/user-avatar.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { WeddingTaskService } from '../../../wedding-tasks/services/wedding-task';
 import { WeddingContextService } from '../../services/wedding-context.service';
@@ -23,7 +25,14 @@ import { WeddingImageService } from '../../services/wedding-image';
  */
 @Component({
   selector: 'app-wedding-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserAvatarComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    UserAvatarComponent,
+    LanguageSwitcherComponent,
+    TranslatePipe,
+  ],
   templateUrl: './wedding-shell.html',
   styleUrl: './wedding-shell.css',
 })

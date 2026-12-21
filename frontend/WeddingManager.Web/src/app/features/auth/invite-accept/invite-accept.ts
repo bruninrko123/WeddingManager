@@ -1,9 +1,12 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../core/auth/wedding-permission.service';
-import { extractApiErrorMessage } from '../../../core/errors/api-error';
+import { extractLocalizedApiErrorMessage } from '../../../core/errors/api-error';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { LocalDatePipe } from '../../../core/i18n/local-date.pipe';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { InvitationPreview } from '../../wedding/models/wedding-invitation';
 import { WeddingInvitationService } from '../../wedding/services/wedding-invitation';
 
@@ -13,13 +16,14 @@ import { WeddingInvitationService } from '../../wedding/services/wedding-invitat
  */
 @Component({
   selector: 'app-invite-accept',
-  imports: [DatePipe, RouterLink],
+  imports: [LocalDatePipe, TranslatePipe, LanguageSwitcherComponent, RouterLink],
   templateUrl: './invite-accept.html',
   styleUrl: './invite-accept.css',
 })
 export class InviteAcceptComponent {
   readonly authService = inject(AuthService);
   readonly permissionService = inject(WeddingPermissionService);
+  private readonly i18n = inject(I18nService);
   private readonly invitationService = inject(WeddingInvitationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -43,7 +47,7 @@ export class InviteAcceptComponent {
   constructor() {
     if (!this.token) {
       this.isLoading.set(false);
-      this.loadError.set('This invitation link is missing a token.');
+      this.loadError.set(this.i18n.t('invite.missingToken'));
       return;
     }
 
@@ -55,12 +59,23 @@ export class InviteAcceptComponent {
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
-        this.loadError.set(
-          extractApiErrorMessage(err, 'This invitation link could not be found.'),
-        );
+        this.loadError.set(extractLocalizedApiErrorMessage(err, this.i18n, 'invite.loadError'));
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case 'Accepted':
+        return this.i18n.t('invite.statusAccepted');
+      case 'Revoked':
+        return this.i18n.t('invite.statusRevoked');
+      case 'Expired':
+        return this.i18n.t('invite.statusExpired');
+      default:
+        return status.toUpperCase();
+    }
   }
 
   acceptInvitation(): void {
@@ -76,9 +91,7 @@ export class InviteAcceptComponent {
       },
       error: (err: unknown) => {
         this.isAccepting.set(false);
-        this.acceptError.set(
-          extractApiErrorMessage(err, 'We could not accept this invitation right now.'),
-        );
+        this.acceptError.set(extractLocalizedApiErrorMessage(err, this.i18n, 'invite.acceptError'));
         this.changeDetector.markForCheck();
       },
     });

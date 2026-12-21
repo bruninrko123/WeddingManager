@@ -1,19 +1,23 @@
 @if (weddingContext.activeWedding(); as wedding) {
   <header class="people-hero">
     <div class="people-hero-copy">
-      <p class="eyebrow">TEAM &amp; ROLES</p>
-      <h1>People</h1>
+      <p class="eyebrow">{{ 'people.eyebrow' | t }}</p>
+      <h1>{{ 'people.title' | t }}</h1>
       <p class="page-subtitle">
-        Everyone collaborating on {{ wedding.name }} and what each role can help manage.
+        {{ 'people.subtitle' | t: { weddingName: wedding.name } }}
       </p>
       <span class="badge badge-role count-pill">
-        {{ members().length }} {{ members().length === 1 ? 'collaborator' : 'collaborators' }}
+        {{
+          members().length === 1
+            ? ('people.collaboratorOne' | t: { count: members().length })
+            : ('people.collaboratorMany' | t: { count: members().length })
+        }}
       </span>
     </div>
     <div class="people-hero-media">
       <img
         src="/images/people-rings.jpg"
-        alt="Gold wedding bands resting on ivory silk ribbon with olive sprigs"
+        [alt]="'people.heroImageAlt' | t"
       />
     </div>
   </header>
@@ -29,19 +33,19 @@
     <section class="surface-card invite-panel" aria-labelledby="share-link-heading">
       <div class="invite-link-header">
         <div class="invite-copy">
-          <p class="eyebrow">SHAREABLE INVITE LINK</p>
-          <h2 id="share-link-heading">Share a link with owner approval</h2>
-          <p class="invite-subcopy">
-            Anyone with this link can request to join. No access is granted until you approve them.
-          </p>
+          <p class="eyebrow">{{ 'people.shareLinkEyebrow' | t }}</p>
+          <h2 id="share-link-heading">{{ 'people.shareLinkHeading' | t }}</h2>
+          <p class="invite-subcopy">{{ 'people.shareLinkSubcopy' | t }}</p>
         </div>
         @if (shareLink(); as link) {
-          <span class="badge badge-role">{{ link.isEnabled ? 'Active' : 'Disabled' }}</span>
+          <span class="badge badge-role">
+            {{ link.isEnabled ? ('people.shareLinkActive' | t) : ('people.shareLinkDisabled' | t) }}
+          </span>
         }
       </div>
 
       @if (isLoadingShareLink()) {
-        <div class="loading-state" role="status">Loading shareable link…</div>
+        <div class="loading-state" role="status">{{ 'people.loadingShareLink' | t }}</div>
       } @else if (shareLink()?.isEnabled && shareLink()?.shareUrl; as shareUrl) {
         <div class="invite-link-row">
           <input
@@ -49,14 +53,14 @@
             class="invite-url-input"
             [value]="shareUrl"
             readonly
-            aria-label="Shareable invite link"
+            [attr.aria-label]="'people.shareLinkAria' | t"
           />
           <button
             class="button button-primary button-sm"
             type="button"
             (click)="copyShareLink(shareUrl)"
           >
-            {{ copiedShareUrl() ? 'Copied!' : 'Copy Link' }}
+            {{ copiedShareUrl() ? ('common.copied' | t) : ('common.copyLink' | t) }}
           </button>
           <button
             class="button button-secondary button-sm"
@@ -64,7 +68,7 @@
             [disabled]="isUpdatingShareLink()"
             (click)="enableOrRotateShareLink()"
           >
-            Reset Link
+            {{ 'people.resetLink' | t }}
           </button>
           <button
             class="button button-danger button-sm"
@@ -72,7 +76,7 @@
             [disabled]="isUpdatingShareLink()"
             (click)="disableShareLink()"
           >
-            Disable Link
+            {{ 'people.disableLink' | t }}
           </button>
         </div>
       } @else {
@@ -82,7 +86,7 @@
           [disabled]="isUpdatingShareLink()"
           (click)="enableOrRotateShareLink()"
         >
-          {{ isUpdatingShareLink() ? 'Generating…' : 'Generate Shareable Link' }}
+          {{ isUpdatingShareLink() ? ('people.generatingLink' | t) : ('people.generateLink' | t) }}
         </button>
       }
     </section>
@@ -91,16 +95,18 @@
       <section class="pending-invites-section" aria-labelledby="join-requests-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">APPROVAL QUEUE</p>
-            <h2 id="join-requests-heading">Join requests</h2>
+            <p class="eyebrow">{{ 'people.approvalQueueEyebrow' | t }}</p>
+            <h2 id="join-requests-heading">{{ 'people.joinRequestsHeading' | t }}</h2>
           </div>
-          <span class="badge badge-role">{{ joinRequests().length }} pending</span>
+          <span class="badge badge-role">
+            {{ 'people.pendingCount' | t: { count: joinRequests().length } }}
+          </span>
         </div>
 
         @if (isLoadingJoinRequests()) {
-          <div class="loading-state" role="status">Loading join requests…</div>
+          <div class="loading-state" role="status">{{ 'people.loadingJoinRequests' | t }}</div>
         } @else {
-          <ul class="divider-list pending-list" aria-label="Pending join requests">
+          <ul class="divider-list pending-list" [attr.aria-label]="'people.pendingJoinRequestsAria' | t">
             @for (req of joinRequests(); track req.id) {
               <li class="divider-row pending-row">
                 <div class="pending-email-row">
@@ -115,14 +121,16 @@
                       <strong>{{ req.userName }}</strong>
                       <span class="person-email">{{ req.userEmail }}</span>
                     </div>
-                    <p class="role-summary">Requested {{ req.requestedAt | date: 'mediumDate' }}</p>
+                    <p class="role-summary">
+                      {{ 'people.requestedDate' | t: { date: (req.requestedAt | lDate: 'mediumDate') } }}
+                    </p>
                   </div>
                 </div>
 
                 <div class="pending-actions">
                   <select
                     class="role-select"
-                    [attr.aria-label]="'Role for ' + req.userName"
+                    [attr.aria-label]="'people.roleForAria' | t: { name: req.userName }"
                     [value]="getSelectedRequestRole(req.id)"
                     (change)="onRequestRoleChange(req.id, $event)"
                   >
@@ -138,7 +146,7 @@
                     [disabled]="approvingRequestId() === req.id"
                     (click)="approveJoinRequest(req)"
                   >
-                    {{ approvingRequestId() === req.id ? 'Approving…' : 'Approve' }}
+                    {{ approvingRequestId() === req.id ? ('people.approving' | t) : ('people.approve' | t) }}
                   </button>
                   <button
                     class="button button-danger button-sm"
@@ -146,7 +154,7 @@
                     [disabled]="rejectingRequestId() === req.id"
                     (click)="rejectJoinRequest(req)"
                   >
-                    {{ rejectingRequestId() === req.id ? 'Rejecting…' : 'Reject' }}
+                    {{ rejectingRequestId() === req.id ? ('people.rejecting' | t) : ('people.reject' | t) }}
                   </button>
                 </div>
               </li>
@@ -160,28 +168,26 @@
   @if (canManageMembers()) {
     <section class="surface-card invite-panel" aria-labelledby="invite-heading">
       <div class="invite-copy">
-        <p class="eyebrow">INVITE A COLLABORATOR</p>
-        <h2 id="invite-heading">Send an email-locked invitation</h2>
-        <p class="invite-subcopy">
-          Works whether they already have a WedPilot account or need to create one.
-        </p>
+        <p class="eyebrow">{{ 'people.inviteEyebrow' | t }}</p>
+        <h2 id="invite-heading">{{ 'people.inviteHeading' | t }}</h2>
+        <p class="invite-subcopy">{{ 'people.inviteSubcopy' | t }}</p>
       </div>
 
       <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="inviteMember()" novalidate>
         <div class="field invite-email">
-          <label for="invite-email">Collaborator email</label>
+          <label for="invite-email">{{ 'people.collaboratorEmail' | t }}</label>
           <input
             id="invite-email"
             type="email"
             formControlName="email"
-            placeholder="collaborator@example.com"
+            [placeholder]="'people.collaboratorEmailPlaceholder' | t"
           />
           @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
-            <span class="field-error">Enter a valid email address.</span>
+            <span class="field-error">{{ 'auth.validEmailError' | t }}</span>
           }
         </div>
         <div class="field invite-role">
-          <label for="invite-role">Role</label>
+          <label for="invite-role">{{ 'people.roleLabel' | t }}</label>
           <select id="invite-role" formControlName="role">
             @for (role of assignableRoles(); track role) {
               <option [value]="role">{{ permissionService.getRoleLabel(role) }}</option>
@@ -189,7 +195,7 @@
           </select>
         </div>
         <button class="button button-primary invite-btn" type="submit" [disabled]="isInviting()">
-          {{ isInviting() ? 'Sending…' : 'Send Invite' }}
+          {{ isInviting() ? ('people.sending' | t) : ('people.sendInvite' | t) }}
         </button>
       </form>
 
@@ -197,17 +203,15 @@
         <div class="invite-link-banner" role="status">
           <div class="invite-link-header">
             <div>
-              <strong>Invite Link Ready</strong>
+              <strong>{{ 'people.inviteLinkReady' | t }}</strong>
               <span class="badge badge-role">{{ permissionService.getRoleLabel(banner.role) }}</span>
               @if (banner.emailDelivered) {
                 <p class="invite-link-note">
-                  Invitation email sent to <strong>{{ banner.email }}</strong>. You can also copy the
-                  link below to share directly.
+                  {{ 'people.inviteEmailSent' | t: { email: banner.email } }}
                 </p>
               } @else {
                 <p class="invite-link-warning">
-                  Invite created—email delivery isn't configured or failed, share the link manually
-                  with <strong>{{ banner.email }}</strong>.
+                  {{ 'people.inviteEmailFailed' | t: { email: banner.email } }}
                 </p>
               }
             </div>
@@ -216,7 +220,7 @@
               type="button"
               (click)="dismissInviteLinkBanner()"
             >
-              Dismiss
+              {{ 'common.dismiss' | t }}
             </button>
           </div>
           <div class="invite-link-row">
@@ -225,14 +229,14 @@
               class="invite-url-input"
               [value]="banner.inviteUrl"
               readonly
-              aria-label="Invitation link"
+              [attr.aria-label]="'people.inviteLinkAria' | t"
             />
             <button
               class="button button-primary button-sm"
               type="button"
               (click)="copyInviteLink(banner.inviteUrl)"
             >
-              {{ copiedInviteUrl() ? 'Copied!' : 'Copy Link' }}
+              {{ copiedInviteUrl() ? ('common.copied' | t) : ('common.copyLink' | t) }}
             </button>
           </div>
         </div>
@@ -243,14 +247,16 @@
       <section class="pending-invites-section" aria-labelledby="pending-invites-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">AWAITING ACCEPTANCE</p>
-            <h2 id="pending-invites-heading">Pending invitations</h2>
+            <p class="eyebrow">{{ 'people.awaitingEyebrow' | t }}</p>
+            <h2 id="pending-invites-heading">{{ 'people.pendingInvitesHeading' | t }}</h2>
           </div>
-          <span class="badge badge-role">{{ pendingInvitations().length }} pending</span>
+          <span class="badge badge-role">
+            {{ 'people.pendingCount' | t: { count: pendingInvitations().length } }}
+          </span>
         </div>
 
         @if (isLoadingInvitations()) {
-          <div class="loading-state" role="status">Loading pending invitations…</div>
+          <div class="loading-state" role="status">{{ 'people.loadingPendingInvites' | t }}</div>
         } @else {
           <ul class="divider-list pending-list">
             @for (inv of pendingInvitations(); track inv.id) {
@@ -263,8 +269,13 @@
                     </span>
                   </div>
                   <p class="role-summary">
-                    Invited by {{ inv.invitedByName || 'a collaborator' }} · Expires
-                    {{ inv.expiresAt | date: 'mediumDate' }}
+                    {{
+                      'people.invitedByMeta'
+                        | t: {
+                          name: inv.invitedByName || ('common.collaboratorFallback' | t),
+                          date: (inv.expiresAt | lDate: 'mediumDate')
+                        }
+                    }}
                   </p>
                 </div>
 
@@ -276,7 +287,7 @@
                       [disabled]="resendingId() === inv.id"
                       (click)="resendInvitation(inv)"
                     >
-                      {{ resendingId() === inv.id ? 'Resending…' : 'Resend' }}
+                      {{ resendingId() === inv.id ? ('people.resending' | t) : ('people.resend' | t) }}
                     </button>
                     <button
                       class="button button-danger button-sm"
@@ -284,7 +295,7 @@
                       [disabled]="revokingId() === inv.id"
                       (click)="revokeInvitation(inv)"
                     >
-                      {{ revokingId() === inv.id ? 'Revoking…' : 'Revoke' }}
+                      {{ revokingId() === inv.id ? ('people.revoking' | t) : ('people.revoke' | t) }}
                     </button>
                   </div>
                 }
@@ -297,9 +308,9 @@
   }
 
   @if (isLoadingMembers()) {
-    <div class="loading-state" role="status">Loading team directory…</div>
+    <div class="loading-state" role="status">{{ 'people.loadingDirectory' | t }}</div>
   } @else if (members().length) {
-    <ul class="divider-list people-list" aria-label="Collaborators directory">
+    <ul class="divider-list people-list" [attr.aria-label]="'people.directoryAria' | t">
       @for (member of members(); track member.userId) {
         <li class="divider-row person-row">
           <app-user-avatar
@@ -314,7 +325,7 @@
               <h2>
                 {{ member.name }}
                 @if (isCurrentUser(member)) {
-                  <span class="you-tag">(You)</span>
+                  <span class="you-tag">{{ 'people.youTag' | t }}</span>
                 }
               </h2>
               <span class="badge badge-role">
@@ -328,8 +339,8 @@
             }
 
             <p class="role-summary">
-              {{ permissionService.getRoleDescription(member.role) }} · Joined
-              {{ member.joinedAt | date: 'mediumDate' }}
+              {{ permissionService.getRoleDescription(member.role) }} ·
+              {{ 'people.joinedMeta' | t: { date: (member.joinedAt | lDate: 'mediumDate') } }}
             </p>
           </div>
 
@@ -337,7 +348,7 @@
             @if (canEditMember(member) && !isLastOwner(member)) {
               <select
                 class="role-select"
-                [attr.aria-label]="'Role for ' + member.name"
+                [attr.aria-label]="'people.roleForAria' | t: { name: member.name }"
                 [value]="member.role"
                 (change)="onRoleChange(member, $event)"
               >
@@ -354,14 +365,14 @@
                   type="button"
                   (click)="removeMember(member)"
                 >
-                  Remove
+                  {{ 'common.remove' | t }}
                 </button>
                 <button
                   class="button button-secondary button-sm"
                   type="button"
                   (click)="confirmingRemoveId.set(null)"
                 >
-                  Keep
+                  {{ 'common.keep' | t }}
                 </button>
               } @else {
                 <button
@@ -369,11 +380,11 @@
                   type="button"
                   (click)="confirmingRemoveId.set(member.userId)"
                 >
-                  Remove
+                  {{ 'common.remove' | t }}
                 </button>
               }
             } @else if (isLastOwner(member)) {
-              <span class="last-owner-note">Primary owner</span>
+              <span class="last-owner-note">{{ 'people.primaryOwner' | t }}</span>
             }
           </div>
         </li>
@@ -381,8 +392,8 @@
     </ul>
   } @else {
     <div class="empty-editorial">
-      <h2>Just getting started.</h2>
-      <p>Invite your partner, planner, or family helpers using the form above.</p>
+      <h2>{{ 'people.emptyTitle' | t }}</h2>
+      <p>{{ 'people.emptyBody' | t }}</p>
     </div>
   }
 }
