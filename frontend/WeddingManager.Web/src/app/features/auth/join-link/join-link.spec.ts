@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthUser } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { JoinRequestStatus } from '../../wedding/models/wedding-join-link';
 import { WeddingJoinLinkService } from '../../wedding/services/wedding-join-link';
 import { JoinLinkComponent } from './join-link';
@@ -48,6 +49,7 @@ describe('JoinLinkComponent', () => {
   }
 
   beforeEach(() => {
+    localStorage.clear();
     isAuthenticated = signal(false);
     currentUser = signal<AuthUser | null>(null);
     joinLinkServiceMock = {
@@ -149,5 +151,27 @@ describe('JoinLinkComponent', () => {
 
     const { component } = await createComponent({ code: 'abc123', submit: '1' });
     expect(component.pageState()).toBe('already-pending');
+  });
+
+  it('applies preview defaultLanguage for fresh guests and lets ?lang= override it', async () => {
+    joinLinkServiceMock.previewShareLink.mockReturnValue(
+      of({ weddingName: 'Casa Solar', isActive: true, defaultLanguage: 'pt-BR' }),
+    );
+    await createComponent({ code: 'abc123' });
+    const i18n = TestBed.inject(I18nService);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(i18n.language()).toBe('pt-BR');
+    expect(localStorage.getItem('wedpilot.lang')).toBeNull();
+
+    TestBed.resetTestingModule();
+    localStorage.clear();
+    joinLinkServiceMock.previewShareLink.mockReturnValue(
+      of({ weddingName: 'Casa Solar', isActive: true, defaultLanguage: 'pt-BR' }),
+    );
+    await createComponent({ code: 'abc123', lang: 'es' });
+    const i18nOverride = TestBed.inject(I18nService);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(i18nOverride.language()).toBe('es');
+    expect(localStorage.getItem('wedpilot.lang')).toBeNull();
   });
 });

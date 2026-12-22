@@ -1,3 +1,4 @@
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
@@ -14,15 +15,18 @@ namespace WeddingManager.Application.Services
     {
         private readonly IWeddingRepository _weddingRepository;
         private readonly IWeddingUserRepository _weddingUserRepository;
+        private readonly IUserRepository _userRepository;
         private readonly IRequestDiagnostics _diagnostics;
 
         public WeddingService(
             IWeddingRepository weddingRepository,
             IWeddingUserRepository weddingUserRepository,
+            IUserRepository userRepository,
             IRequestDiagnostics diagnostics)
         {
             _weddingRepository = weddingRepository;
             _weddingUserRepository = weddingUserRepository;
+            _userRepository = userRepository;
             _diagnostics = diagnostics;
         }
 
@@ -31,12 +35,25 @@ namespace WeddingManager.Application.Services
         /// </summary>
         public async Task<Guid> CreateWeddingAsync(CreateWeddingDto createWeddingDto, Guid creatorUserId)
         {
+            string defaultLanguage;
+            if (!string.IsNullOrWhiteSpace(createWeddingDto.DefaultLanguage))
+            {
+                defaultLanguage = SupportedLanguages.TryNormalize(createWeddingDto.DefaultLanguage)
+                    ?? throw new ValidationException("Unsupported language.");
+            }
+            else
+            {
+                var creator = await _userRepository.GetByIdAsync(creatorUserId);
+                defaultLanguage = SupportedLanguages.NormalizeOrDefault(creator?.PreferredLanguage);
+            }
+
             var wedding = new Wedding
             {
                 Id = Guid.NewGuid(),
                 Name = createWeddingDto.Name,
                 WeddingDate = createWeddingDto.WeddingDate,
-                Location = createWeddingDto.Location
+                Location = createWeddingDto.Location,
+                DefaultLanguage = defaultLanguage
             };
 
             await ExecuteDatabaseOperationAsync(
@@ -80,6 +97,7 @@ namespace WeddingManager.Application.Services
                 Name = wedding.Name,
                 WeddingDate = wedding.WeddingDate,
                 Location = wedding.Location,
+                DefaultLanguage = SupportedLanguages.NormalizeOrDefault(wedding.DefaultLanguage),
                 CurrentUserRole = membership.Role
             };
         }
@@ -104,6 +122,7 @@ namespace WeddingManager.Application.Services
                 Name = item.Wedding.Name,
                 WeddingDate = item.Wedding.WeddingDate,
                 Location = item.Wedding.Location,
+                DefaultLanguage = SupportedLanguages.NormalizeOrDefault(item.Wedding.DefaultLanguage),
                 CurrentUserRole = item.Role
             });
         }
@@ -124,12 +143,31 @@ namespace WeddingManager.Application.Services
             wedding.WeddingDate = updateWeddingDto.WeddingDate;
             wedding.Location = updateWeddingDto.Location;
 
+            var changedFields = new List<string>
+            {
+                nameof(Wedding.Name),
+                nameof(Wedding.WeddingDate),
+                nameof(Wedding.Location)
+            };
+
+            if (!string.IsNullOrWhiteSpace(updateWeddingDto.DefaultLanguage))
+            {
+                var normalizedLanguage = SupportedLanguages.TryNormalize(updateWeddingDto.DefaultLanguage)
+                    ?? throw new ValidationException("Unsupported language.");
+
+                if (!string.Equals(wedding.DefaultLanguage, normalizedLanguage, StringComparison.Ordinal))
+                {
+                    wedding.DefaultLanguage = normalizedLanguage;
+                    changedFields.Add(nameof(Wedding.DefaultLanguage));
+                }
+            }
+
             await ExecuteDatabaseOperationAsync(
                 wedding.Id,
                 "UpdateWedding",
                 "Updating wedding metadata.",
                 () => _weddingRepository.UpdateAsync(wedding),
-                changedFields: new[] { nameof(Wedding.Name), nameof(Wedding.WeddingDate), nameof(Wedding.Location) });
+                changedFields: changedFields.ToArray());
         }
 
         /// <summary>

@@ -30,6 +30,7 @@ describe('WeddingPeopleComponent', () => {
     name: 'Olive Grove',
     weddingDate: '2027-06-15',
     location: 'Lisbon',
+    defaultLanguage: 'en',
     currentUserRole: WeddingRole.Owner,
   };
 

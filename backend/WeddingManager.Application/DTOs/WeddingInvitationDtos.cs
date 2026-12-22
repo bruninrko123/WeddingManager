@@ -1,3 +1,4 @@
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Application.DTOs;
@@ -30,6 +31,7 @@ public class InvitationPreviewDto
     public DateTime ExpiresAt { get; set; }
     public string Status { get; set; } = string.Empty;
     public bool HasExistingAccount { get; set; }
+    public string DefaultLanguage { get; set; } = SupportedLanguages.Default;
 }
 
 public class AcceptInvitationRequestDto

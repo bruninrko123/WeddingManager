@@ -3,6 +3,7 @@ using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Interfaces;
 using WeddingManager.Application.Options;
 using WeddingManager.Application.Security;
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
 using WeddingManager.Domain.Security;
@@ -146,7 +147,8 @@ public class WeddingJoinLinkService
             return new ShareLinkPreviewDto
             {
                 WeddingName = string.Empty,
-                IsActive = false
+                IsActive = false,
+                DefaultLanguage = SupportedLanguages.Default
             };
         }
 
@@ -156,14 +158,16 @@ public class WeddingJoinLinkService
             return new ShareLinkPreviewDto
             {
                 WeddingName = string.Empty,
-                IsActive = false
+                IsActive = false,
+                DefaultLanguage = SupportedLanguages.Default
             };
         }
 
         return new ShareLinkPreviewDto
         {
             WeddingName = wedding.Name,
-            IsActive = true
+            IsActive = true,
+            DefaultLanguage = SupportedLanguages.NormalizeOrDefault(wedding.DefaultLanguage)
         };
     }
 

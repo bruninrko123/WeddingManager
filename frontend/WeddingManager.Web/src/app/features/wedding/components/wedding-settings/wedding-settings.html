@@ -42,6 +42,10 @@
             <dt>{{ 'settings.locationLabel' | t }}</dt>
             <dd>{{ wedding.location || ('common.tbd' | t) }}</dd>
           </div>
+          <div>
+            <dt>{{ 'settings.languageLabel' | t }}</dt>
+            <dd>{{ getLanguageLabel(wedding.defaultLanguage) }}</dd>
+          </div>
         </dl>
       }
     </section>

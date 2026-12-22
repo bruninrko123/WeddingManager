@@ -119,7 +119,7 @@ public class ServiceDiagnosticsTests
     {
         var diagnostics = new RequestDiagnosticCollector();
         var weddingRepo = new FakeWeddingRepository();
-        var service = new WeddingService(weddingRepo, new FakeWeddingUserRepository(), diagnostics);
+        var service = new WeddingService(weddingRepo, new FakeWeddingUserRepository(), new FakeUserRepository(), diagnostics);
 
         var weddingId = await service.CreateWeddingAsync(new CreateWeddingDto
         {
@@ -133,7 +133,7 @@ public class ServiceDiagnosticsTests
 
         var failDiagnostics = new RequestDiagnosticCollector();
         var failRepo = new FakeWeddingRepository { ThrowOnAdd = new InvalidOperationException("DB write failed") };
-        var failService = new WeddingService(failRepo, new FakeWeddingUserRepository(), failDiagnostics);
+        var failService = new WeddingService(failRepo, new FakeWeddingUserRepository(), new FakeUserRepository(), failDiagnostics);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => failService.CreateWeddingAsync(new CreateWeddingDto
         {

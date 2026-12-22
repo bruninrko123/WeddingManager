@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { SUPPORTED_LANGUAGES, normalizeLanguage } from '../../../../core/i18n/i18n.types';
 import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { WeddingService } from '../../services/wedding';
@@ -40,6 +41,12 @@ export class WeddingSettingsComponent {
   readonly canDeleteWedding = computed(() =>
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'DeleteWedding'),
   );
+
+  getLanguageLabel(code: string | null | undefined): string {
+    const normalized = normalizeLanguage(code);
+    const match = SUPPORTED_LANGUAGES.find((option) => option.code === normalized);
+    return match?.nativeLabel ?? SUPPORTED_LANGUAGES[0].nativeLabel;
+  }
 
   /** Refreshes the active wedding context after saving wedding metadata. */
   onDetailsSaved(): void {

@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../core/auth/wedding-permission.service';
 import { extractLocalizedApiErrorMessage } from '../../../core/errors/api-error';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { normalizeLanguage } from '../../../core/i18n/i18n.types';
 import { LocalDatePipe } from '../../../core/i18n/local-date.pipe';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
@@ -30,6 +31,7 @@ export class InviteAcceptComponent {
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly token = this.route.snapshot.queryParamMap.get('token')?.trim() ?? '';
+  private readonly explicitLang = normalizeLanguage(this.route.snapshot.queryParamMap.get('lang'));
 
   readonly isLoading = signal(true);
   readonly isAccepting = signal(false);
@@ -45,6 +47,10 @@ export class InviteAcceptComponent {
   });
 
   constructor() {
+    if (this.explicitLang) {
+      void this.i18n.applyDefaultLanguageIfGuestUnset(this.explicitLang);
+    }
+
     if (!this.token) {
       this.isLoading.set(false);
       this.loadError.set(this.i18n.t('invite.missingToken'));
@@ -53,6 +59,7 @@ export class InviteAcceptComponent {
 
     this.invitationService.previewInvitation(this.token).subscribe({
       next: (data) => {
+        void this.i18n.applyDefaultLanguageIfGuestUnset(this.explicitLang ?? data.defaultLanguage);
         this.preview.set(data);
         this.isLoading.set(false);
         this.changeDetector.markForCheck();

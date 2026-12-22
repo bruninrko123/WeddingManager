@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
 using WeddingManager.Infraestructure.Diagnostics;
@@ -150,6 +151,11 @@ namespace WeddingManager.Infraestructure.Persistence;
         {
             entity.Property(w => w.PlannedBudget)
                 .HasColumnType("numeric(18,2)");
+
+            entity.Property(w => w.DefaultLanguage)
+                .HasMaxLength(10)
+                .IsRequired()
+                .HasDefaultValue(SupportedLanguages.Default);
 
             entity.Property(w => w.ShareLinkCode)
                 .HasMaxLength(64);

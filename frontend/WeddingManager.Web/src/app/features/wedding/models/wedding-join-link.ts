@@ -1,4 +1,5 @@
 import { WeddingRole } from '../../../core/auth/auth.models';
+import { AppLanguage } from '../../../core/i18n/i18n.types';
 
 /** Approval status values matching backend `JoinRequestStatus`. */
 export enum JoinRequestStatus {
@@ -17,6 +18,7 @@ export interface WeddingShareLink {
 export interface ShareLinkPreview {
   weddingName: string;
   isActive: boolean;
+  defaultLanguage?: AppLanguage;
 }
 
 export interface JoinRequestSubmission {

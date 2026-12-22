@@ -28,6 +28,7 @@ describe('WeddingSelectorComponent', () => {
         name: 'Maya & Luca',
         weddingDate: '2027-06-12',
         location: 'Porto',
+        defaultLanguage: 'en',
         currentUserRole: WeddingRole.Owner,
       },
     ]);

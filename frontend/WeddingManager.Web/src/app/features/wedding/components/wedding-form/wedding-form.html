@@ -33,6 +33,15 @@
         <span class="field-error">{{ 'weddingForm.locationError' | t }}</span>
       }
     </div>
+    <div class="field field-wide">
+      <label for="wedding-language">{{ 'weddingForm.languageLabel' | t }}</label>
+      <select id="wedding-language" formControlName="defaultLanguage">
+        @for (option of languages; track option.code) {
+          <option [value]="option.code">{{ option.nativeLabel }}</option>
+        }
+      </select>
+      <span class="field-hint">{{ 'weddingForm.languageHint' | t }}</span>
+    </div>
   </div>
   @if (errorMessage) {
     <p class="form-error" role="alert">{{ errorMessage }}</p>

@@ -1,3 +1,4 @@
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Application.DTOs;
@@ -14,6 +15,7 @@ public class ShareLinkPreviewDto
 {
     public string WeddingName { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public string DefaultLanguage { get; set; } = SupportedLanguages.Default;
 }
 
 public class SubmitJoinRequestDto

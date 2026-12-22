@@ -133,6 +133,7 @@ builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<SupplierDocumentService>();
 builder.Services.AddScoped<WeddingImageService>();
 builder.Services.AddScoped<BudgetService>();
+builder.Services.AddScoped<SocialPreviewService>();
 
 builder.Services.AddScoped<IRequestDiagnostics, RequestDiagnosticCollector>();
 builder.Services.AddSingleton<IApplicationErrorStore, ApplicationErrorStore>();

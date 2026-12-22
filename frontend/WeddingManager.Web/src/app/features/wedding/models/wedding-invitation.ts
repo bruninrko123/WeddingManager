@@ -1,4 +1,5 @@
 import { WeddingRole } from '../../../core/auth/auth.models';
+import { AppLanguage } from '../../../core/i18n/i18n.types';
 
 export type InvitationStatus = 'Pending' | 'Accepted' | 'Revoked' | 'Expired';
 
@@ -27,6 +28,7 @@ export interface InvitationPreview {
   expiresAt: string;
   status: InvitationStatus;
   hasExistingAccount: boolean;
+  defaultLanguage?: AppLanguage;
 }
 
 export interface AcceptInvitationResponse {

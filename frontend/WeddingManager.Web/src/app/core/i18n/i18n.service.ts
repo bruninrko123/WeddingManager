@@ -77,6 +77,25 @@ export class I18nService {
   }
 
   /**
+   * Applies a wedding/link default language only for unauthenticated visitors who have not
+   * explicitly chosen a language in `localStorage`. Does not overwrite user or cached preferences.
+   */
+  async applyDefaultLanguageIfGuestUnset(lang: string | null | undefined): Promise<void> {
+    const normalized = normalizeLanguage(lang);
+    if (!normalized || this.readStorage() !== null) {
+      return;
+    }
+
+    const authService = await this.resolveAuthService();
+    if (authService?.isAuthenticated()) {
+      return;
+    }
+
+    this.applyLocalState(normalized, /* writeStorage */ false);
+    await this.ensureDictionaryLoaded(normalized);
+  }
+
+  /**
    * Optimistically switches language locally and (when authenticated and enabled) persists it to the backend.
    * Reverts local language state if the persistence request fails.
    * Returns `true` when the change succeeded (or only local storage was updated), `false` if reverted.

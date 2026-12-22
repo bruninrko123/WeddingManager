@@ -117,8 +117,11 @@ public class WeddingInvitationService
         var now = DateTime.UtcNow;
 
         var actorUser = await _userRepository.GetByIdAsync(actorUserId);
-        var emailLanguage = SupportedLanguages.NormalizeOrDefault(
-            existingUser?.PreferredLanguage ?? actorUser?.PreferredLanguage);
+        var emailLanguage =
+            SupportedLanguages.TryNormalize(existingUser?.PreferredLanguage) ??
+            SupportedLanguages.TryNormalize(wedding.DefaultLanguage) ??
+            SupportedLanguages.TryNormalize(actorUser?.PreferredLanguage) ??
+            SupportedLanguages.Default;
         var inviterName = actorUser?.Name ?? GetFallbackInviterName(emailLanguage);
 
         var invitation = new WeddingInvitation
@@ -219,10 +222,12 @@ public class WeddingInvitationService
 
             var recipientUser = await _userRepository.GetByEmailAsync(invitation.Email);
             var actorUser = await _userRepository.GetByIdAsync(actorUserId);
-            var emailLanguage = SupportedLanguages.NormalizeOrDefault(
-                recipientUser?.PreferredLanguage ??
-                actorUser?.PreferredLanguage ??
-                invitation.InvitedByUser?.PreferredLanguage);
+            var emailLanguage =
+                SupportedLanguages.TryNormalize(recipientUser?.PreferredLanguage) ??
+                SupportedLanguages.TryNormalize(invitation.Wedding?.DefaultLanguage) ??
+                SupportedLanguages.TryNormalize(actorUser?.PreferredLanguage) ??
+                SupportedLanguages.TryNormalize(invitation.InvitedByUser?.PreferredLanguage) ??
+                SupportedLanguages.Default;
             var inviteUrl = BuildInviteUrl(rawToken);
             var weddingName = invitation.Wedding?.Name ?? "a wedding";
             var inviterName = invitation.InvitedByUser?.Name ?? GetFallbackInviterName(emailLanguage);
@@ -328,7 +333,8 @@ public class WeddingInvitationService
             Role = invitation.Role,
             ExpiresAt = invitation.ExpiresAt,
             Status = status,
-            HasExistingAccount = hasExistingAccount
+            HasExistingAccount = hasExistingAccount,
+            DefaultLanguage = SupportedLanguages.NormalizeOrDefault(invitation.Wedding?.DefaultLanguage)
         };
     }
 

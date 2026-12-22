@@ -6,6 +6,7 @@ namespace WeddingManager.Application.DTOs
         public DateOnly WeddingDate { get; set; }
 
         public string Location { get; set; } = "";
+        public string? DefaultLanguage { get; set; }
 
         
     }

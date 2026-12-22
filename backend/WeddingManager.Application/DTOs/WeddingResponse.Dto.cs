@@ -1,3 +1,4 @@
+using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Enums;
 
 namespace WeddingManager.Application.DTOs
@@ -8,6 +9,7 @@ namespace WeddingManager.Application.DTOs
         public string Name { get; set; } = "";
         public DateOnly WeddingDate { get; set; }
         public string Location { get; set; } = "";
+        public string DefaultLanguage { get; set; } = SupportedLanguages.Default;
         public WeddingRole CurrentUserRole { get; set; }
     }
 }

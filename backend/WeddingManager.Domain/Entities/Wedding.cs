@@ -1,3 +1,5 @@
+using WeddingManager.Domain.Constants;
+
 namespace WeddingManager.Domain.Entities
 {
     /// <summary>
@@ -11,6 +13,7 @@ namespace WeddingManager.Domain.Entities
         public DateOnly WeddingDate { get; set; }
         public string Location { get; set; } = "";
         public decimal? PlannedBudget { get; set; }
+        public string DefaultLanguage { get; set; } = SupportedLanguages.Default;
 
         public string? ShareLinkCode { get; set; }
         public bool ShareLinkEnabled { get; set; }

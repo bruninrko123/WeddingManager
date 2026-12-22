@@ -2,6 +2,11 @@ import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angu
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import {
+  AppLanguage,
+  SUPPORTED_LANGUAGES,
+  normalizeLanguage,
+} from '../../../../core/i18n/i18n.types';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { Wedding } from '../../../wedding/models/wedding';
 import { WeddingService } from '../../../wedding/services/wedding';
@@ -17,10 +22,16 @@ export class WeddingForm implements OnChanges {
   private readonly weddingService = inject(WeddingService);
   private readonly i18n = inject(I18nService);
 
+  readonly languages = SUPPORTED_LANGUAGES;
+
   weddingForm = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     weddingDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     location: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    defaultLanguage: new FormControl<AppLanguage>(this.i18n.language(), {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
   });
 
   @Input() wedding: Wedding | null = null;
@@ -36,6 +47,7 @@ export class WeddingForm implements OnChanges {
       name: this.wedding?.name ?? '',
       weddingDate: this.wedding?.weddingDate ?? '',
       location: this.wedding?.location ?? '',
+      defaultLanguage: normalizeLanguage(this.wedding?.defaultLanguage) ?? this.i18n.language(),
     });
   }
 

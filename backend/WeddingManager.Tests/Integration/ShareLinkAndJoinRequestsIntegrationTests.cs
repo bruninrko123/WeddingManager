@@ -43,13 +43,14 @@ public class ShareLinkAndJoinRequestsIntegrationTests
 
         var initialCode = WeddingManagerApiFactory.ExtractQueryParam(enabled.ShareUrl!, "code");
 
-        // Anonymous preview exposes only wedding name and active flag.
+        // Anonymous preview exposes only wedding name, active flag, and default language.
         using var previewResp = await anonClient.GetAsync($"/api/join-links/preview?code={Uri.EscapeDataString(initialCode)}");
         Assert.Equal(HttpStatusCode.OK, previewResp.StatusCode);
         var previewJson = await previewResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(previewJson.GetProperty("isActive").GetBoolean());
         Assert.Equal("Olive Grove Wedding", previewJson.GetProperty("weddingName").GetString());
-        Assert.Equal(2, previewJson.EnumerateObject().Count());
+        Assert.Equal("en", previewJson.GetProperty("defaultLanguage").GetString());
+        Assert.Equal(3, previewJson.EnumerateObject().Count());
 
         // Rotate link: old code becomes invalid, new code becomes active.
         using var rotateResp = await ownerClient.PostAsync($"/api/weddings/{weddingId}/share-link", null);

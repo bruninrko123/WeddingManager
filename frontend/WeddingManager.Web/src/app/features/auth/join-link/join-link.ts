@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractApiError, localizeParsedApiError } from '../../../core/errors/api-error';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { normalizeLanguage } from '../../../core/i18n/i18n.types';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher';
 import { WeddingJoinLinkService } from '../../wedding/services/wedding-join-link';
@@ -33,6 +34,7 @@ export class JoinLinkComponent {
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly code = this.route.snapshot.queryParamMap.get('code')?.trim() ?? '';
+  private readonly explicitLang = normalizeLanguage(this.route.snapshot.queryParamMap.get('lang'));
   private readonly autoSubmit = this.route.snapshot.queryParamMap.get('submit') === '1';
 
   readonly pageState = signal<JoinPageState>('loading');
@@ -41,6 +43,10 @@ export class JoinLinkComponent {
   readonly errorMessage = signal('');
 
   constructor() {
+    if (this.explicitLang) {
+      void this.i18n.applyDefaultLanguageIfGuestUnset(this.explicitLang);
+    }
+
     if (!this.code) {
       this.pageState.set('inactive');
       this.errorMessage.set(this.i18n.t('join.missingCode'));
@@ -56,6 +62,7 @@ export class JoinLinkComponent {
           return;
         }
 
+        void this.i18n.applyDefaultLanguageIfGuestUnset(this.explicitLang ?? preview.defaultLanguage);
         this.weddingName.set(preview.weddingName);
         this.pageState.set('ready');
         this.changeDetector.markForCheck();

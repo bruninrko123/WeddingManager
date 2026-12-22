@@ -126,6 +126,37 @@ describe('I18nService', () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('pt-BR');
     expect(document.documentElement.lang).toBe('pt-BR');
   });
+
+  it('applies wedding default language only for unauthenticated guests without a saved preference', async () => {
+    // Fresh guest without wedpilot.lang -> applies locally without persisting to localStorage
+    await service.applyDefaultLanguageIfGuestUnset('pt-BR');
+    expect(service.language()).toBe('pt-BR');
+    expect(document.documentElement.lang).toBe('pt-BR');
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+
+    // Returning guest with saved wedpilot.lang -> ignored
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'es');
+    service.init();
+    await service.applyDefaultLanguageIfGuestUnset('en');
+    expect(service.language()).toBe('es');
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('es');
+
+    // Authenticated user without localStorage -> ignored
+    localStorage.clear();
+    service.applyLanguageFromUser('en');
+    localStorage.clear();
+    authService.updateSession({
+      token: 'jwt-token',
+      user: {
+        id: 'u-2',
+        name: 'Maria',
+        email: 'maria@example.com',
+        preferredLanguage: 'en',
+      },
+    });
+    await service.applyDefaultLanguageIfGuestUnset('pt-BR');
+    expect(service.language()).toBe('en');
+  });
 });
 
 async function waitForRequest(httpMock: HttpTestingController, url: string) {
