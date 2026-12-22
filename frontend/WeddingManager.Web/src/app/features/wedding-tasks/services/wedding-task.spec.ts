@@ -51,6 +51,7 @@ describe('WeddingTaskService', () => {
       description: '',
       dueDate: null,
       isCompleted: false,
+      assignees: [],
     });
   });
 
@@ -81,6 +82,7 @@ describe('WeddingTaskService', () => {
       description: '',
       dueDate: null,
       isCompleted: true,
+      assignees: [],
     });
   });
 });

@@ -188,8 +188,47 @@
                   <p>{{ task.description }}</p>
                 }
               </div>
-              @if (task.dueDate) {
-                <span class="task-date">{{ task.dueDate | lDate: 'mediumDate' }}</span>
+              @if (task.assignees.length || task.dueDate) {
+                <div class="overview-task-meta">
+                  @if (task.assignees.length === 1) {
+                    <span
+                      class="assignee-chip"
+                      [attr.title]="task.assignees[0].name"
+                      [attr.aria-label]="getAssigneeAriaLabel(task)"
+                    >
+                      <app-user-avatar
+                        size="sm"
+                        [userId]="task.assignees[0].userId"
+                        [name]="task.assignees[0].name"
+                        [hasProfileImage]="task.assignees[0].hasProfileImage"
+                      />
+                      <span class="assignee-chip-name">{{ task.assignees[0].name }}</span>
+                    </span>
+                  } @else if (task.assignees.length > 1) {
+                    <span
+                      class="assignee-stack"
+                      [attr.title]="getAssigneeNames(task)"
+                      [attr.aria-label]="getAssigneeAriaLabel(task)"
+                    >
+                      @for (assignee of task.assignees.slice(0, 3); track assignee.userId) {
+                        <app-user-avatar
+                          size="sm"
+                          [userId]="assignee.userId"
+                          [name]="assignee.name"
+                          [hasProfileImage]="assignee.hasProfileImage"
+                        />
+                      }
+                      @if (task.assignees.length > 3) {
+                        <span class="assignee-more">
+                          {{ 'tasks.moreAssignees' | t: { count: task.assignees.length - 3 } }}
+                        </span>
+                      }
+                    </span>
+                  }
+                  @if (task.dueDate) {
+                    <span class="task-date">{{ task.dueDate | lDate: 'mediumDate' }}</span>
+                  }
+                </div>
               }
             </li>
           }

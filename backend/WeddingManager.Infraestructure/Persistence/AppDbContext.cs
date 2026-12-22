@@ -21,6 +21,8 @@ namespace WeddingManager.Infraestructure.Persistence;
 
         public DbSet<WeddingTask> WeddingTasks { get; set; }
 
+        public DbSet<WeddingTaskAssignee> WeddingTaskAssignees { get; set; }
+
         public DbSet<WeddingUser> WeddingUsers { get; set; }
 
         public DbSet<Supplier> Suppliers { get; set; }
@@ -67,6 +69,22 @@ namespace WeddingManager.Infraestructure.Persistence;
             .WithMany(w => w.WeddingTasks)
             .HasForeignKey(t => t.WeddingId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<WeddingTaskAssignee>(entity =>
+        {
+            entity.HasKey(a => new { a.WeddingTaskId, a.UserId });
+            entity.HasIndex(a => a.UserId);
+
+            entity.HasOne(a => a.WeddingTask)
+                .WithMany(t => t.Assignees)
+                .HasForeignKey(a => a.WeddingTaskId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(a => a.User)
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         // Composite key ensures at most one membership record per (User, Wedding) pair.
         modelBuilder.Entity<WeddingUser>()

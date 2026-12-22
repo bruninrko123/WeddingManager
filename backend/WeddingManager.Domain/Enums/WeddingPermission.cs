@@ -17,5 +17,6 @@ public enum WeddingPermission
     UploadImages = 10,
     ManageImages = 11,
     ManageBudget = 12,
-    ManageMembers = 13
+    ManageMembers = 13,
+    AssignTasks = 14
 }

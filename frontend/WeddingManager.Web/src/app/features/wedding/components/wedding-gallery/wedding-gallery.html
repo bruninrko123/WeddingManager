@@ -14,30 +14,15 @@
     }
   </header>
 
-  <div class="gallery-toolbar">
-    <div class="pill-group" role="tablist" [attr.aria-label]="'gallery.filterAria' | t">
-      @for (tab of filterValues; track tab) {
-        <button
-          class="pill-button"
-          type="button"
-          [class.active]="activeCategory() === tab"
-          (click)="activeCategory.set(tab)"
-        >
-          {{ getFilterLabel(tab) }}
-        </button>
-      }
-    </div>
-  </div>
-
   @if (errorMessage()) {
     <p class="notice gallery-error" role="alert">{{ errorMessage() }}</p>
   }
 
   @if (isLoading()) {
     <div class="loading-state" role="status">{{ 'gallery.loading' | t }}</div>
-  } @else if (filteredImages().length) {
+  } @else if (images().length) {
     <section class="gallery-grid" [attr.aria-label]="'gallery.photosAria' | t">
-      @for (image of filteredImages(); track image.id) {
+      @for (image of images(); track image.id) {
         <button
           class="gallery-tile"
           type="button"
@@ -51,7 +36,6 @@
           }
 
           <div class="tile-overlay">
-            <span class="tile-cat">{{ getCategoryLabel(image.category) }}</span>
             @if (image.caption) {
               <p class="tile-caption">{{ image.caption }}</p>
             }
@@ -62,12 +46,8 @@
     </section>
   } @else {
     <section class="empty-editorial">
-      <h2>
-        {{ images().length ? ('gallery.emptyCategoryTitle' | t) : ('gallery.emptyAllTitle' | t) }}
-      </h2>
-      <p>
-        {{ images().length ? ('gallery.emptyCategoryBody' | t) : ('gallery.emptyAllBody' | t) }}
-      </p>
+      <h2>{{ 'gallery.emptyAllTitle' | t }}</h2>
+      <p>{{ 'gallery.emptyAllBody' | t }}</p>
       @if (canUpload()) {
         <button class="button button-primary" type="button" (click)="openUploadModal()">
           {{ 'gallery.emptyCta' | t }}
@@ -122,15 +102,6 @@
           }
 
           <div class="field">
-            <label for="upload-category">{{ 'gallery.categoryLabel' | t }}</label>
-            <select id="upload-category" name="uploadCategory" [(ngModel)]="uploadCategory">
-              @for (cat of categoryValues; track cat) {
-                <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
-              }
-            </select>
-          </div>
-
-          <div class="field">
             <label for="upload-caption">
               {{ 'gallery.captionLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
             </label>
@@ -181,7 +152,7 @@
             <div class="tile-skeleton" aria-hidden="true"></div>
           }
 
-          @if (filteredImages().length > 1) {
+          @if (images().length > 1) {
             <button
               class="lightbox-nav lightbox-prev"
               type="button"
@@ -226,19 +197,8 @@
           </div>
 
           <div class="lightbox-body">
-            <span class="badge badge-role">{{ getCategoryLabel(active.category) }}</span>
-
             @if (isEditingLightbox()) {
               <form class="lightbox-edit-form" (ngSubmit)="saveLightboxEdit(active)" novalidate>
-                <div class="field">
-                  <label for="edit-category">{{ 'gallery.categoryLabel' | t }}</label>
-                  <select id="edit-category" name="editCategory" [(ngModel)]="editCategory">
-                    @for (cat of categoryValues; track cat) {
-                      <option [value]="cat">{{ getCategoryLabel(cat) }}</option>
-                    }
-                  </select>
-                </div>
-
                 <div class="field">
                   <label for="edit-caption">{{ 'gallery.captionLabel' | t }}</label>
                   <textarea

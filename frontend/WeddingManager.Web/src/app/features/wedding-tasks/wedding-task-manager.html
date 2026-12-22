@@ -12,31 +12,60 @@
 </header>
 
 <div class="tasks-toolbar">
-  <div class="pill-group" role="tablist" [attr.aria-label]="'tasks.filterAria' | t">
-    <button
-      class="pill-button"
-      type="button"
-      [class.active]="filter === 'all'"
-      (click)="setFilter('all')"
-    >
-      {{ 'tasks.filterAll' | t: { count: tasks.length } }}
-    </button>
-    <button
-      class="pill-button"
-      type="button"
-      [class.active]="filter === 'open'"
-      (click)="setFilter('open')"
-    >
-      {{ 'tasks.filterOpen' | t: { count: openCount } }}
-    </button>
-    <button
-      class="pill-button"
-      type="button"
-      [class.active]="filter === 'done'"
-      (click)="setFilter('done')"
-    >
-      {{ 'tasks.filterDone' | t: { count: doneCount } }}
-    </button>
+  <div class="tasks-toolbar-filters">
+    <div class="pill-group" role="tablist" [attr.aria-label]="'tasks.filterAria' | t">
+      <button
+        class="pill-button"
+        type="button"
+        [class.active]="filter === 'all'"
+        (click)="setFilter('all')"
+      >
+        {{ 'tasks.filterAll' | t: { count: tasks.length } }}
+      </button>
+      <button
+        class="pill-button"
+        type="button"
+        [class.active]="filter === 'open'"
+        (click)="setFilter('open')"
+      >
+        {{ 'tasks.filterOpen' | t: { count: openCount } }}
+      </button>
+      <button
+        class="pill-button"
+        type="button"
+        [class.active]="filter === 'done'"
+        (click)="setFilter('done')"
+      >
+        {{ 'tasks.filterDone' | t: { count: doneCount } }}
+      </button>
+    </div>
+
+    @if (currentUserId) {
+      <button
+        class="pill-button"
+        type="button"
+        [class.active]="assignedToMeOnly"
+        [attr.aria-pressed]="assignedToMeOnly"
+        (click)="toggleAssignedToMe()"
+      >
+        {{ 'tasks.assignedToMe' | t: { count: assignedToMeCount } }}
+      </button>
+    }
+
+    @if (members.length > 1) {
+      <select
+        class="assignee-filter-select"
+        [value]="selectedAssigneeFilter"
+        [attr.aria-label]="'tasks.filterAssigneeAria' | t"
+        (change)="onAssigneeFilterChange($any($event.target).value)"
+      >
+        <option value="">{{ 'tasks.allAssignees' | t }}</option>
+        <option [value]="unassignedFilterValue">{{ 'tasks.unassigned' | t }}</option>
+        @for (member of members; track member.userId) {
+          <option [value]="member.userId">{{ member.name }}</option>
+        }
+      </select>
+    }
   </div>
 
   @if (tasks.length) {
@@ -88,6 +117,41 @@
                 }}
               </span>
             }
+            @if (task.assignees.length === 1) {
+              <span
+                class="assignee-chip"
+                [attr.title]="task.assignees[0].name"
+                [attr.aria-label]="getAssigneeAriaLabel(task)"
+              >
+                <app-user-avatar
+                  size="sm"
+                  [userId]="task.assignees[0].userId"
+                  [name]="task.assignees[0].name"
+                  [hasProfileImage]="task.assignees[0].hasProfileImage"
+                />
+                <span class="assignee-chip-name">{{ task.assignees[0].name }}</span>
+              </span>
+            } @else if (task.assignees.length > 1) {
+              <span
+                class="assignee-stack"
+                [attr.title]="getAssigneeNames(task)"
+                [attr.aria-label]="getAssigneeAriaLabel(task)"
+              >
+                @for (assignee of task.assignees.slice(0, 3); track assignee.userId) {
+                  <app-user-avatar
+                    size="sm"
+                    [userId]="assignee.userId"
+                    [name]="assignee.name"
+                    [hasProfileImage]="assignee.hasProfileImage"
+                  />
+                }
+                @if (task.assignees.length > 3) {
+                  <span class="assignee-more">
+                    {{ 'tasks.moreAssignees' | t: { count: task.assignees.length - 3 } }}
+                  </span>
+                }
+              </span>
+            }
           </div>
           @if (task.description) {
             <p class="task-notes">{{ task.description }}</p>
@@ -131,15 +195,19 @@
 } @else if (tasks.length) {
   <div class="empty-editorial">
     <h3>
-      @switch (filter) {
-        @case ('open') {
-          {{ 'tasks.noFilteredOpen' | t }}
-        }
-        @case ('done') {
-          {{ 'tasks.noFilteredDone' | t }}
-        }
-        @default {
-          {{ 'tasks.noFilteredAll' | t }}
+      @if (assignedToMeOnly) {
+        {{ 'tasks.noFilteredMine' | t }}
+      } @else {
+        @switch (filter) {
+          @case ('open') {
+            {{ 'tasks.noFilteredOpen' | t }}
+          }
+          @case ('done') {
+            {{ 'tasks.noFilteredDone' | t }}
+          }
+          @default {
+            {{ 'tasks.noFilteredAll' | t }}
+          }
         }
       }
     </h3>
@@ -223,6 +291,43 @@
           <input id="task-date" type="date" formControlName="dueDate" />
           <span class="field-hint">{{ 'tasks.dueDateHint' | t }}</span>
         </div>
+
+        @if (members.length) {
+          <div class="field">
+            <label>
+              {{ 'tasks.assigneesLabel' | t }} <span class="field-optional">{{ 'common.optional' | t }}</span>
+            </label>
+            <div class="assignee-picker" role="group" [attr.aria-label]="'tasks.assigneesLabel' | t">
+              @for (member of members; track member.userId) {
+                <button
+                  type="button"
+                  class="assignee-option"
+                  [class.selected]="isAssigneeSelected(member.userId)"
+                  [attr.aria-pressed]="isAssigneeSelected(member.userId)"
+                  [disabled]="!canToggleAssignee(member.userId)"
+                  (click)="toggleAssignee(member.userId)"
+                >
+                  <app-user-avatar
+                    size="sm"
+                    [userId]="member.userId"
+                    [name]="member.name"
+                    [hasProfileImage]="member.hasProfileImage"
+                  />
+                  <span>{{ member.name }}</span>
+                  @if (member.userId === currentUserId) {
+                    <span class="assignee-option-self">{{ 'tasks.selfTag' | t }}</span>
+                  }
+                  @if (isAssigneeSelected(member.userId)) {
+                    <span class="assignee-option-check" aria-hidden="true">✓</span>
+                  }
+                </button>
+              }
+            </div>
+            @if (!canAssignAnyone) {
+              <span class="assignee-readonly-hint">{{ 'tasks.selfAssignHint' | t }}</span>
+            }
+          </div>
+        }
 
         <div class="form-actions">
           <button class="button button-secondary" type="button" (click)="closeComposer()">

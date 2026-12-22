@@ -474,6 +474,24 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.ToTable("WeddingTasks");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTaskAssignee", b =>
+                {
+                    b.Property<Guid>("WeddingTaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("WeddingTaskId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WeddingTaskAssignees");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingUser", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -711,6 +729,25 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("Wedding");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTaskAssignee", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WeddingManager.Domain.Entities.WeddingTask", "WeddingTask")
+                        .WithMany("Assignees")
+                        .HasForeignKey("WeddingTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("WeddingTask");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingUser", b =>
                 {
                     b.HasOne("WeddingManager.Domain.Entities.User", "User")
@@ -756,6 +793,11 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("WeddingTasks");
 
                     b.Navigation("WeddingUsers");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.WeddingTask", b =>
+                {
+                    b.Navigation("Assignees");
                 });
 #pragma warning restore 612, 618
         }

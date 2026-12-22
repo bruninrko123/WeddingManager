@@ -17,13 +17,14 @@ public class ServiceExceptionMappingTests
         var service = new WeddingTaskService(
             new EmptyWeddingTaskRepository(),
             new EmptyWeddingRepository(),
+            new EmptyWeddingUserRepository(),
             new RequestDiagnosticCollector());
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            service.CreateWeddingTaskAsync(Guid.NewGuid(), new CreateWeddingTaskDto { Title = "Book venue" }));
+            service.CreateWeddingTaskAsync(Guid.NewGuid(), Guid.NewGuid(), new CreateWeddingTaskDto { Title = "Book venue" }));
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            service.UpdateWeddingTaskAsync(Guid.NewGuid(), Guid.NewGuid(), new UpdateWeddingTaskDto { Title = "Book venue" }));
+            service.UpdateWeddingTaskAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new UpdateWeddingTaskDto { Title = "Book venue" }));
     }
 
     [Fact]
@@ -96,7 +97,19 @@ public class ServiceExceptionMappingTests
         public Task<IEnumerable<WeddingTask>> GetTasksByWeddingIdAsync(Guid weddingId) => throw new NotImplementedException();
         public Task<WeddingTask?> GetByIdAsync(Guid id, Guid weddingId) => Task.FromResult<WeddingTask?>(null);
         public Task<WeddingTask> UpdateAsync(WeddingTask weddingTask) => throw new NotImplementedException();
+        public Task<WeddingTask> UpdateWithAssigneesAsync(WeddingTask updatedTask, IReadOnlyCollection<Guid>? assigneeUserIds) => throw new NotImplementedException();
+        public Task RemoveUserFromWeddingTasksAsync(Guid weddingId, Guid userId) => Task.CompletedTask;
         public Task<Guid> DeleteAsync(Guid id, Guid weddingId) => throw new NotImplementedException();
+    }
+
+    private sealed class EmptyWeddingUserRepository : IWeddingUserRepository
+    {
+        public Task<WeddingUser?> GetMembershipAsync(Guid userId, Guid weddingId) => Task.FromResult<WeddingUser?>(null);
+        public Task<IEnumerable<WeddingUser>> GetMembersByWeddingIdAsync(Guid weddingId) => Task.FromResult<IEnumerable<WeddingUser>>([]);
+        public Task<WeddingUser> AddAsync(WeddingUser membership) => throw new NotImplementedException();
+        public Task<WeddingUser> UpdateAsync(WeddingUser membership) => throw new NotImplementedException();
+        public Task RemoveAsync(WeddingUser membership) => throw new NotImplementedException();
+        public Task<int> CountOwnersAsync(Guid weddingId) => Task.FromResult(0);
     }
 
     private sealed class EmptyWeddingRepository : IWeddingRepository

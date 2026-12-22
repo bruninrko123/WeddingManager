@@ -24,9 +24,9 @@
 }
 
 .avatar-sm {
-  width: 34px;
-  height: 34px;
-  font-size: 13px;
+  width: var(--avatar-sm-size, 34px);
+  height: var(--avatar-sm-size, 34px);
+  font-size: var(--avatar-sm-font, 13px);
 }
 
 .avatar-md {

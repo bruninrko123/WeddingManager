@@ -14,16 +14,22 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../core/auth/wedding-permission.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { TranslationKey } from '../../core/i18n/i18n.types';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar';
+import { WeddingMember } from '../wedding/models/wedding-member';
 import { WeddingContextService } from '../wedding/services/wedding-context.service';
+import { WeddingMemberService } from '../wedding/services/wedding-member';
 import { CreateWeddingTask, UpdateWeddingTask, WeddingTask } from './models/wedding-task';
 import { WeddingTaskService } from './services/wedding-task';
 
 type TaskFilter = 'all' | 'open' | 'done';
+
+const UNASSIGNED_FILTER_VALUE = '__unassigned__';
 
 const STARTER_CHECKLIST: { titleKey: TranslationKey; descKey: TranslationKey; offsetDays: number }[] = [
   { titleKey: 'tasks.starter1Title', descKey: 'tasks.starter1Desc', offsetDays: 14 },
@@ -36,18 +42,21 @@ const STARTER_CHECKLIST: { titleKey: TranslationKey; descKey: TranslationKey; of
 
 /**
  * Full-width divider-based wedding checklist with optional due dates,
- * modal composer, starter checklist seeding, and `DeleteTasks` gating.
+ * multi-assignee collaboration, modal composer, starter checklist seeding,
+ * and `DeleteTasks` / `AssignTasks` gating.
  */
 @Component({
   selector: 'app-wedding-task-manager',
-  imports: [LocalDatePipe, TranslatePipe, ReactiveFormsModule],
+  imports: [LocalDatePipe, TranslatePipe, ReactiveFormsModule, UserAvatarComponent],
   templateUrl: './wedding-task-manager.html',
   styleUrl: './wedding-task-manager.css',
 })
 export class WeddingTaskManager implements OnInit, OnChanges {
   private readonly taskService = inject(WeddingTaskService);
   private readonly weddingContext = inject(WeddingContextService);
+  private readonly weddingMemberService = inject(WeddingMemberService);
   private readonly permissionService = inject(WeddingPermissionService);
+  private readonly authService = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -56,8 +65,14 @@ export class WeddingTaskManager implements OnInit, OnChanges {
 
   @Input() weddingId: string | null = null;
 
+  readonly unassignedFilterValue = UNASSIGNED_FILTER_VALUE;
+
   tasks: WeddingTask[] = [];
+  members: WeddingMember[] = [];
   filter: TaskFilter = 'all';
+  assignedToMeOnly = false;
+  selectedAssigneeFilter = '';
+  selectedAssigneeIds = new Set<string>();
   editingTaskId: string | null = null;
   isComposerOpen = false;
   confirmingDeleteId: string | null = null;
@@ -79,8 +94,11 @@ export class WeddingTaskManager implements OnInit, OnChanges {
       const contextWeddingId = this.weddingContext.activeWeddingId();
       if (!this.weddingId && contextWeddingId && contextWeddingId !== this.lastLoadedWeddingId) {
         this.lastLoadedWeddingId = contextWeddingId;
+        this.assignedToMeOnly = false;
+        this.selectedAssigneeFilter = '';
         this.closeComposer();
         this.loadTasks();
+        this.loadMembers();
       }
     });
   }
@@ -112,10 +130,21 @@ export class WeddingTaskManager implements OnInit, OnChanges {
     return this.weddingId ?? this.weddingContext.activeWeddingId();
   }
 
+  get currentUserId(): string | null {
+    return this.authService.currentUser()?.id ?? null;
+  }
+
   get canDeleteTasks(): boolean {
     const role = this.weddingContext.currentUserRole();
     if (!role) return true;
     return this.permissionService.hasPermission(role, 'DeleteTasks');
+  }
+
+  get canAssignAnyone(): boolean {
+    return this.permissionService.hasPermission(
+      this.weddingContext.currentUserRole(),
+      'AssignTasks',
+    );
   }
 
   get openCount(): number {
@@ -126,10 +155,27 @@ export class WeddingTaskManager implements OnInit, OnChanges {
     return this.tasks.filter((t) => t.isCompleted).length;
   }
 
+  get assignedToMeCount(): number {
+    const uid = this.currentUserId;
+    if (!uid) return 0;
+    return this.tasks.filter((t) => (t.assignees ?? []).some((a) => a.userId === uid)).length;
+  }
+
   get filteredTasks(): WeddingTask[] {
     let list = this.tasks;
     if (this.filter === 'open') list = list.filter((t) => !t.isCompleted);
     if (this.filter === 'done') list = list.filter((t) => t.isCompleted);
+
+    if (this.assignedToMeOnly && this.currentUserId) {
+      const uid = this.currentUserId;
+      list = list.filter((t) => (t.assignees ?? []).some((a) => a.userId === uid));
+    } else if (this.selectedAssigneeFilter === UNASSIGNED_FILTER_VALUE) {
+      list = list.filter((t) => (t.assignees ?? []).length === 0);
+    } else if (this.selectedAssigneeFilter) {
+      const filterUserId = this.selectedAssigneeFilter;
+      list = list.filter((t) => (t.assignees ?? []).some((a) => a.userId === filterUserId));
+    }
+
     return [...list].sort((a, b) => {
       if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
       if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
@@ -142,13 +188,55 @@ export class WeddingTaskManager implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['weddingId']) {
       this.lastLoadedWeddingId = this.activeWeddingId;
+      this.assignedToMeOnly = false;
+      this.selectedAssigneeFilter = '';
       this.closeComposer();
       this.loadTasks();
+      this.loadMembers();
     }
   }
 
   setFilter(next: TaskFilter): void {
     this.filter = next;
+  }
+
+  toggleAssignedToMe(): void {
+    this.assignedToMeOnly = !this.assignedToMeOnly;
+    if (this.assignedToMeOnly) {
+      this.selectedAssigneeFilter = '';
+    }
+  }
+
+  onAssigneeFilterChange(value: string): void {
+    this.selectedAssigneeFilter = value;
+    if (value) {
+      this.assignedToMeOnly = false;
+    }
+  }
+
+  isAssigneeSelected(userId: string): boolean {
+    return this.selectedAssigneeIds.has(userId);
+  }
+
+  canToggleAssignee(userId: string): boolean {
+    return this.canAssignAnyone || (this.currentUserId !== null && userId === this.currentUserId);
+  }
+
+  toggleAssignee(userId: string): void {
+    if (!this.canToggleAssignee(userId)) return;
+    if (this.selectedAssigneeIds.has(userId)) {
+      this.selectedAssigneeIds.delete(userId);
+    } else {
+      this.selectedAssigneeIds.add(userId);
+    }
+  }
+
+  getAssigneeNames(task: WeddingTask): string {
+    return (task.assignees ?? []).map((a) => a.name).join(', ');
+  }
+
+  getAssigneeAriaLabel(task: WeddingTask): string {
+    return this.i18n.t('tasks.assignedToAria', { names: this.getAssigneeNames(task) });
   }
 
   isOverdue(task: WeddingTask): boolean {
@@ -160,6 +248,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
   openCreateModal(): void {
     this.editingTaskId = null;
     this.confirmingDeleteId = null;
+    this.selectedAssigneeIds = new Set<string>();
     this.taskForm.reset({ title: '', description: '', dueDate: '' });
     this.isComposerOpen = true;
   }
@@ -167,6 +256,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
   editTask(task: WeddingTask): void {
     this.editingTaskId = task.id;
     this.confirmingDeleteId = null;
+    this.selectedAssigneeIds = new Set((task.assignees ?? []).map((a) => a.userId));
     this.taskForm.reset({
       title: task.title,
       description: task.description ?? '',
@@ -178,6 +268,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
   closeComposer(): void {
     this.editingTaskId = null;
     this.isComposerOpen = false;
+    this.selectedAssigneeIds = new Set<string>();
     this.taskForm.reset({ title: '', description: '', dueDate: '' });
   }
 
@@ -206,6 +297,26 @@ export class WeddingTaskManager implements OnInit, OnChanges {
     });
   }
 
+  /** Fetches current wedding members for assignee pills and toolbar filtering. */
+  loadMembers(): void {
+    const weddingId = this.activeWeddingId;
+    if (!weddingId) {
+      this.members = [];
+      return;
+    }
+
+    this.weddingMemberService.getMembers(weddingId).subscribe({
+      next: (members) => {
+        this.members = members;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.members = [];
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
   /** Creates or updates the task currently bound to `taskForm`. */
   saveTask(): void {
     const weddingId = this.activeWeddingId;
@@ -227,6 +338,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
       title: trimmedTitle,
       description: values.description.trim() || null,
       dueDate: values.dueDate ? values.dueDate : null,
+      assigneeUserIds: Array.from(this.selectedAssigneeIds),
     };
 
     this.isSaving = true;
@@ -288,7 +400,7 @@ export class WeddingTaskManager implements OnInit, OnChanges {
     });
   }
 
-  /** Toggles a task's completion status inline. */
+  /** Toggles a task's completion status inline without altering assignees. */
   toggleCompleted(task: WeddingTask): void {
     const weddingId = this.activeWeddingId;
     if (!weddingId) return;

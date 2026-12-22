@@ -154,9 +154,9 @@ public class ServiceDiagnosticsTests
         var diagnostics = new RequestDiagnosticCollector();
         var taskRepo = new FakeWeddingTaskRepository();
         var weddingRepo = new FakeWeddingRepository(new Wedding { Id = weddingId, Name = "Test" });
-        var service = new WeddingTaskService(taskRepo, weddingRepo, diagnostics);
+        var service = new WeddingTaskService(taskRepo, weddingRepo, new FakeWeddingUserRepository(), diagnostics);
 
-        var created = await service.CreateWeddingTaskAsync(weddingId, new CreateWeddingTaskDto
+        var created = await service.CreateWeddingTaskAsync(weddingId, Guid.NewGuid(), new CreateWeddingTaskDto
         {
             Title = "Book photographer",
             Description = "Confirm package"
@@ -166,7 +166,7 @@ public class ServiceDiagnosticsTests
 
         var failDiagnostics = new RequestDiagnosticCollector();
         var failTaskRepo = new FakeWeddingTaskRepository { ThrowOnDelete = new InvalidOperationException("Delete failed") };
-        var failService = new WeddingTaskService(failTaskRepo, weddingRepo, failDiagnostics);
+        var failService = new WeddingTaskService(failTaskRepo, weddingRepo, new FakeWeddingUserRepository(), failDiagnostics);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => failService.DeleteWeddingTaskAsync(created.Id, weddingId));
         var failEvents = failDiagnostics.GetEvents();
@@ -223,7 +223,7 @@ public class ServiceDiagnosticsTests
 
         var userRepo = new FakeUserRepository(ownerUser, targetUser);
         var diagnostics = new RequestDiagnosticCollector();
-        var service = new WeddingMemberService(memberRepo, userRepo, diagnostics);
+        var service = new WeddingMemberService(memberRepo, userRepo, new FakeWeddingTaskRepository(), diagnostics);
 
         await service.AddMemberAsync(weddingId, ownerId, new AddWeddingMemberDto
         {
@@ -255,7 +255,7 @@ public class ServiceDiagnosticsTests
         };
         memberRepo.ThrowOnRemove = new InvalidOperationException("Remove failed");
         var failDiagnostics = new RequestDiagnosticCollector();
-        var failService = new WeddingMemberService(memberRepo, userRepo, failDiagnostics);
+        var failService = new WeddingMemberService(memberRepo, userRepo, new FakeWeddingTaskRepository(), failDiagnostics);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => failService.RemoveMemberAsync(weddingId, targetId, ownerId));
         var failEvents = failDiagnostics.GetEvents();
@@ -405,6 +405,8 @@ public class ServiceDiagnosticsTests
         public Task<IEnumerable<WeddingTask>> GetTasksByWeddingIdAsync(Guid weddingId) => Task.FromResult<IEnumerable<WeddingTask>>([]);
         public Task<WeddingTask?> GetByIdAsync(Guid id, Guid weddingId) => Task.FromResult<WeddingTask?>(null);
         public Task<WeddingTask> UpdateAsync(WeddingTask weddingTask) => Task.FromResult(weddingTask);
+        public Task<WeddingTask> UpdateWithAssigneesAsync(WeddingTask updatedTask, IReadOnlyCollection<Guid>? assigneeUserIds) => Task.FromResult(updatedTask);
+        public Task RemoveUserFromWeddingTasksAsync(Guid weddingId, Guid userId) => Task.CompletedTask;
 
         public Task<Guid> DeleteAsync(Guid id, Guid weddingId)
         {

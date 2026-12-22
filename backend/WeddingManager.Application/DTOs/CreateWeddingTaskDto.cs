@@ -7,6 +7,7 @@ namespace WeddingManager.Application.DTOs
 
         public DateOnly? DueDate { get; set; }
 
+        public List<Guid>? AssigneeUserIds { get; set; }
     }
 
 }

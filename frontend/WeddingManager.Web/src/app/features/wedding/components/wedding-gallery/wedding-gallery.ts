@@ -16,7 +16,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
-import { getImageCategoryLabel as resolveImageCategoryLabel } from '../../../../core/i18n/enum-labels';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -26,7 +25,7 @@ import { WeddingContextService } from '../../services/wedding-context.service';
 import { WeddingImageService } from '../../services/wedding-image';
 
 /**
- * Instagram-style wedding photo gallery with category filtering, authenticated S3 Blob rendering,
+ * Filter-free Instagram-style wedding photo gallery with authenticated S3 Blob rendering,
  * multi-photo upload, and split lightbox viewer with edit/replace/delete controls.
  */
 @Component({
@@ -48,7 +47,6 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
 
   readonly images = signal<WeddingImage[]>([]);
   readonly imageUrls = signal<Record<string, string | null>>({});
-  readonly activeCategory = signal<'all' | WeddingImageCategory>('all');
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
 
@@ -58,7 +56,6 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   readonly uploadPreviews = signal<string[]>([]);
   readonly isUploading = signal(false);
   readonly uploadError = signal('');
-  uploadCategory: WeddingImageCategory = WeddingImageCategory.Other;
   uploadCaption = '';
 
   // Split lightbox state
@@ -68,22 +65,8 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   readonly isDeleting = signal(false);
   readonly confirmingDelete = signal(false);
   readonly lightboxError = signal('');
-  editCategory: WeddingImageCategory = WeddingImageCategory.Other;
   editCaption = '';
   replacementFile: File | null = null;
-
-  readonly categoryValues: readonly WeddingImageCategory[] = [
-    WeddingImageCategory.Ceremony,
-    WeddingImageCategory.Reception,
-    WeddingImageCategory.Venue,
-    WeddingImageCategory.Inspiration,
-    WeddingImageCategory.Other,
-  ];
-
-  readonly filterValues: readonly ('all' | WeddingImageCategory)[] = [
-    'all',
-    ...this.categoryValues,
-  ];
 
   readonly canUpload = computed(() =>
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'UploadImages'),
@@ -92,22 +75,16 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ManageImages'),
   );
 
-  readonly filteredImages = computed(() => {
-    const category = this.activeCategory();
-    if (category === 'all') return this.images();
-    return this.images().filter((img) => img.category === category);
-  });
-
   readonly selectedImage = computed(() => {
     const id = this.selectedImageId();
     if (!id) return null;
-    return this.filteredImages().find((img) => img.id === id) ?? this.images().find((img) => img.id === id) ?? null;
+    return this.images().find((img) => img.id === id) ?? null;
   });
 
   readonly selectedIndex = computed(() => {
     const id = this.selectedImageId();
     if (!id) return -1;
-    return this.filteredImages().findIndex((img) => img.id === id);
+    return this.images().findIndex((img) => img.id === id);
   });
 
   constructor() {
@@ -165,14 +142,6 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
     }
   }
 
-  getCategoryLabel(category: WeddingImageCategory): string {
-    return resolveImageCategoryLabel(this.i18n, category);
-  }
-
-  getFilterLabel(value: 'all' | WeddingImageCategory): string {
-    return value === 'all' ? this.i18n.t('gallery.allTab') : this.getCategoryLabel(value);
-  }
-
   canEditImage(image: WeddingImage): boolean {
     if (this.canManage()) return true;
     const userId = this.authService.currentUser()?.id;
@@ -182,7 +151,6 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   openUploadModal(): void {
     this.clearUploadPreviews();
     this.selectedFiles.set([]);
-    this.uploadCategory = WeddingImageCategory.Other;
     this.uploadCaption = '';
     this.uploadError.set('');
     this.isUploadOpen.set(true);
@@ -212,10 +180,13 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
     this.isUploading.set(true);
     this.uploadError.set('');
 
-    const category = Number(this.uploadCategory) as WeddingImageCategory;
     const caption = this.uploadCaption.trim() || null;
 
-    forkJoin(files.map((file) => this.imageService.uploadImage(weddingId, file, category, caption)))
+    forkJoin(
+      files.map((file) =>
+        this.imageService.uploadImage(weddingId, file, WeddingImageCategory.Other, caption),
+      ),
+    )
       .subscribe({
         next: (created) => {
           this.isUploading.set(false);
@@ -250,7 +221,7 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   }
 
   prevImage(): void {
-    const list = this.filteredImages();
+    const list = this.images();
     const idx = this.selectedIndex();
     if (list.length <= 1 || idx < 0) return;
     const prev = list[(idx - 1 + list.length) % list.length];
@@ -258,7 +229,7 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   }
 
   nextImage(): void {
-    const list = this.filteredImages();
+    const list = this.images();
     const idx = this.selectedIndex();
     if (list.length <= 1 || idx < 0) return;
     const next = list[(idx + 1) % list.length];
@@ -266,7 +237,6 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
   }
 
   startEditLightbox(image: WeddingImage): void {
-    this.editCategory = image.category;
     this.editCaption = image.caption ?? '';
     this.replacementFile = null;
     this.lightboxError.set('');
@@ -285,11 +255,10 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
 
     this.isSavingEdit.set(true);
     this.lightboxError.set('');
-    const category = Number(this.editCategory) as WeddingImageCategory;
     const hadReplacement = !!this.replacementFile;
 
     this.imageService
-      .updateImage(weddingId, image.id, category, this.editCaption, this.replacementFile)
+      .updateImage(weddingId, image.id, image.category, this.editCaption, this.replacementFile)
       .subscribe({
         next: (updated) => {
           this.isSavingEdit.set(false);

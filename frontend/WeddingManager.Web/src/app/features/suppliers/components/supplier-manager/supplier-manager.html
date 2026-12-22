@@ -14,62 +14,195 @@
     }
   </header>
 
-  <section class="suppliers-toolbar" [attr.aria-label]="'suppliers.filterAria' | t">
-    <div class="toolbar-pills">
-      <div class="pill-group" role="tablist" [attr.aria-label]="'suppliers.archiveStateAria' | t">
-        <button
-          class="pill-button"
-          type="button"
-          [class.active]="!showArchived()"
-          (click)="toggleArchived(false)"
+  @if (showArchived()) {
+    <div class="archived-banner" role="status">
+      <div class="archived-banner-content">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
         >
-          {{ 'suppliers.active' | t }}
-        </button>
+          <polyline points="21 8 21 21 3 21 3 8" />
+          <rect x="1" y="3" width="22" height="5" />
+          <line x1="10" y1="12" x2="14" y2="12" />
+        </svg>
+        <span>{{ 'suppliers.archivedBanner' | t }}</span>
+      </div>
+      <button class="archived-banner-back" type="button" (click)="toggleArchived(false)">
+        {{ 'suppliers.backToSuppliers' | t }}
+      </button>
+    </div>
+  }
+
+  <section class="suppliers-toolbar" [attr.aria-label]="'suppliers.filterAria' | t">
+    <div class="suppliers-toolbar-row">
+      <div class="search-input-wrap">
+        <svg
+          class="search-input-icon"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          class="search-input-with-icon"
+          type="search"
+          [placeholder]="'suppliers.searchPlaceholder' | t"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          [attr.aria-label]="'suppliers.searchAria' | t"
+        />
+      </div>
+
+      <div class="suppliers-toolbar-actions">
+        <div class="filter-popover-wrap" #filterPopoverContainer>
+          <button
+            class="filter-trigger"
+            type="button"
+            [class.has-active]="activeFilterCount() > 0"
+            [attr.aria-expanded]="isFilterPopoverOpen()"
+            aria-haspopup="dialog"
+            (click)="toggleFilterPopover()"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+              <line x1="10" y1="18" x2="14" y2="18" />
+            </svg>
+            <span>{{ 'suppliers.filtersButton' | t }}</span>
+            @if (activeFilterCount() > 0) {
+              <span class="filter-count-badge">{{ activeFilterCount() }}</span>
+            }
+          </button>
+
+          @if (isFilterPopoverOpen()) {
+            <div class="filter-popover" role="dialog" [attr.aria-label]="'suppliers.filterAria' | t">
+              <div class="filter-popover-section">
+                <p class="filter-popover-label">{{ 'suppliers.statusLabel' | t }}</p>
+                <div class="pill-group" role="group" [attr.aria-label]="'suppliers.pipelineAria' | t">
+                  @for (option of statusValues; track option) {
+                    <button
+                      class="pill-button"
+                      type="button"
+                      [class.active]="statusFilter() === option"
+                      (click)="statusFilter.set(option)"
+                    >
+                      {{ getStatusFilterLabel(option) }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="filter-popover-section">
+                <label class="filter-popover-label" for="supplier-category-filter">
+                  {{ 'suppliers.categoryLabel' | t }}
+                </label>
+                <select
+                  id="supplier-category-filter"
+                  class="filter-popover-select"
+                  [attr.aria-label]="'suppliers.filterCategoryAria' | t"
+                  [value]="categoryFilter()"
+                  (change)="onCategoryFilterChange($any($event.target).value)"
+                >
+                  @for (option of categoryValues; track option) {
+                    <option [value]="option">{{ getCategoryFilterLabel(option) }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="filter-popover-footer">
+                <button
+                  class="filter-popover-clear"
+                  type="button"
+                  [disabled]="activeFilterCount() === 0"
+                  (click)="clearFilters()"
+                >
+                  {{ 'suppliers.clearFilters' | t }}
+                </button>
+                <button
+                  class="button button-primary button-sm"
+                  type="button"
+                  (click)="closeFilterPopover()"
+                >
+                  {{ 'suppliers.applyFilters' | t }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
         <button
-          class="pill-button"
+          class="archive-ghost-btn"
           type="button"
           [class.active]="showArchived()"
-          (click)="toggleArchived(true)"
+          [attr.aria-pressed]="showArchived()"
+          (click)="toggleArchived(!showArchived())"
         >
-          {{ 'suppliers.archived' | t }}
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <polyline points="21 8 21 21 3 21 3 8" />
+            <rect x="1" y="3" width="22" height="5" />
+            <line x1="10" y1="12" x2="14" y2="12" />
+          </svg>
+          <span>{{ 'suppliers.archived' | t }}</span>
         </button>
       </div>
+    </div>
 
-      <div class="pill-group" role="tablist" [attr.aria-label]="'suppliers.pipelineAria' | t">
-        @for (option of statusValues; track option) {
+    @if (activeFilterCount() > 0) {
+      <div class="active-filter-chips">
+        @if (statusFilter() !== 'all') {
           <button
-            class="pill-button"
+            class="filter-chip"
             type="button"
-            [class.active]="statusFilter() === option"
-            (click)="statusFilter.set(option)"
+            [attr.aria-label]="'suppliers.removeFilterAria' | t: { filter: ('suppliers.statusLabel' | t) }"
+            (click)="clearStatusFilter()"
           >
-            {{ getStatusFilterLabel(option) }}
+            <span>{{ 'suppliers.statusChip' | t: { value: getStatusFilterLabel(statusFilter()) } }}</span>
+            <span class="filter-chip-x" aria-hidden="true">×</span>
           </button>
         }
-      </div>
-    </div>
-
-    <div class="toolbar-inputs">
-      <select
-        class="category-filter"
-        [attr.aria-label]="'suppliers.filterCategoryAria' | t"
-        [value]="categoryFilter()"
-        (change)="onCategoryFilterChange($any($event.target).value)"
-      >
-        @for (option of categoryValues; track option) {
-          <option [value]="option">{{ getCategoryFilterLabel(option) }}</option>
+        @if (categoryFilter() !== 'all') {
+          <button
+            class="filter-chip"
+            type="button"
+            [attr.aria-label]="'suppliers.removeFilterAria' | t: { filter: ('suppliers.categoryLabel' | t) }"
+            (click)="clearCategoryFilter()"
+          >
+            <span>{{ 'suppliers.categoryChip' | t: { value: getCategoryFilterLabel(categoryFilter()) } }}</span>
+            <span class="filter-chip-x" aria-hidden="true">×</span>
+          </button>
         }
-      </select>
-
-      <input
-        class="search-input"
-        type="search"
-        [placeholder]="'suppliers.searchPlaceholder' | t"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-        [attr.aria-label]="'suppliers.searchAria' | t"
-      />
-    </div>
+        <button class="filter-clear-all" type="button" (click)="clearFilters()">
+          {{ 'suppliers.clearAll' | t }}
+        </button>
+      </div>
+    }
   </section>
 
   @if (errorMessage()) {
@@ -175,10 +308,10 @@
     <section class="empty-editorial">
       <h2>
         {{
-          showArchived()
-            ? ('suppliers.emptyArchivedTitle' | t)
-            : suppliers().length
-              ? ('suppliers.emptyFilteredTitle' | t)
+          suppliers().length
+            ? ('suppliers.emptyFilteredTitle' | t)
+            : showArchived()
+              ? ('suppliers.emptyArchivedTitle' | t)
               : ('suppliers.emptyNoneTitle' | t)
         }}
       </h2>

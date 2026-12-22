@@ -1,7 +1,3 @@
-.gallery-toolbar {
-  margin-bottom: 20px;
-}
-
 .gallery-error {
   margin-bottom: 18px;
 }
@@ -60,15 +56,6 @@
 .gallery-tile:hover .tile-overlay,
 .gallery-tile:focus-visible .tile-overlay {
   opacity: 1;
-}
-
-.tile-cat {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .tile-caption {

@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
 using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Services;
+using WeddingManager.Domain.Entities;
 
 namespace WeddingManager.Api.Controllers
 {
@@ -30,18 +32,7 @@ namespace WeddingManager.Api.Controllers
         public async Task<IActionResult> GetTasksByWeddingId(Guid weddingId)
         {
             var tasks = await _weddingTaskService.GetTasksByWeddingIdAsync(weddingId);
-
-            var response = tasks.Select(t => new TaskResponseDto
-            {
-                Id = t.Id,
-                Title = t.Title,
-                Description = t.Description,
-                DueDate = t.DueDate,
-                IsCompleted = t.IsCompleted,
-                WeddingId = t.WeddingId
-            });
-
-            return Ok(response);
+            return Ok(tasks.Select(MapToDto));
         }
 
         /// <summary>
@@ -51,17 +42,13 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> CreateWeddingTask(Guid weddingId, [FromBody] CreateWeddingTaskDto createWeddingTaskDto)
         {
-            var weddingTask = await _weddingTaskService.CreateWeddingTaskAsync(weddingId, createWeddingTaskDto);
-
-            return Ok(new TaskResponseDto
+            if (!TryGetUserId(out var actorUserId))
             {
-                Id = weddingTask.Id,
-                Title = weddingTask.Title,
-                Description = weddingTask.Description,
-                DueDate = weddingTask.DueDate,
-                IsCompleted = weddingTask.IsCompleted,
-                WeddingId = weddingTask.WeddingId
-            });
+                return Unauthorized();
+            }
+
+            var weddingTask = await _weddingTaskService.CreateWeddingTaskAsync(weddingId, actorUserId, createWeddingTaskDto);
+            return Ok(MapToDto(weddingTask));
         }
 
         /// <summary>
@@ -78,15 +65,7 @@ namespace WeddingManager.Api.Controllers
                 return NotFound();
             }
 
-            return Ok(new TaskResponseDto
-            {
-                Id = task.Id,
-                Title = task.Title,
-                Description = task.Description,
-                DueDate = task.DueDate,
-                IsCompleted = task.IsCompleted,
-                WeddingId = task.WeddingId
-            });
+            return Ok(MapToDto(task));
         }
 
         /// <summary>
@@ -96,17 +75,13 @@ namespace WeddingManager.Api.Controllers
         [Authorize(Policy = WeddingPolicies.ManageTasks)]
         public async Task<IActionResult> UpdateWeddingTask(Guid weddingId, Guid taskId, [FromBody] UpdateWeddingTaskDto updateWeddingTaskDto)
         {
-            var updatedTask = await _weddingTaskService.UpdateWeddingTaskAsync(taskId, weddingId, updateWeddingTaskDto);
-
-            return Ok(new TaskResponseDto
+            if (!TryGetUserId(out var actorUserId))
             {
-                Id = updatedTask.Id,
-                Title = updatedTask.Title,
-                Description = updatedTask.Description,
-                DueDate = updatedTask.DueDate,
-                IsCompleted = updatedTask.IsCompleted,
-                WeddingId = updatedTask.WeddingId
-            });
+                return Unauthorized();
+            }
+
+            var updatedTask = await _weddingTaskService.UpdateWeddingTaskAsync(taskId, weddingId, actorUserId, updateWeddingTaskDto);
+            return Ok(MapToDto(updatedTask));
         }
 
         /// <summary>
@@ -123,6 +98,34 @@ namespace WeddingManager.Api.Controllers
 
             var deletedTaskId = await _weddingTaskService.DeleteWeddingTaskAsync(taskId, weddingId);
             return Ok(deletedTaskId);
+        }
+
+        private bool TryGetUserId(out Guid userId)
+        {
+            var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return Guid.TryParse(value, out userId);
+        }
+
+        private static TaskResponseDto MapToDto(WeddingTask task)
+        {
+            return new TaskResponseDto
+            {
+                Id = task.Id,
+                Title = task.Title,
+                Description = task.Description,
+                DueDate = task.DueDate,
+                IsCompleted = task.IsCompleted,
+                WeddingId = task.WeddingId,
+                Assignees = (task.Assignees ?? [])
+                    .OrderBy(a => a.AssignedAt)
+                    .Select(a => new TaskAssigneeDto
+                    {
+                        UserId = a.UserId,
+                        Name = a.User?.Name ?? string.Empty,
+                        HasProfileImage = !string.IsNullOrWhiteSpace(a.User?.ProfileImageKey)
+                    })
+                    .ToList()
+            };
         }
     }
 }

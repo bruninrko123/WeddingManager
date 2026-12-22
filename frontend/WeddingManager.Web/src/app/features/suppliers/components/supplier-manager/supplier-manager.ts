@@ -2,11 +2,13 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -28,8 +30,8 @@ import { SupplierService } from '../../services/supplier';
 import { SupplierFormComponent } from '../supplier-form/supplier-form';
 
 /**
- * Clean divider-separated Suppliers directory with Active/Archived toggle,
- * pipeline status & category filters, search, and navigation to details.
+ * Clean divider-separated Suppliers directory with a calm 3-control toolbar,
+ * Filters popover (status & category), removable active chips, and read-only Archived view.
  */
 @Component({
   selector: 'app-supplier-manager',
@@ -47,14 +49,21 @@ export class SupplierManagerComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
+  readonly filterPopoverContainer = viewChild<ElementRef<HTMLElement>>('filterPopoverContainer');
+
   readonly suppliers = signal<Supplier[]>([]);
   readonly isFormOpen = signal(false);
+  readonly isFilterPopoverOpen = signal(false);
   readonly showArchived = signal(false);
   readonly statusFilter = signal<'all' | SupplierStatus>('all');
   readonly categoryFilter = signal<'all' | SupplierCategory>('all');
   readonly searchQuery = signal('');
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
+
+  readonly activeFilterCount = computed(
+    () => (this.statusFilter() !== 'all' ? 1 : 0) + (this.categoryFilter() !== 'all' ? 1 : 0),
+  );
 
   readonly SupplierStatus = SupplierStatus;
   readonly SupplierCategory = SupplierCategory;
@@ -144,6 +153,20 @@ export class SupplierManagerComponent {
   onEscapeKey(): void {
     if (this.isFormOpen()) {
       this.closeForm();
+      return;
+    }
+    if (this.isFilterPopoverOpen()) {
+      this.closeFilterPopover();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.isFilterPopoverOpen()) return;
+    const container = this.filterPopoverContainer()?.nativeElement;
+    const target = event.target as Node | null;
+    if (!container || !target || !container.contains(target)) {
+      this.closeFilterPopover();
     }
   }
 
@@ -152,6 +175,7 @@ export class SupplierManagerComponent {
     if (this.showArchived() === archived) return;
     this.showArchived.set(archived);
     this.isFormOpen.set(false);
+    this.isFilterPopoverOpen.set(false);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: archived ? { view: 'archived' } : { view: null },
@@ -160,11 +184,33 @@ export class SupplierManagerComponent {
     });
   }
 
+  toggleFilterPopover(): void {
+    this.isFilterPopoverOpen.update((open) => !open);
+  }
+
+  closeFilterPopover(): void {
+    this.isFilterPopoverOpen.set(false);
+  }
+
+  clearStatusFilter(): void {
+    this.statusFilter.set('all');
+  }
+
+  clearCategoryFilter(): void {
+    this.categoryFilter.set('all');
+  }
+
+  clearFilters(): void {
+    this.statusFilter.set('all');
+    this.categoryFilter.set('all');
+  }
+
   onCategoryFilterChange(value: string): void {
     this.categoryFilter.set(value === 'all' ? 'all' : (Number(value) as SupplierCategory));
   }
 
   openCreateForm(): void {
+    this.isFilterPopoverOpen.set(false);
     this.isFormOpen.set(true);
   }
 

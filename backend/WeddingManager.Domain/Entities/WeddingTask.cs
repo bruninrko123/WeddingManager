@@ -17,7 +17,9 @@ namespace WeddingManager.Domain.Entities
         public Guid WeddingId { get; set; }
 
         //navigation property
-        public Wedding Wedding { get; set; } = null!;    
+        public Wedding Wedding { get; set; } = null!;
+
+        public ICollection<WeddingTaskAssignee> Assignees { get; set; } = new List<WeddingTaskAssignee>();
 
 
     }

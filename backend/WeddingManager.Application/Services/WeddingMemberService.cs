@@ -14,15 +14,18 @@ public class WeddingMemberService
 {
     private readonly IWeddingUserRepository _weddingUserRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IWeddingTaskRepository _weddingTaskRepository;
     private readonly IRequestDiagnostics _diagnostics;
 
     public WeddingMemberService(
         IWeddingUserRepository weddingUserRepository,
         IUserRepository userRepository,
+        IWeddingTaskRepository weddingTaskRepository,
         IRequestDiagnostics diagnostics)
     {
         _weddingUserRepository = weddingUserRepository;
         _userRepository = userRepository;
+        _weddingTaskRepository = weddingTaskRepository;
         _diagnostics = diagnostics;
     }
 
@@ -193,7 +196,11 @@ public class WeddingMemberService
             actorUserId,
             "RemoveMember",
             "Removing wedding member.",
-            () => _weddingUserRepository.RemoveAsync(target));
+            async () =>
+            {
+                await _weddingUserRepository.RemoveAsync(target);
+                await _weddingTaskRepository.RemoveUserFromWeddingTasksAsync(weddingId, targetUserId);
+            });
     }
 
     private async Task ExecuteMembershipOperationAsync(

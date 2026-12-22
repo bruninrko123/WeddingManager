@@ -10,33 +10,37 @@ describe('WeddingPermissionService', () => {
     service = TestBed.inject(WeddingPermissionService);
   });
 
-  it('grants Owner all capabilities including DeleteWedding', () => {
+  it('grants Owner all capabilities including DeleteWedding and AssignTasks', () => {
     expect(service.hasPermission(WeddingRole.Owner, 'DeleteWedding')).toBe(true);
     expect(service.hasPermission(WeddingRole.Owner, 'ManageMembers')).toBe(true);
     expect(service.hasPermission(WeddingRole.Owner, 'ManageBudget')).toBe(true);
+    expect(service.hasPermission(WeddingRole.Owner, 'AssignTasks')).toBe(true);
   });
 
-  it('denies Partner DeleteWedding but grants EditWeddingDetails and ManageMembers', () => {
+  it('denies Partner DeleteWedding but grants EditWeddingDetails, ManageMembers, and AssignTasks', () => {
     expect(service.hasPermission(WeddingRole.Partner, 'DeleteWedding')).toBe(false);
     expect(service.hasPermission(WeddingRole.Partner, 'EditWeddingDetails')).toBe(true);
     expect(service.hasPermission(WeddingRole.Partner, 'ManageMembers')).toBe(true);
+    expect(service.hasPermission(WeddingRole.Partner, 'AssignTasks')).toBe(true);
   });
 
-  it('denies Planner EditWeddingDetails, ManageMembers, and DeleteWedding', () => {
+  it('denies Planner EditWeddingDetails, ManageMembers, and DeleteWedding but grants AssignTasks', () => {
     expect(service.hasPermission(WeddingRole.Planner, 'EditWeddingDetails')).toBe(false);
     expect(service.hasPermission(WeddingRole.Planner, 'ManageMembers')).toBe(false);
     expect(service.hasPermission(WeddingRole.Planner, 'DeleteWedding')).toBe(false);
     expect(service.hasPermission(WeddingRole.Planner, 'ManageSuppliers')).toBe(true);
     expect(service.hasPermission(WeddingRole.Planner, 'ManageBudget')).toBe(true);
+    expect(service.hasPermission(WeddingRole.Planner, 'AssignTasks')).toBe(true);
   });
 
-  it('restricts Member from DeleteTasks, ManageSuppliers, SupplierDocuments, ManageImages, and ManageBudget', () => {
+  it('restricts Member from DeleteTasks, AssignTasks, ManageSuppliers, SupplierDocuments, ManageImages, and ManageBudget', () => {
     expect(service.hasPermission(WeddingRole.Member, 'ViewWedding')).toBe(true);
     expect(service.hasPermission(WeddingRole.Member, 'ManageTasks')).toBe(true);
     expect(service.hasPermission(WeddingRole.Member, 'ViewSuppliers')).toBe(true);
     expect(service.hasPermission(WeddingRole.Member, 'UploadImages')).toBe(true);
 
     expect(service.hasPermission(WeddingRole.Member, 'DeleteTasks')).toBe(false);
+    expect(service.hasPermission(WeddingRole.Member, 'AssignTasks')).toBe(false);
     expect(service.hasPermission(WeddingRole.Member, 'ManageSuppliers')).toBe(false);
     expect(service.hasPermission(WeddingRole.Member, 'ViewSupplierDocuments')).toBe(false);
     expect(service.hasPermission(WeddingRole.Member, 'ManageSupplierDocuments')).toBe(false);

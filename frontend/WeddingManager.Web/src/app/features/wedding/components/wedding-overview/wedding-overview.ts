@@ -25,6 +25,7 @@ import {
 import { SupplierService } from '../../../suppliers/services/supplier';
 import { WeddingTask } from '../../../wedding-tasks/models/wedding-task';
 import { WeddingTaskService } from '../../../wedding-tasks/services/wedding-task';
+import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { BudgetSummary } from '../../models/budget';
 import { BudgetService } from '../../services/budget';
 import { WeddingContextService } from '../../services/wedding-context.service';
@@ -44,7 +45,7 @@ interface CountdownParts {
  */
 @Component({
   selector: 'app-wedding-overview',
-  imports: [CurrencyPipe, LocalDatePipe, TranslatePipe, DecimalPipe, RouterLink],
+  imports: [CurrencyPipe, LocalDatePipe, TranslatePipe, DecimalPipe, RouterLink, UserAvatarComponent],
   templateUrl: './wedding-overview.html',
   styleUrl: './wedding-overview.css',
 })
@@ -225,6 +226,14 @@ export class WeddingOverviewComponent {
 
   getSupplierCategoryLabel(category: SupplierCategory | null | undefined): string {
     return resolveSupplierCategoryLabel(this.i18n, category ?? SupplierCategory.Other);
+  }
+
+  getAssigneeNames(task: WeddingTask): string {
+    return (task.assignees ?? []).map((a) => a.name).join(', ');
+  }
+
+  getAssigneeAriaLabel(task: WeddingTask): string {
+    return this.i18n.t('tasks.assignedToAria', { names: this.getAssigneeNames(task) });
   }
 
   /** Toggles a task's completion status inline from the overview "Upcoming tasks" list. */
