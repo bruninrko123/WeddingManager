@@ -97,6 +97,7 @@ describe('WeddingGalleryComponent', () => {
           provide: AuthService,
           useValue: {
             currentUser: signal({ id: ownerId, name: 'Alice Owner', email: 'alice@example.com' }),
+            isAuthenticated: signal(false),
           },
         },
         {

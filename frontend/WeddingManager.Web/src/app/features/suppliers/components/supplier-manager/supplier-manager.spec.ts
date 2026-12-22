@@ -171,12 +171,18 @@ describe('SupplierManagerComponent', () => {
     expect(el.querySelector('.active-filter-chips')).toBeNull();
     expect(el.querySelectorAll('.supplier-row').length).toBe(3);
 
-    // Clear filters inside popover resets filters too.
-    quotedPill.click();
+    // Re-open popover and verify Clear filters inside popover resets filters too.
+    trigger.click();
+    fixture.detectChanges();
+    const reopenedPopover = el.querySelector('.filter-popover') as HTMLElement;
+    const reopenedQuotedPill = Array.from(reopenedPopover.querySelectorAll('.pill-button')).find(
+      (b) => b.textContent?.includes('Quoted'),
+    ) as HTMLButtonElement;
+    reopenedQuotedPill.click();
     fixture.detectChanges();
     expect(component.activeFilterCount()).toBe(1);
 
-    (popover.querySelector('.filter-popover-clear') as HTMLButtonElement).click();
+    (reopenedPopover.querySelector('.filter-popover-clear') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(component.activeFilterCount()).toBe(0);
     expect(el.querySelector('.active-filter-chips')).toBeNull();
