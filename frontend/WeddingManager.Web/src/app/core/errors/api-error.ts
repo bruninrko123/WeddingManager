@@ -212,6 +212,12 @@ const LOCALIZED_ERROR_CODE_KEYS: Record<string, TranslationKey> = {
   conflict: 'errors.codes.conflict',
   validation_error: 'errors.codes.validation_error',
   resource_not_found: 'errors.codes.resource_not_found',
+  confirm_link_not_found: 'errors.codes.confirm_link_not_found',
+  confirmations_closed: 'errors.codes.confirmations_closed',
+  confirm_deadline_passed: 'errors.codes.confirm_deadline_passed',
+  confirm_edits_disabled: 'errors.codes.confirm_edits_disabled',
+  custom_field_key_conflict: 'errors.codes.custom_field_key_conflict',
+  rate_limit_exceeded: 'errors.codes.rate_limit_exceeded',
 };
 
 const SPECIFIC_ERROR_CODE_KEYS = new Set([
@@ -222,6 +228,12 @@ const SPECIFIC_ERROR_CODE_KEYS = new Set([
   'database_unavailable',
   'email_delivery_failed',
   'internal_server_error',
+  'confirm_link_not_found',
+  'confirmations_closed',
+  'confirm_deadline_passed',
+  'confirm_edits_disabled',
+  'custom_field_key_conflict',
+  'rate_limit_exceeded',
 ]);
 
 /**

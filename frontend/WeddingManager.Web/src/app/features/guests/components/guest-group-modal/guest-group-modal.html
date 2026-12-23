@@ -1,0 +1,185 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div class="modal-dialog guest-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">{{ (isEditing ? 'guests.modal.editEyebrow' : 'guests.modal.createEyebrow') | t }}</p>
+        <h2>{{ (isEditing ? 'guests.modal.editTitle' : 'guests.modal.createTitle') | t }}</h2>
+      </div>
+      <button class="icon-button" type="button" [attr.aria-label]="'common.closeDialog' | t" (click)="closed.emit()">×</button>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="notice" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <form class="group-form" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label class="field span-2">
+          <span>{{ 'guests.modal.groupName' | t }} *</span>
+          <input
+            type="text"
+            name="groupName"
+            [(ngModel)]="name"
+            [placeholder]="'guests.modal.groupNamePlaceholder' | t"
+            maxlength="150"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>{{ 'guests.modal.contactName' | t }}</span>
+          <input
+            type="text"
+            name="contactName"
+            [(ngModel)]="contactName"
+            [placeholder]="'guests.modal.contactPlaceholder' | t"
+            maxlength="120"
+          />
+        </label>
+
+        <label class="field">
+          <span>{{ 'guests.modal.phone' | t }}</span>
+          <input
+            type="tel"
+            name="phone"
+            [(ngModel)]="phone"
+            [placeholder]="'guests.modal.phonePlaceholder' | t"
+            maxlength="40"
+          />
+        </label>
+
+        <label class="field">
+          <span>{{ 'guests.modal.email' | t }} {{ 'common.optional' | t }}</span>
+          <input
+            type="email"
+            name="email"
+            [(ngModel)]="email"
+            [placeholder]="'auth.emailPlaceholder' | t"
+            maxlength="256"
+          />
+        </label>
+
+        <label class="field">
+          <span>{{ 'guests.modal.side' | t }} {{ 'common.optional' | t }}</span>
+          <input
+            type="text"
+            name="side"
+            [(ngModel)]="side"
+            [placeholder]="'guests.modal.sidePlaceholder' | t"
+            maxlength="60"
+          />
+        </label>
+      </div>
+
+      @if (customFields.length > 0) {
+        <section class="modal-section">
+          <h3>{{ 'guests.modal.customSection' | t }}</h3>
+          <div class="form-grid">
+            @for (field of customFields; track field.id) {
+              <label class="field">
+                <span>{{ field.label }}</span>
+                <input
+                  type="text"
+                  [name]="'custom_' + field.key"
+                  [(ngModel)]="customValues[field.key]"
+                  [placeholder]="field.defaultValue ? ('guests.modal.customDefaultHint' | t: { value: field.defaultValue }) : ''"
+                  maxlength="200"
+                />
+              </label>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="modal-section">
+        <div class="section-head-inline">
+          <h3>{{ 'guests.modal.guestsSection' | t }}</h3>
+          <div class="row-actions-inline">
+            <button class="button button-ghost button-sm" type="button" (click)="addPerson()">
+              {{ 'guests.modal.addGuestBtn' | t }}
+            </button>
+            <button class="button button-ghost button-sm" type="button" (click)="addPlusOne()">
+              {{ 'guests.modal.addPlusOneBtn' | t }}
+            </button>
+          </div>
+        </div>
+
+        <div class="guest-rows-list">
+          @for (row of guestRows; track row.localId; let i = $index) {
+            <div class="guest-edit-row">
+              <div class="guest-edit-main">
+                @if (row.isPlusOne) {
+                  <span class="guest-status-pill guest-status-neutral">{{ 'guests.plusOneBadge' | t }}</span>
+                }
+                <input
+                  type="text"
+                  class="guest-name-input"
+                  [name]="'guestName_' + row.localId"
+                  [(ngModel)]="row.fullName"
+                  [placeholder]="(row.isPlusOne ? 'guests.modal.plusOnePlaceholder' : 'guests.modal.guestNamePlaceholder') | t"
+                  maxlength="150"
+                />
+                <select
+                  class="guest-age-select"
+                  [name]="'guestAge_' + row.localId"
+                  [value]="row.ageGroup"
+                  (change)="onAgeChange(row, $event)"
+                >
+                  <option [value]="AgeGroup.Adult">{{ 'guests.ageAdult' | t }}</option>
+                  <option [value]="AgeGroup.Child">{{ 'guests.ageChild' | t }}</option>
+                  <option [value]="AgeGroup.Infant">{{ 'guests.ageInfant' | t }}</option>
+                </select>
+                <button
+                  class="icon-button"
+                  type="button"
+                  [disabled]="guestRows.length <= 1"
+                  [attr.aria-label]="'guests.modal.removeGuestAria' | t"
+                  (click)="removeRow(row.localId)"
+                >
+                  ×
+                </button>
+              </div>
+              <input
+                type="text"
+                class="guest-dietary-input"
+                [name]="'guestDietary_' + row.localId"
+                [(ngModel)]="row.dietaryNotes"
+                [placeholder]="'guests.modal.dietaryPlaceholder' | t"
+                maxlength="300"
+              />
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="modal-footer-row">
+        <div>
+          @if (isEditing && !showDeleteConfirm()) {
+            <button class="button button-danger-ghost button-sm" type="button" (click)="showDeleteConfirm.set(true)">
+              {{ 'guests.modal.deleteGroupBtn' | t }}
+            </button>
+          } @else if (showDeleteConfirm()) {
+            <div class="inline-delete-confirm">
+              <span>{{ 'guests.modal.deleteConfirm' | t: { name: group?.name ?? '' } }}</span>
+              <button class="button button-danger button-sm" type="button" [disabled]="isDeleting()" (click)="confirmDelete()">
+                {{ (isDeleting() ? 'common.deleting' : 'common.confirmDelete') | t }}
+              </button>
+              <button class="button button-ghost button-sm" type="button" (click)="showDeleteConfirm.set(false)">
+                {{ 'common.cancel' | t }}
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="footer-btns">
+          <button class="button button-ghost" type="button" (click)="closed.emit()">
+            {{ 'common.cancel' | t }}
+          </button>
+          <button class="button button-primary" type="submit" [disabled]="isSaving()">
+            {{ (isSaving() ? 'common.saving' : 'common.save') | t }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

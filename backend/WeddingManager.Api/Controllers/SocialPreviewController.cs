@@ -43,6 +43,18 @@ public class SocialPreviewController : ControllerBase
         return Content(html, "text/html; charset=utf-8");
     }
 
+    [HttpGet("confirm")]
+    public async Task<IActionResult> Confirm([FromQuery] string? code, [FromQuery] string? lang)
+    {
+        var html = await _socialPreviewService.BuildConfirmPreviewAsync(
+            code,
+            lang,
+            Request.Headers.AcceptLanguage.ToString());
+
+        Response.Headers.CacheControl = "no-store";
+        return Content(html, "text/html; charset=utf-8");
+    }
+
     [HttpGet("home")]
     public IActionResult Home([FromQuery] string? lang)
     {

@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using WeddingManager.Domain.Constants;
 using WeddingManager.Domain.Entities;
 using WeddingManager.Domain.Enums;
@@ -41,6 +44,12 @@ namespace WeddingManager.Infraestructure.Persistence;
         public DbSet<WeddingInvitation> WeddingInvitations { get; set; }
 
         public DbSet<WeddingJoinRequest> WeddingJoinRequests { get; set; }
+
+        public DbSet<GuestGroup> GuestGroups { get; set; }
+
+        public DbSet<Guest> Guests { get; set; }
+
+        public DbSet<GuestCustomField> GuestCustomFields { get; set; }
 
         public DbSet<ApplicationError> ApplicationErrors { get; set; }
 
@@ -162,6 +171,18 @@ namespace WeddingManager.Infraestructure.Persistence;
 
             entity.HasIndex(w => w.ShareLinkCode)
                 .IsUnique();
+
+            entity.Property(w => w.ConfirmMessage)
+                .HasMaxLength(500);
+
+            entity.Property(w => w.DefaultPhoneCountryCode)
+                .HasMaxLength(8);
+
+            entity.Property(w => w.InviteMessageTemplate)
+                .HasMaxLength(2000);
+
+            entity.Property(w => w.ReminderMessageTemplate)
+                .HasMaxLength(2000);
         });
 
         modelBuilder.Entity<Expense>(entity =>
@@ -252,6 +273,78 @@ namespace WeddingManager.Infraestructure.Persistence;
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        var customValuesConverter = new ValueConverter<Dictionary<string, string>, string>(
+            v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+            v => string.IsNullOrWhiteSpace(v)
+                ? new Dictionary<string, string>()
+                : JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, string>());
+
+        var customValuesComparer = new ValueComparer<Dictionary<string, string>>(
+            (left, right) => DictionariesEqual(left, right),
+            dict => ComputeDictionaryHashCode(dict),
+            dict => dict == null ? new Dictionary<string, string>() : new Dictionary<string, string>(dict));
+
+        modelBuilder.Entity<GuestGroup>(entity =>
+        {
+            entity.Property(g => g.Name).HasMaxLength(150).IsRequired();
+            entity.Property(g => g.ContactName).HasMaxLength(120);
+            entity.Property(g => g.Phone).HasMaxLength(40);
+            entity.Property(g => g.Email).HasMaxLength(256);
+            entity.Property(g => g.Side).HasMaxLength(60);
+            entity.Property(g => g.ConfirmCode).HasMaxLength(64).IsRequired();
+            entity.Property(g => g.GuestNote).HasMaxLength(1000);
+            entity.Property(g => g.CustomValues)
+                .HasConversion(customValuesConverter, customValuesComparer)
+                .HasColumnType("jsonb")
+                .IsRequired();
+
+            entity.HasIndex(g => g.ConfirmCode).IsUnique();
+            entity.HasIndex(g => g.WeddingId);
+
+            entity.HasOne(g => g.Wedding)
+                .WithMany(w => w.GuestGroups)
+                .HasForeignKey(g => g.WeddingId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Guest>(entity =>
+        {
+            entity.Property(g => g.FullName).HasMaxLength(150).IsRequired();
+            entity.Property(g => g.DietaryNotes).HasMaxLength(300);
+            entity.Property(g => g.AgeGroup)
+                .HasDefaultValue(AgeGroup.Adult)
+                .HasSentinel((AgeGroup)0);
+            entity.Property(g => g.AttendanceStatus)
+                .HasDefaultValue(AttendanceStatus.Pending)
+                .HasSentinel((AttendanceStatus)0);
+
+            entity.HasIndex(g => g.GuestGroupId);
+
+            entity.HasOne(g => g.GuestGroup)
+                .WithMany(gg => gg.Guests)
+                .HasForeignKey(g => g.GuestGroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(g => g.UpdatedByUser)
+                .WithMany()
+                .HasForeignKey(g => g.UpdatedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<GuestCustomField>(entity =>
+        {
+            entity.Property(f => f.Key).HasMaxLength(50).IsRequired();
+            entity.Property(f => f.Label).HasMaxLength(60).IsRequired();
+            entity.Property(f => f.DefaultValue).HasMaxLength(200);
+
+            entity.HasIndex(f => new { f.WeddingId, f.Key }).IsUnique();
+
+            entity.HasOne(f => f.Wedding)
+                .WithMany(w => w.GuestCustomFields)
+                .HasForeignKey(f => f.WeddingId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<ApplicationError>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -272,6 +365,47 @@ namespace WeddingManager.Infraestructure.Persistence;
             entity.Property(e => e.DiagnosticsJson).HasColumnType("jsonb").IsRequired();
         });
 
+        }
+
+        private static bool DictionariesEqual(Dictionary<string, string>? left, Dictionary<string, string>? right)
+        {
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+
+            if (left is null || right is null || left.Count != right.Count)
+            {
+                return false;
+            }
+
+            foreach (var (key, value) in left)
+            {
+                if (!right.TryGetValue(key, out var otherValue) || !string.Equals(value, otherValue, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static int ComputeDictionaryHashCode(Dictionary<string, string>? dict)
+        {
+            if (dict is null || dict.Count == 0)
+            {
+                return 0;
+            }
+
+            var hash = 0;
+            foreach (var (key, value) in dict)
+            {
+                hash ^= HashCode.Combine(
+                    StringComparer.Ordinal.GetHashCode(key),
+                    StringComparer.Ordinal.GetHashCode(value));
+            }
+
+            return hash;
         }
     }
 

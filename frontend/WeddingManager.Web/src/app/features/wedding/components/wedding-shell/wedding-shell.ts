@@ -55,6 +55,10 @@ export class WeddingShellComponent implements OnInit {
     this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ManageBudget'),
   );
 
+  readonly canViewGuests = computed(() =>
+    this.permissionService.hasPermission(this.weddingContext.currentUserRole(), 'ViewGuests'),
+  );
+
   ngOnInit(): void {
     if (this.authService.currentUser()?.hasProfileImage === undefined) {
       this.authService.refreshMe().subscribe({ error: () => {} });

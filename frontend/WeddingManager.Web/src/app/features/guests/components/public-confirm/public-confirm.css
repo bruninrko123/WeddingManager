@@ -1,0 +1,228 @@
+.confirm-page {
+  min-height: 100vh;
+  background: var(--paper);
+  padding: 20px 14px 40px;
+  display: flex;
+  justify-content: center;
+}
+
+.confirm-shell {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.confirm-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.confirm-brand {
+  font-family: var(--font-serif, 'DM Serif Display', serif);
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.confirm-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px 20px;
+  box-shadow: 0 6px 24px rgba(52, 51, 47, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.center-card {
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.wedding-hero {
+  text-align: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.wedding-hero h1,
+.center-card h1,
+.receipt-box h2,
+.greeting-row h2 {
+  margin: 0;
+  font-family: var(--font-serif, 'DM Serif Display', serif);
+  font-weight: 400;
+}
+
+.wedding-hero h1 {
+  font-size: 32px;
+}
+
+.wedding-meta,
+.muted,
+.welcome-note,
+.partial-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.welcome-note {
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+.deadline-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c4938;
+}
+
+.greeting-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.guest-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guest-item {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guest-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice-btn {
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice-btn.going {
+  background: #edf2ee;
+  border-color: #567365;
+  color: #2e463a;
+}
+
+.choice-btn.declined {
+  background: #fbf0ee;
+  border-color: #b5534a;
+  color: #943f37;
+}
+
+.inline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inline-field span {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.inline-field input,
+.inline-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.dietary-toggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-btn {
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.closed-banner {
+  padding: 14px;
+  border-radius: 10px;
+  background: #faf2e4;
+  border: 1px solid #e5ceaa;
+  color: #6e4e24;
+  font-size: 13.5px;
+}
+
+.closed-banner p {
+  margin: 4px 0 0;
+}
+
+.receipt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.receipt-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--paper);
+}
+
+.receipt-row + .receipt-row {
+  border-top: 1px solid var(--line);
+}

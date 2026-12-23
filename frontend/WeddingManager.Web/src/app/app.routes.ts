@@ -40,6 +40,13 @@ export const routes: Routes = [
       import('./features/auth/join-link/join-link').then((m) => m.JoinLinkComponent),
   },
   {
+    path: 'confirm/:code',
+    loadComponent: () =>
+      import('./features/guests/components/public-confirm/public-confirm').then(
+        (m) => m.PublicConfirmComponent,
+      ),
+  },
+  {
     path: 'account',
     loadComponent: () => import('./features/account/account').then((m) => m.AccountComponent),
     canActivate: [authGuard],
@@ -98,6 +105,14 @@ export const routes: Routes = [
           import('./features/wedding/components/wedding-people/wedding-people').then(
             (m) => m.WeddingPeopleComponent,
           ),
+      },
+      {
+        path: 'guests',
+        loadComponent: () =>
+          import('./features/guests/components/wedding-guests/wedding-guests').then(
+            (m) => m.WeddingGuestsComponent,
+          ),
+        canActivate: [weddingPermissionGuard('ViewGuests')],
       },
       {
         path: 'gallery',

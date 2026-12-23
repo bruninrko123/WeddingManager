@@ -1,0 +1,108 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div class="modal-dialog send-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">{{ 'guests.send.eyebrow' | t }}</p>
+        <h2>{{ 'guests.send.title' | t: { name: activeGroup().name } }}</h2>
+      </div>
+      <button class="icon-button" type="button" [attr.aria-label]="'common.closeDialog' | t" (click)="closed.emit()">×</button>
+    </div>
+
+    <div class="send-tabs">
+      <button
+        type="button"
+        class="send-tab"
+        [class.active]="templateKind() === 'invite'"
+        (click)="templateKind.set('invite')"
+      >
+        {{ 'guests.send.tabInvite' | t }}
+      </button>
+      <button
+        type="button"
+        class="send-tab"
+        [class.active]="templateKind() === 'reminder'"
+        (click)="templateKind.set('reminder')"
+      >
+        {{ 'guests.send.tabReminder' | t }}
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="notice" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <div class="wa-frame">
+      <div class="wa-bg">
+        <div class="wa-preview-card">
+          <div class="wa-preview-bar"></div>
+          <div class="wa-preview-body">
+            <strong>{{ 'guests.send.previewTitle' | t: { wedding: wedding.name } }}</strong>
+            <span>{{ 'guests.send.previewSubtitle' | t }}</span>
+            <span>{{ 'guests.send.privacyNote' | t }}</span>
+          </div>
+        </div>
+
+        <div class="wa-bubble">
+          @for (part of rendered().parts; track $index) {
+            @if (part.kind === 'token') {
+              <span class="wa-token-highlight">{{ part.text }}</span>
+            } @else if (part.kind === 'missing') {
+              <span class="wa-token-missing">{{ part.text }}</span>
+            } @else {
+              <span>{{ part.text }}</span>
+            }
+          }
+        </div>
+      </div>
+
+      @if (rendered().missingCustomFields.length > 0) {
+        <div class="missing-fill-box">
+          <strong>{{ 'guests.send.missingTitle' | t: { name: activeGroup().name } }}</strong>
+          <p>{{ 'guests.send.missingBody' | t }}</p>
+          <div class="missing-fill-fields">
+            @for (field of rendered().missingCustomFields; track field.id) {
+              <label class="missing-fill-row">
+                <span>{{ field.label }}</span>
+                <input
+                  type="text"
+                  [ngModel]="quickFillDraft()[field.key] ?? ''"
+                  (ngModelChange)="updateQuickFill(field.key, $event)"
+                  maxlength="200"
+                />
+              </label>
+            }
+          </div>
+          <button
+            class="button button-primary button-sm"
+            type="button"
+            [disabled]="isSavingDetails()"
+            (click)="saveQuickFillDetails()"
+          >
+            {{ (isSavingDetails() ? 'common.saving' : 'guests.send.saveDetailsBtn') | t }}
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (!activeGroup().phone) {
+      <p class="no-phone-hint">{{ 'guests.send.noPhoneHint' | t }}</p>
+    }
+
+    <div class="send-actions">
+      <button class="button button-primary" type="button" (click)="openWhatsAppAndMarkSent()">
+        {{ 'guests.send.openWhatsApp' | t }}
+      </button>
+      <button class="button button-ghost" type="button" (click)="copyMessage()">
+        {{ 'guests.send.copyMessage' | t }}
+      </button>
+      <button class="button button-ghost" type="button" (click)="copyLink()">
+        {{ 'guests.send.copyLink' | t }}
+      </button>
+      @if (canNativeShare) {
+        <button class="button button-ghost" type="button" (click)="shareNative()">
+          {{ 'guests.send.shareNative' | t }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

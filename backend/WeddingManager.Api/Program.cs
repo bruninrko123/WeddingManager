@@ -1,11 +1,14 @@
 using System.Diagnostics;
 using System.Text;
+using System.Threading.RateLimiting;
 using Amazon.Extensions.NETCore.Setup;
 using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -121,6 +124,8 @@ builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
 builder.Services.AddScoped<ISupplierDocumentRepository, SupplierDocumentRepository>();
 builder.Services.AddScoped<IWeddingImageRepository, WeddingImageRepository>();
 builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
+builder.Services.AddScoped<IGuestGroupRepository, GuestGroupRepository>();
+builder.Services.AddScoped<IGuestCustomFieldRepository, GuestCustomFieldRepository>();
 
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AccountService>();
@@ -133,7 +138,52 @@ builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<SupplierDocumentService>();
 builder.Services.AddScoped<WeddingImageService>();
 builder.Services.AddScoped<BudgetService>();
+builder.Services.AddScoped<GuestAttendanceService>();
 builder.Services.AddScoped<SocialPreviewService>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("PublicConfirm", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var httpContext = context.HttpContext;
+        httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        httpContext.Response.ContentType = "application/problem+json";
+
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Too Many Requests",
+            Detail = "Too many requests. Please wait a moment and try again.",
+            Instance = httpContext.Request.Path
+        };
+        problemDetails.Extensions["traceId"] = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+        problemDetails.Extensions["errorCode"] = "rate_limit_exceeded";
+
+        await httpContext.Response.WriteAsJsonAsync(
+            problemDetails,
+            options: null,
+            contentType: "application/problem+json",
+            cancellationToken: cancellationToken);
+    };
+});
 
 builder.Services.AddScoped<IRequestDiagnostics, RequestDiagnosticCollector>();
 builder.Services.AddSingleton<IApplicationErrorStore, ApplicationErrorStore>();
@@ -212,9 +262,13 @@ app.UseStatusCodePages(async statusCodeContext =>
     });
 });
 
+// Honor X-Forwarded-For / X-Forwarded-Proto from reverse proxies (e.g., Nginx) before rate limiting.
+app.UseForwardedHeaders();
+
 // CORS must run before authentication/authorization so preflight OPTIONS requests succeed.
 app.UseCors("AngularPolicy");
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -107,6 +107,157 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.ToTable("ExpenseInstallments");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.Guest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AgeGroup")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<int>("AttendanceStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("DietaryNotes")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid>("GuestGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPlusOne")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ResponseSource")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestGroupId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.ToTable("Guests");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.GuestCustomField", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DefaultValue")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("WeddingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WeddingId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("GuestCustomFields");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.GuestGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConfirmCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomValues")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("GuestNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("InviteSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastRespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Side")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("WeddingId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfirmCode")
+                        .IsUnique();
+
+                    b.HasIndex("WeddingId");
+
+                    b.ToTable("GuestGroups");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -271,12 +422,33 @@ namespace WeddingManager.Infraestructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AllowEditsBeforeDeadline")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("ConfirmDeadline")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("ConfirmEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ConfirmMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("DefaultLanguage")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasDefaultValue("en");
+
+                    b.Property<string>("DefaultPhoneCountryCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("InviteMessageTemplate")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<string>("Location")
                         .IsRequired()
@@ -288,6 +460,10 @@ namespace WeddingManager.Infraestructure.Migrations
 
                     b.Property<decimal?>("PlannedBudget")
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ReminderMessageTemplate")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<string>("ShareLinkCode")
                         .HasMaxLength(64)
@@ -628,6 +804,46 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("Expense");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.Guest", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.GuestGroup", "GuestGroup")
+                        .WithMany("Guests")
+                        .HasForeignKey("GuestGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WeddingManager.Domain.Entities.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("GuestGroup");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.GuestCustomField", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
+                        .WithMany("GuestCustomFields")
+                        .HasForeignKey("WeddingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wedding");
+                });
+
+            modelBuilder.Entity("WeddingManager.Domain.Entities.GuestGroup", b =>
+                {
+                    b.HasOne("WeddingManager.Domain.Entities.Wedding", "Wedding")
+                        .WithMany("GuestGroups")
+                        .HasForeignKey("WeddingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wedding");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.PasswordResetToken", b =>
                 {
                     b.HasOne("WeddingManager.Domain.Entities.User", "User")
@@ -779,6 +995,11 @@ namespace WeddingManager.Infraestructure.Migrations
                     b.Navigation("Installments");
                 });
 
+            modelBuilder.Entity("WeddingManager.Domain.Entities.GuestGroup", b =>
+                {
+                    b.Navigation("Guests");
+                });
+
             modelBuilder.Entity("WeddingManager.Domain.Entities.Supplier", b =>
                 {
                     b.Navigation("SupplierDocuments");
@@ -792,6 +1013,10 @@ namespace WeddingManager.Infraestructure.Migrations
             modelBuilder.Entity("WeddingManager.Domain.Entities.Wedding", b =>
                 {
                     b.Navigation("Expenses");
+
+                    b.Navigation("GuestCustomFields");
+
+                    b.Navigation("GuestGroups");
 
                     b.Navigation("JoinRequests");
 

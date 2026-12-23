@@ -21,4 +21,6 @@ public static class WeddingPolicies
     public const string ManageBudget = nameof(WeddingPermission.ManageBudget);
     public const string ManageMembers = nameof(WeddingPermission.ManageMembers);
     public const string AssignTasks = nameof(WeddingPermission.AssignTasks);
+    public const string ViewGuests = nameof(WeddingPermission.ViewGuests);
+    public const string ManageGuests = nameof(WeddingPermission.ManageGuests);
 }

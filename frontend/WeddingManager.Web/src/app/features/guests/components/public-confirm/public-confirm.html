@@ -1,0 +1,185 @@
+<div class="confirm-page">
+  <div class="confirm-shell">
+    <div class="confirm-topbar">
+      <span class="confirm-brand">{{ 'common.brand' | t }}</span>
+      <app-language-switcher variant="subtle"></app-language-switcher>
+    </div>
+
+    @if (viewState() === 'loading') {
+      <section class="confirm-card center-card" role="status">
+        <p>{{ 'confirm.loading' | t }}</p>
+      </section>
+    } @else if (viewState() === 'invalid') {
+      <section class="confirm-card center-card">
+        <h1>{{ 'confirm.invalidTitle' | t }}</h1>
+        <p class="muted">{{ errorMessage() || ('confirm.invalidBody' | t) }}</p>
+      </section>
+    } @else if (data(); as d) {
+      <section class="confirm-card">
+        <header class="wedding-hero">
+          <h1>{{ d.weddingName }}</h1>
+          <p class="wedding-meta">{{ formattedWeddingDate() }}@if (d.location) { · {{ d.location }} }</p>
+          @if (d.confirmDeadline) {
+            <span class="deadline-pill">{{ 'confirm.replyBy' | t: { date: formattedDeadline() } }}</span>
+          }
+          @if (d.confirmMessage) {
+            <p class="welcome-note">{{ d.confirmMessage }}</p>
+          }
+        </header>
+
+        @if (errorMessage()) {
+          <p class="notice" role="alert">{{ errorMessage() }}</p>
+        }
+
+        @if (viewState() === 'readonly') {
+          <div class="closed-banner">
+            <strong>{{ 'confirm.closedTitle' | t }}</strong>
+            @if (d.closedReason === 'deadline_passed') {
+              <p>{{ 'confirm.closedDeadline' | t: { date: formattedDeadline() } }}</p>
+            } @else if (d.closedReason === 'already_submitted') {
+              <p>{{ 'confirm.closedAlreadySubmitted' | t }}</p>
+            } @else {
+              <p>{{ 'confirm.closedDisabled' | t }}</p>
+            }
+          </div>
+
+          <div class="receipt-list">
+            @for (guest of draftGuests(); track guest.id) {
+              <div class="receipt-row">
+                <span>{{ guest.fullName || ('confirm.plusOneGuest' | t) }}</span>
+                <span
+                  class="guest-status-pill"
+                  [class.guest-status-confirmed]="guest.attendanceStatus === AttendanceStatus.Confirmed"
+                  [class.guest-status-pending]="guest.attendanceStatus === AttendanceStatus.Pending"
+                  [class.guest-status-declined]="guest.attendanceStatus === AttendanceStatus.Declined"
+                >
+                  {{ guest.attendanceStatus === AttendanceStatus.Confirmed ? ('confirm.going' | t) : guest.attendanceStatus === AttendanceStatus.Declined ? ('confirm.cantMakeIt' | t) : ('confirm.undecided' | t) }}
+                </span>
+              </div>
+            }
+          </div>
+        } @else if (viewState() === 'receipt') {
+          <div class="receipt-box">
+            <h2>{{ (hasPendingGuests() ? 'confirm.receiptPartialTitle' : 'confirm.receiptTitle') | t }}</h2>
+            <p class="muted">{{ 'confirm.receiptSubtitle' | t: { group: d.groupName } }}</p>
+
+            <div class="receipt-list">
+              @for (guest of draftGuests(); track guest.id) {
+                <div class="receipt-row">
+                  <span>{{ guest.fullName || ('confirm.plusOneGuest' | t) }}</span>
+                  <span
+                    class="guest-status-pill"
+                    [class.guest-status-confirmed]="guest.attendanceStatus === AttendanceStatus.Confirmed"
+                    [class.guest-status-pending]="guest.attendanceStatus === AttendanceStatus.Pending"
+                    [class.guest-status-declined]="guest.attendanceStatus === AttendanceStatus.Declined"
+                  >
+                    {{ guest.attendanceStatus === AttendanceStatus.Confirmed ? ('confirm.going' | t) : guest.attendanceStatus === AttendanceStatus.Declined ? ('confirm.cantMakeIt' | t) : ('confirm.undecided' | t) }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            @if (d.canEdit) {
+              <button class="button button-ghost" type="button" (click)="changeResponse()">
+                {{ 'confirm.changeResponse' | t }}
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="greeting-row">
+            <div>
+              <h2>{{ 'confirm.greeting' | t: { name: greetingName() } }}</h2>
+              <p class="muted">{{ 'confirm.subtitle' | t }}</p>
+            </div>
+            @if (draftGuests().length >= 2) {
+              <button class="button button-ghost button-sm" type="button" (click)="confirmAll()">
+                {{ 'confirm.confirmAll' | t }}
+              </button>
+            }
+          </div>
+
+          <div class="guest-cards">
+            @for (guest of draftGuests(); track guest.id) {
+              <div class="guest-item">
+                <div class="guest-item-top">
+                  <strong>{{ guest.fullName || ('confirm.plusOneGuest' | t) }}</strong>
+                  @if (guest.isPlusOne) {
+                    <span class="guest-status-pill guest-status-neutral">+1</span>
+                  }
+                </div>
+
+                <div class="choice-row">
+                  <button
+                    type="button"
+                    class="choice-btn"
+                    [class.going]="guest.attendanceStatus === AttendanceStatus.Confirmed"
+                    (click)="toggleGuestStatus(guest.id, AttendanceStatus.Confirmed)"
+                  >
+                    ✓ {{ 'confirm.going' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="choice-btn"
+                    [class.declined]="guest.attendanceStatus === AttendanceStatus.Declined"
+                    (click)="toggleGuestStatus(guest.id, AttendanceStatus.Declined)"
+                  >
+                    ✕ {{ 'confirm.cantMakeIt' | t }}
+                  </button>
+                </div>
+
+                @if (guest.isPlusOne && guest.attendanceStatus === AttendanceStatus.Confirmed) {
+                  <label class="inline-field">
+                    <span>{{ 'confirm.plusOneNameLabel' | t }}</span>
+                    <input
+                      type="text"
+                      [ngModel]="guest.fullName"
+                      (ngModelChange)="updateGuestName(guest.id, $event)"
+                      [placeholder]="'confirm.plusOneNamePlaceholder' | t"
+                      maxlength="150"
+                    />
+                  </label>
+                }
+
+                @if (guest.attendanceStatus !== AttendanceStatus.Declined) {
+                  @if (guest.showDietary) {
+                    <label class="inline-field">
+                      <span>{{ 'confirm.dietaryLabel' | t }}</span>
+                      <input
+                        type="text"
+                        [ngModel]="guest.dietaryNotes ?? ''"
+                        (ngModelChange)="updateDietaryNotes(guest.id, $event)"
+                        [placeholder]="'confirm.dietaryPlaceholder' | t"
+                        maxlength="300"
+                      />
+                    </label>
+                  } @else {
+                    <button type="button" class="dietary-toggle" (click)="openDietary(guest.id)">
+                      {{ 'confirm.addDietaryToggle' | t }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </div>
+
+          <label class="inline-field">
+            <span>{{ 'confirm.noteLabel' | t }}</span>
+            <textarea
+              rows="3"
+              [ngModel]="guestNote()"
+              (ngModelChange)="guestNote.set($event)"
+              [placeholder]="'confirm.notePlaceholder' | t"
+              maxlength="1000"
+            ></textarea>
+          </label>
+
+          <p class="partial-hint">{{ 'confirm.partialHint' | t }}</p>
+
+          <button class="button button-primary submit-btn" type="button" [disabled]="isSubmitting()" (click)="saveResponse()">
+            {{ (isSubmitting() ? 'confirm.savingResponse' : 'confirm.saveResponse') | t }}
+          </button>
+        }
+      </section>
+    }
+  </div>
+</div>

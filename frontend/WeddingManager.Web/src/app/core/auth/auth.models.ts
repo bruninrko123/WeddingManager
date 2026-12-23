@@ -23,7 +23,9 @@ export type WeddingPermission =
   | 'ManageImages'
   | 'ManageBudget'
   | 'ManageMembers'
-  | 'AssignTasks';
+  | 'AssignTasks'
+  | 'ViewGuests'
+  | 'ManageGuests';
 
 /** Authenticated user profile returned by `/api/auth/*` and `/api/account/*`. */
 export interface AuthUser {

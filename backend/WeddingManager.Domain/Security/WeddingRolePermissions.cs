@@ -26,7 +26,9 @@ public static class WeddingRolePermissions
                 WeddingPermission.UploadImages,
                 WeddingPermission.ManageImages,
                 WeddingPermission.ManageBudget,
-                WeddingPermission.ManageMembers
+                WeddingPermission.ManageMembers,
+                WeddingPermission.ViewGuests,
+                WeddingPermission.ManageGuests
             },
             [WeddingRole.Partner] = new HashSet<WeddingPermission>
             {
@@ -42,7 +44,9 @@ public static class WeddingRolePermissions
                 WeddingPermission.UploadImages,
                 WeddingPermission.ManageImages,
                 WeddingPermission.ManageBudget,
-                WeddingPermission.ManageMembers
+                WeddingPermission.ManageMembers,
+                WeddingPermission.ViewGuests,
+                WeddingPermission.ManageGuests
             },
             [WeddingRole.Planner] = new HashSet<WeddingPermission>
             {
@@ -56,16 +60,19 @@ public static class WeddingRolePermissions
                 WeddingPermission.ManageSupplierDocuments,
                 WeddingPermission.UploadImages,
                 WeddingPermission.ManageImages,
-                WeddingPermission.ManageBudget
+                WeddingPermission.ManageBudget,
+                WeddingPermission.ViewGuests,
+                WeddingPermission.ManageGuests
             },
-            // Members can collaborate on tasks, view suppliers, and upload photos,
-            // but cannot view confidential supplier documents, delete tasks, or access the budget.
+            // Members can collaborate on tasks, view suppliers, upload photos, and view guests (read-only),
+            // but cannot view confidential supplier documents, delete tasks, access the budget, or manage guests.
             [WeddingRole.Member] = new HashSet<WeddingPermission>
             {
                 WeddingPermission.ViewWedding,
                 WeddingPermission.ManageTasks,
                 WeddingPermission.ViewSuppliers,
-                WeddingPermission.UploadImages
+                WeddingPermission.UploadImages,
+                WeddingPermission.ViewGuests
             }
         };
 

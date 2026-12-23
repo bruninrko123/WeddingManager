@@ -20,6 +20,8 @@ const ROLE_PERMISSIONS: Record<WeddingRole, ReadonlySet<WeddingPermission>> = {
     'ManageImages',
     'ManageBudget',
     'ManageMembers',
+    'ViewGuests',
+    'ManageGuests',
   ]),
   [WeddingRole.Partner]: new Set<WeddingPermission>([
     'ViewWedding',
@@ -35,6 +37,8 @@ const ROLE_PERMISSIONS: Record<WeddingRole, ReadonlySet<WeddingPermission>> = {
     'ManageImages',
     'ManageBudget',
     'ManageMembers',
+    'ViewGuests',
+    'ManageGuests',
   ]),
   [WeddingRole.Planner]: new Set<WeddingPermission>([
     'ViewWedding',
@@ -48,12 +52,15 @@ const ROLE_PERMISSIONS: Record<WeddingRole, ReadonlySet<WeddingPermission>> = {
     'UploadImages',
     'ManageImages',
     'ManageBudget',
+    'ViewGuests',
+    'ManageGuests',
   ]),
   [WeddingRole.Member]: new Set<WeddingPermission>([
     'ViewWedding',
     'ManageTasks',
     'ViewSuppliers',
     'UploadImages',
+    'ViewGuests',
   ]),
 };
 

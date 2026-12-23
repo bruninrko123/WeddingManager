@@ -18,17 +18,20 @@ public class SocialPreviewService
 
     private readonly WeddingJoinLinkService _joinLinkService;
     private readonly IWeddingInvitationRepository _invitationRepository;
+    private readonly IGuestGroupRepository _guestGroupRepository;
     private readonly IUserRepository _userRepository;
     private readonly AppSettings _appSettings;
 
     public SocialPreviewService(
         WeddingJoinLinkService joinLinkService,
         IWeddingInvitationRepository invitationRepository,
+        IGuestGroupRepository guestGroupRepository,
         IUserRepository userRepository,
         AppSettings appSettings)
     {
         _joinLinkService = joinLinkService;
         _invitationRepository = invitationRepository;
+        _guestGroupRepository = guestGroupRepository;
         _userRepository = userRepository;
         _appSettings = appSettings;
     }
@@ -141,6 +144,66 @@ public class SocialPreviewService
             title,
             description,
             $"{frontendUrl}/invite",
+            frontendUrl,
+            includeNoIndex: true);
+    }
+
+    /// <summary>
+    /// Builds a privacy-safe, localized Open Graph HTML document for a personal <c>/confirm/:code</c> link.
+    /// Never leaks group name, contact name, guest names, phone, email, or attendance statuses.
+    /// </summary>
+    public async Task<string> BuildConfirmPreviewAsync(
+        string? code,
+        string? explicitLang,
+        string? acceptLanguageHeader)
+    {
+        var frontendUrl = _appSettings.GetNormalizedFrontendUrl();
+        var acceptLang = ParseAcceptLanguage(acceptLanguageHeader);
+
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            var trimmedCode = code.Trim();
+            var group = await _guestGroupRepository.GetByConfirmCodeAsync(trimmedCode);
+            if (group?.Wedding is not null)
+            {
+                var language = ResolveLanguage(explicitLang, group.Wedding.DefaultLanguage, acceptLang);
+                var (title, description) = language switch
+                {
+                    SupportedLanguages.PortugueseBrazil => (
+                        $"Confirmar presença — {group.Wedding.Name}",
+                        "Abra seu link pessoal para confirmar quem poderá comparecer."),
+                    SupportedLanguages.Spanish => (
+                        $"Confirmar asistencia — {group.Wedding.Name}",
+                        "Abre tu enlace personal para confirmar quién asistirá."),
+                    _ => (
+                        $"Confirm attendance — {group.Wedding.Name}",
+                        "Open your personal link to confirm who is attending.")
+                };
+
+                var pageUrl = $"{frontendUrl}/confirm/{Uri.EscapeDataString(trimmedCode)}";
+                return BuildHtmlDocument(language, title, description, pageUrl, frontendUrl, includeNoIndex: true);
+            }
+        }
+
+        var fallbackLanguage = ResolveLanguage(explicitLang, acceptLang);
+        var (fallbackTitle, fallbackDescription) = fallbackLanguage switch
+        {
+            SupportedLanguages.PortugueseBrazil => (
+                "Convite de Casamento — WedPilot",
+                "Abra seu link pessoal para confirmar sua presença."),
+            SupportedLanguages.Spanish => (
+                "Invitación de Boda — WedPilot",
+                "Abre tu enlace personal para confirmar tu asistencia."),
+            _ => (
+                "Wedding Invitation — WedPilot",
+                "Open your personal link to confirm your attendance.")
+        };
+
+        return BuildHtmlDocument(
+            fallbackLanguage,
+            fallbackTitle,
+            fallbackDescription,
+            $"{frontendUrl}/",
             frontendUrl,
             includeNoIndex: true);
     }

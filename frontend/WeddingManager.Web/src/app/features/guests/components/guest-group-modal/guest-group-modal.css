@@ -1,0 +1,165 @@
+.guest-modal {
+  width: min(680px, 100%);
+  max-height: min(90vh, 860px);
+  overflow-y: auto;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-head h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-serif, 'DM Serif Display', serif);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.group-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field input,
+.guest-name-input,
+.guest-age-select,
+.guest-dietary-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.modal-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-section h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.section-head-inline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-actions-inline,
+.footer-btns,
+.inline-delete-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.guest-rows-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guest-edit-row {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-edit-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guest-name-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.guest-age-select {
+  width: 112px;
+  flex-shrink: 0;
+}
+
+.guest-dietary-input {
+  min-height: 32px;
+  font-size: 12.5px;
+}
+
+.modal-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.inline-delete-confirm span {
+  font-size: 12.5px;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .span-2 {
+    grid-column: span 1;
+  }
+
+  .guest-edit-main {
+    flex-wrap: wrap;
+  }
+
+  .guest-age-select {
+    width: auto;
+    flex: 1;
+  }
+}

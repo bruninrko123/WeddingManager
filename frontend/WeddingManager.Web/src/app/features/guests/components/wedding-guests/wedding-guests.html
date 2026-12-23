@@ -1,0 +1,397 @@
+@if (showMessagesEditor() && settings(); as s) {
+  <app-message-template-editor
+    [weddingId]="weddingId()"
+    [wedding]="weddingContextInfo()"
+    [settings]="s"
+    [groups]="groups()"
+    [customFields]="customFields()"
+    [canManage]="canManageGuests()"
+    (back)="showMessagesEditor.set(false)"
+    (settingsSaved)="onSettingsSaved($event)"
+    (customFieldsChanged)="onCustomFieldsChanged($event)"
+    (groupUpdated)="onGroupUpdatedSilently($event)"
+    (toast)="showToast($event.message, $event.tone ?? 'default')"
+  ></app-message-template-editor>
+} @else {
+  <section class="guests-page">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">{{ 'guests.eyebrow' | t }}</p>
+        <h1>{{ 'guests.title' | t }}</h1>
+        <p class="page-subtitle">{{ 'guests.subtitle' | t }}</p>
+      </div>
+      <div class="head-actions">
+        <button class="button button-ghost" type="button" [disabled]="!settings()" (click)="showMessagesEditor.set(true)">
+          {{ 'guests.inviteMessagesBtn' | t }}
+        </button>
+        @if (canManageGuests()) {
+          <button class="button button-primary" type="button" (click)="openCreateGroup()">
+            {{ 'guests.addGroupBtn' | t }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (!canManageGuests()) {
+      <p class="readonly-banner">{{ 'guests.readonlyNotice' | t }}</p>
+    }
+
+    @if (errorMessage()) {
+      <p class="notice" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <section class="kpi-strip">
+      <article class="kpi-card">
+        <span class="kpi-label">{{ 'guests.kpiInvited' | t }}</span>
+        <strong>{{ summary().invitedCount }}</strong>
+        <small>{{ 'guests.kpiSentProgress' | t: { sent: summary().sentGroups, total: summary().totalGroups } }}</small>
+      </article>
+      <article class="kpi-card kpi-sage">
+        <span class="kpi-label">{{ 'guests.kpiConfirmed' | t }}</span>
+        <strong>{{ summary().confirmedCount }}</strong>
+        <small>{{ 'guests.kpiAgeBreakdown' | t: { adults: summary().confirmedAdults, children: summary().confirmedChildren, infants: summary().confirmedInfants } }}</small>
+      </article>
+      <article class="kpi-card kpi-amber">
+        <span class="kpi-label">{{ 'guests.kpiPending' | t }}</span>
+        <strong>{{ summary().pendingCount }}</strong>
+        <small>{{ 'guests.kpiDietaryCount' | t: { count: summary().dietaryNotesCount } }}</small>
+      </article>
+      <article class="kpi-card kpi-danger">
+        <span class="kpi-label">{{ 'guests.kpiDeclined' | t }}</span>
+        <strong>{{ summary().declinedCount }}</strong>
+        <small>&nbsp;</small>
+      </article>
+    </section>
+
+    <div class="toolbar">
+      <div class="search-input-wrap">
+        <svg class="search-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="search"
+          class="search-input-with-icon"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          [placeholder]="'guests.searchPlaceholder' | t"
+        />
+      </div>
+
+      <div class="toolbar-right">
+        <div class="filter-popover-wrap">
+          <button
+            type="button"
+            class="filter-trigger"
+            [class.has-active]="activeFilterCount() > 0"
+            (click)="showFilterPopover.set(!showFilterPopover())"
+          >
+            <span>{{ 'guests.filtersBtn' | t }}</span>
+            @if (activeFilterCount() > 0) {
+              <span class="filter-count-badge">{{ activeFilterCount() }}</span>
+            }
+          </button>
+
+          @if (showFilterPopover()) {
+            <div class="filter-popover" (click)="$event.stopPropagation()">
+              <div class="filter-popover-section">
+                <p class="filter-popover-label">{{ 'guests.filterStatusLabel' | t }}</p>
+                <select class="filter-popover-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+                  <option value="all">{{ 'guests.filterAll' | t }}</option>
+                  <option value="confirmed">{{ 'guests.kpiConfirmed' | t }}</option>
+                  <option value="pending">{{ 'guests.kpiPending' | t }}</option>
+                  <option value="declined">{{ 'guests.kpiDeclined' | t }}</option>
+                </select>
+              </div>
+
+              <div class="filter-popover-section">
+                <p class="filter-popover-label">{{ 'guests.filterDeliveryLabel' | t }}</p>
+                <select class="filter-popover-select" [ngModel]="deliveryFilter()" (ngModelChange)="deliveryFilter.set($event)">
+                  <option value="all">{{ 'guests.filterAll' | t }}</option>
+                  <option value="sent">{{ 'guests.filterSent' | t }}</option>
+                  <option value="not_sent">{{ 'guests.filterNotSent' | t }}</option>
+                </select>
+              </div>
+
+              @if (availableSides().length > 0) {
+                <div class="filter-popover-section">
+                  <p class="filter-popover-label">{{ 'guests.filterSideLabel' | t }}</p>
+                  <select class="filter-popover-select" [ngModel]="sideFilter()" (ngModelChange)="sideFilter.set($event)">
+                    <option value="all">{{ 'guests.filterAnySide' | t }}</option>
+                    @for (side of availableSides(); track side) {
+                      <option [value]="side">{{ side }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              <label class="dietary-check">
+                <input type="checkbox" [ngModel]="dietaryOnly()" (ngModelChange)="dietaryOnly.set($event)" />
+                <span>{{ 'guests.filterDietaryOnly' | t }}</span>
+              </label>
+
+              <div class="filter-popover-footer">
+                <button type="button" class="filter-popover-clear" [disabled]="activeFilterCount() === 0" (click)="clearFilters()">
+                  {{ 'guests.filterClear' | t }}
+                </button>
+                <button type="button" class="button button-primary button-sm" (click)="showFilterPopover.set(false)">
+                  {{ 'guests.filterApply' | t }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (filteredGroups().length > 0) {
+          <button type="button" class="archive-ghost-btn" (click)="toggleExpandAll()">
+            {{ (allExpanded() ? 'guests.collapseAll' : 'guests.expandAll') | t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (activeFilterCount() > 0) {
+      <div class="active-filter-chips">
+        @if (statusFilter() !== 'all') {
+          <button type="button" class="filter-chip" (click)="statusFilter.set('all')">
+            <span>{{ statusFilter() === 'confirmed' ? ('guests.kpiConfirmed' | t) : statusFilter() === 'pending' ? ('guests.kpiPending' | t) : ('guests.kpiDeclined' | t) }}</span>
+            <span class="filter-chip-x">×</span>
+          </button>
+        }
+        @if (deliveryFilter() !== 'all') {
+          <button type="button" class="filter-chip" (click)="deliveryFilter.set('all')">
+            <span>{{ (deliveryFilter() === 'sent' ? 'guests.filterSent' : 'guests.filterNotSent') | t }}</span>
+            <span class="filter-chip-x">×</span>
+          </button>
+        }
+        @if (sideFilter() !== 'all') {
+          <button type="button" class="filter-chip" (click)="sideFilter.set('all')">
+            <span>{{ sideFilter() }}</span>
+            <span class="filter-chip-x">×</span>
+          </button>
+        }
+        @if (dietaryOnly()) {
+          <button type="button" class="filter-chip" (click)="dietaryOnly.set(false)">
+            <span>{{ 'guests.filterDietaryOnly' | t }}</span>
+            <span class="filter-chip-x">×</span>
+          </button>
+        }
+        <button type="button" class="filter-clear-all" (click)="clearFilters()">
+          {{ 'guests.filterClear' | t }}
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status">{{ 'common.loading' | t }}</div>
+    } @else if (groups().length === 0) {
+      <div class="empty-card">
+        <h3>{{ 'guests.emptyTitle' | t }}</h3>
+        <p>{{ 'guests.emptyBody' | t }}</p>
+        @if (canManageGuests()) {
+          <button class="button button-primary" type="button" (click)="openCreateGroup()">
+            {{ 'guests.addGroupBtn' | t }}
+          </button>
+        }
+      </div>
+    } @else if (filteredGroups().length === 0) {
+      <div class="empty-card">
+        <h3>{{ 'guests.emptyFilteredTitle' | t }}</h3>
+        <p>{{ 'guests.emptyFilteredBody' | t }}</p>
+        <button class="button button-ghost" type="button" (click)="clearFilters()">
+          {{ 'guests.filterClear' | t }}
+        </button>
+      </div>
+    } @else {
+      <div class="group-list">
+        @for (group of filteredGroups(); track group.id) {
+          @let badge = getGroupStatusBadge(group);
+          <article class="group-row-card">
+            <div class="group-row-head">
+              <button type="button" class="group-toggle" (click)="toggleGroupExpand(group.id)">
+                <span class="chevron">{{ expandedGroupIds().has(group.id) ? '▾' : '▸' }}</span>
+                <div class="group-title-col">
+                  <div class="title-line">
+                    <strong>{{ group.name }}</strong>
+                    <span class="guest-status-pill" [class]="badge.cssClass">{{ badge.label }}</span>
+                    <span class="guest-status-pill" [class.guest-status-confirmed]="!!group.inviteSentAt" [class.guest-status-neutral]="!group.inviteSentAt">
+                      @if (group.inviteSentAt) {
+                        {{ 'guests.deliverySent' | t: { date: (group.inviteSentAt | lDate: 'shortDate') } }}
+                      } @else {
+                        {{ 'guests.deliveryNotSent' | t }}
+                      }
+                    </span>
+                    @if (hasMissingDetail(group)) {
+                      <span class="guest-status-pill guest-status-pending">{{ 'guests.missingDetailPill' | t }}</span>
+                    }
+                  </div>
+                  <div class="meta-line">
+                    <span>{{ group.guests.length === 1 ? ('guests.guestCountOne' | t) : ('guests.guestCountMany' | t: { count: group.guests.length }) }}</span>
+                    @if (group.side) { <span>· {{ group.side }}</span> }
+                    @if (group.phone) { <span>· {{ group.phone }}</span> }
+                    @for (entry of getFilledCustomEntries(group); track entry.label) {
+                      <span class="guest-detail-pill">{{ entry.label }}: {{ entry.value }}</span>
+                    }
+                  </div>
+                </div>
+              </button>
+
+              <div class="row-actions">
+                @if (canManageGuests() && settings()) {
+                  <button class="button button-primary button-sm" type="button" (click)="sendingGroup.set(group)">
+                    {{ 'guests.sendWhatsAppBtn' | t }}
+                  </button>
+                }
+                <a class="button button-ghost button-sm" [href]="previewLinkUrl(group)" target="_blank" rel="noopener">
+                  {{ 'guests.previewLinkBtn' | t }}
+                </a>
+                @if (canManageGuests()) {
+                  <button class="button button-ghost button-sm" type="button" (click)="openEditGroup(group)">
+                    {{ 'common.edit' | t }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (expandedGroupIds().has(group.id)) {
+              <div class="group-body">
+                @if (group.guestNote) {
+                  <div class="family-note">
+                    <strong>{{ 'guests.familyNoteLabel' | t }}:</strong>
+                    <span>{{ group.guestNote }}</span>
+                  </div>
+                }
+
+                @if (canManageGuests()) {
+                  <div class="group-utility-bar">
+                    <button type="button" class="button button-ghost button-sm" (click)="toggleInviteSent(group)">
+                      {{ (group.inviteSentAt ? 'guests.markNotSentBtn' : 'guests.markSentBtn') | t }}
+                    </button>
+                    @if (rotatingConfirmGroupId() === group.id) {
+                      <span class="rotate-prompt">{{ 'guests.replaceLinkConfirm' | t: { name: group.name } }}</span>
+                      <button type="button" class="button button-danger button-sm" (click)="rotateLink(group)">
+                        {{ 'guests.replaceLinkBtn' | t }}
+                      </button>
+                      <button type="button" class="button button-ghost button-sm" (click)="rotatingConfirmGroupId.set(null)">
+                        {{ 'common.cancel' | t }}
+                      </button>
+                    } @else {
+                      <button type="button" class="button button-ghost button-sm" (click)="rotatingConfirmGroupId.set(group.id)">
+                        {{ 'guests.replaceLinkBtn' | t }}
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="guest-people-list">
+                  @for (person of group.guests; track person.id) {
+                    <div class="guest-person-row">
+                      <div class="person-info">
+                        <div class="person-name-line">
+                          <strong>{{ person.fullName || ('guests.unnamedPlusOne' | t) }}</strong>
+                          <span class="guest-status-pill guest-status-neutral">{{ getAgeLabel(person.ageGroup) }}</span>
+                          @if (person.isPlusOne) {
+                            <span class="guest-status-pill guest-status-neutral">{{ 'guests.plusOneBadge' | t }}</span>
+                          }
+                          @if (person.dietaryNotes) {
+                            <span class="guest-status-pill guest-status-pending">{{ person.dietaryNotes }}</span>
+                          }
+                        </div>
+                        @if (person.respondedAt) {
+                          <small class="provenance">
+                            @if (person.responseSource === ResponseSource.GuestLink) {
+                              {{ 'guests.sourceGuestLink' | t: { date: (person.respondedAt | lDate: 'short') } }}
+                            } @else if (person.updatedByUserName) {
+                              {{ 'guests.sourceManualBy' | t: { name: person.updatedByUserName, date: (person.respondedAt | lDate: 'short') } }}
+                            } @else {
+                              {{ 'guests.sourceManual' | t: { date: (person.respondedAt | lDate: 'short') } }}
+                            }
+                          </small>
+                        }
+                      </div>
+
+                      @if (canManageGuests()) {
+                        <div class="status-toggle-group">
+                          <button
+                            type="button"
+                            class="status-mini"
+                            [class.active-going]="person.attendanceStatus === AttendanceStatus.Confirmed"
+                            (click)="setGuestStatus(group, person, AttendanceStatus.Confirmed)"
+                          >
+                            {{ 'guests.guestActionGoing' | t }}
+                          </button>
+                          <button
+                            type="button"
+                            class="status-mini"
+                            [class.active-pending]="person.attendanceStatus === AttendanceStatus.Pending"
+                            (click)="setGuestStatus(group, person, AttendanceStatus.Pending)"
+                          >
+                            {{ 'guests.guestActionPending' | t }}
+                          </button>
+                          <button
+                            type="button"
+                            class="status-mini"
+                            [class.active-declined]="person.attendanceStatus === AttendanceStatus.Declined"
+                            (click)="setGuestStatus(group, person, AttendanceStatus.Declined)"
+                          >
+                            {{ 'guests.guestActionDeclined' | t }}
+                          </button>
+                        </div>
+                      } @else {
+                        <span
+                          class="guest-status-pill"
+                          [class.guest-status-confirmed]="person.attendanceStatus === AttendanceStatus.Confirmed"
+                          [class.guest-status-pending]="person.attendanceStatus === AttendanceStatus.Pending"
+                          [class.guest-status-declined]="person.attendanceStatus === AttendanceStatus.Declined"
+                        >
+                          {{ person.attendanceStatus === AttendanceStatus.Confirmed ? ('guests.guestActionGoing' | t) : person.attendanceStatus === AttendanceStatus.Declined ? ('guests.guestActionDeclined' | t) : ('guests.guestActionPending' | t) }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (showGroupModal()) {
+  <app-guest-group-modal
+    [weddingId]="weddingId()"
+    [group]="editingGroup()"
+    [customFields]="customFields()"
+    (closed)="showGroupModal.set(false)"
+    (saved)="onGroupSaved($event)"
+    (deleted)="onGroupDeleted($event)"
+  ></app-guest-group-modal>
+}
+
+@if (sendingGroup(); as grp) {
+  @if (settings(); as s) {
+    <app-send-invite-modal
+      [weddingId]="weddingId()"
+      [wedding]="weddingContextInfo()"
+      [group]="grp"
+      [settings]="s"
+      [customFields]="customFields()"
+      (closed)="sendingGroup.set(null)"
+      (groupUpdated)="onGroupUpdatedSilently($event)"
+      (toast)="showToast($event, 'sage')"
+    ></app-send-invite-modal>
+  }
+}
+
+@if (toastState(); as toast) {
+  <div
+    class="guest-toast"
+    [class.guest-toast-sage]="toast.tone === 'sage'"
+    [class.guest-toast-amber]="toast.tone === 'amber'"
+    role="status"
+  >
+    {{ toast.message }}
+  </div>
+}

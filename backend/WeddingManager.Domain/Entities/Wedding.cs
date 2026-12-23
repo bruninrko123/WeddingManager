@@ -19,6 +19,14 @@ namespace WeddingManager.Domain.Entities
         public bool ShareLinkEnabled { get; set; }
         public DateTime? ShareLinkUpdatedAt { get; set; }
 
+        public bool ConfirmEnabled { get; set; } = true;
+        public DateOnly? ConfirmDeadline { get; set; }
+        public string? ConfirmMessage { get; set; }
+        public bool AllowEditsBeforeDeadline { get; set; } = true;
+        public string? DefaultPhoneCountryCode { get; set; }
+        public string? InviteMessageTemplate { get; set; }
+        public string? ReminderMessageTemplate { get; set; }
+
 
         //Collection for WeddingTasks
         public ICollection<WeddingTask> WeddingTasks { get; set; } = new List<WeddingTask>();
@@ -30,6 +38,10 @@ namespace WeddingManager.Domain.Entities
         public ICollection<Expense> Expenses { get; set; } = new List<Expense>();
 
         public ICollection<WeddingJoinRequest> JoinRequests { get; set; } = new List<WeddingJoinRequest>();
+
+        public ICollection<GuestGroup> GuestGroups { get; set; } = new List<GuestGroup>();
+
+        public ICollection<GuestCustomField> GuestCustomFields { get; set; } = new List<GuestCustomField>();
 
     }
 }

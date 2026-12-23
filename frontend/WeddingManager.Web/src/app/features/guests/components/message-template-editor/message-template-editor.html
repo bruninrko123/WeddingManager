@@ -1,0 +1,300 @@
+<section class="editor-shell">
+  <header class="editor-head">
+    <div>
+      <h2>{{ 'guestsEditor.title' | t }}</h2>
+      <p>{{ 'guestsEditor.subtitle' | t }}</p>
+    </div>
+    <div class="head-btns">
+      <button class="button button-ghost" type="button" (click)="back.emit()">
+        {{ 'guests.backToGuests' | t }}
+      </button>
+      @if (canManage) {
+        <button class="button button-primary" type="button" [disabled]="isSaving()" (click)="saveAll()">
+          {{ (isSaving() ? 'common.saving' : 'guestsEditor.saveTemplateBtn') | t }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="notice" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div class="tab-bar" role="tablist">
+    <button type="button" role="tab" [class.active]="activeTab() === 'invite'" (click)="switchTab('invite')">
+      {{ 'guestsEditor.tabInvite' | t }}
+    </button>
+    <button type="button" role="tab" [class.active]="activeTab() === 'reminder'" (click)="switchTab('reminder')">
+      {{ 'guestsEditor.tabReminder' | t }}
+    </button>
+    <button type="button" role="tab" [class.active]="activeTab() === 'settings'" (click)="switchTab('settings')">
+      {{ 'guestsEditor.tabSettings' | t }}
+    </button>
+  </div>
+
+  @if (activeTab() === 'settings') {
+    <div class="settings-card">
+      <label class="toggle-row">
+        <input type="checkbox" [(ngModel)]="confirmEnabled" [disabled]="!canManage" />
+        <span>
+          <strong>{{ 'guestsEditor.settingsEnabled' | t }}</strong>
+          <small>{{ 'guestsEditor.settingsEnabledHint' | t }}</small>
+        </span>
+      </label>
+
+      <label class="toggle-row">
+        <input type="checkbox" [(ngModel)]="allowEditsBeforeDeadline" [disabled]="!canManage" />
+        <span>
+          <strong>{{ 'guestsEditor.settingsAllowEdits' | t }}</strong>
+          <small>{{ 'guestsEditor.settingsAllowEditsHint' | t }}</small>
+        </span>
+      </label>
+
+      <div class="settings-grid">
+        <label class="field">
+          <span>{{ 'guestsEditor.settingsDeadline' | t }}</span>
+          <input type="date" [(ngModel)]="confirmDeadline" [disabled]="!canManage" />
+          <small>{{ 'guestsEditor.settingsDeadlineHint' | t }}</small>
+        </label>
+
+        <label class="field">
+          <span>{{ 'guestsEditor.settingsCountryCode' | t }}</span>
+          <input type="text" [(ngModel)]="defaultPhoneCountryCode" [disabled]="!canManage" placeholder="55 / 34 / 1" maxlength="8" />
+          <small>{{ 'guestsEditor.settingsCountryCodeHint' | t: { code: settings.effectivePhoneCountryCode } }}</small>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>{{ 'guestsEditor.settingsWelcome' | t }}</span>
+        <textarea
+          rows="3"
+          [(ngModel)]="confirmMessage"
+          [disabled]="!canManage"
+          [placeholder]="'guestsEditor.settingsWelcomePlaceholder' | t"
+          maxlength="500"
+        ></textarea>
+      </label>
+    </div>
+  } @else {
+    <div class="editor-grid">
+      <div class="editor-card">
+        <div class="editor-card-head">
+          <strong>{{ (activeTab() === 'reminder' ? 'guestsEditor.messageHeadingReminder' : 'guestsEditor.messageHeadingInvite') | t }}</strong>
+          @if (canManage) {
+            <button class="reset-link" type="button" (click)="resetToDefault()">
+              {{ 'guestsEditor.resetDefault' | t: { lang: settings.defaultLanguage } }}
+            </button>
+          }
+        </div>
+
+        <div class="chip-section">
+          <div class="chip-head">
+            <span>{{ 'guestsEditor.smartDetailsTitle' | t }}</span>
+            <small>{{ 'guestsEditor.smartDetailsHint' | t }}</small>
+          </div>
+          <div class="chip-list">
+            @for (field of builtInFields; track field.key) {
+              <button
+                type="button"
+                class="chip-btn chip-builtin"
+                [attr.draggable]="canManage ? 'true' : null"
+                [disabled]="!canManage"
+                (dragstart)="onChipDragStart($event, field.key, false)"
+                (dragend)="onChipDragEnd()"
+                (click)="insertTokenFromToolbar(field.key, false)"
+              >
+                + {{ field.labelKey | t }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="chip-section">
+          <div class="chip-head">
+            <span class="sage-label">{{ 'guestsEditor.customDetailsTitle' | t }}</span>
+            @if (canManage) {
+              <button type="button" class="reset-link sage-label" (click)="showNewCustomForm.set(!showNewCustomForm())">
+                {{ 'guestsEditor.newCustomBtn' | t }}
+              </button>
+            }
+          </div>
+
+          <div class="chip-list">
+            @for (field of customFields; track field.id) {
+              <div class="custom-chip-wrap">
+                <button
+                  type="button"
+                  class="chip-btn chip-custom"
+                  [attr.draggable]="canManage ? 'true' : null"
+                  [disabled]="!canManage"
+                  (dragstart)="onChipDragStart($event, field.key, true)"
+                  (dragend)="onChipDragEnd()"
+                  (click)="insertTokenFromToolbar(field.key, true)"
+                >
+                  + {{ field.label }}
+                </button>
+                @if (canManage) {
+                  <button
+                    type="button"
+                    class="custom-chip-x"
+                    [attr.aria-label]="'guestsEditor.deleteCustomAria' | t: { label: field.label }"
+                    (click)="pendingDeleteFieldId.set(field.id)"
+                  >
+                    ×
+                  </button>
+                }
+              </div>
+              @if (pendingDeleteFieldId() === field.id) {
+                <div class="inline-field-confirm">
+                  <span>{{ 'guestsEditor.deleteCustomConfirm' | t: { label: field.label } }}</span>
+                  <button type="button" class="button button-danger button-sm" (click)="deleteCustomField(field)">
+                    {{ 'common.remove' | t }}
+                  </button>
+                  <button type="button" class="button button-ghost button-sm" (click)="pendingDeleteFieldId.set(null)">
+                    {{ 'common.cancel' | t }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+
+          @if (showNewCustomForm()) {
+            <div class="new-custom-box">
+              <strong>{{ 'guestsEditor.newCustomTitle' | t }}</strong>
+              <div class="settings-grid">
+                <label class="field">
+                  <span>{{ 'guestsEditor.newCustomName' | t }}</span>
+                  <input
+                    type="text"
+                    [ngModel]="newCustomLabel()"
+                    (ngModelChange)="newCustomLabel.set($event)"
+                    [placeholder]="'guestsEditor.newCustomNamePlaceholder' | t"
+                    maxlength="60"
+                  />
+                </label>
+                <label class="field">
+                  <span>{{ 'guestsEditor.newCustomDefault' | t }}</span>
+                  <input
+                    type="text"
+                    [ngModel]="newCustomDefault()"
+                    (ngModelChange)="newCustomDefault.set($event)"
+                    [placeholder]="'guestsEditor.newCustomDefaultPlaceholder' | t"
+                    maxlength="200"
+                  />
+                </label>
+              </div>
+              <small>{{ 'guestsEditor.newCustomHelper' | t }}</small>
+              <div class="head-btns">
+                <button type="button" class="button button-primary button-sm" [disabled]="isCreatingField() || !newCustomLabel().trim()" (click)="createCustomField()">
+                  {{ 'guestsEditor.newCustomSave' | t }}
+                </button>
+                <button type="button" class="button button-ghost button-sm" (click)="showNewCustomForm.set(false)">
+                  {{ 'common.cancel' | t }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="chip-section">
+          <div class="chip-head">
+            <span>{{ 'guestsEditor.editorDragHint' | t }}</span>
+          </div>
+          <div #editorWrap class="wp-editor-wrap">
+            <div
+              #pillEditor
+              class="wp-msg-editor"
+              [attr.contenteditable]="canManage ? 'true' : 'false'"
+              spellcheck="true"
+              [attr.data-placeholder]="'guestsEditor.editorPlaceholder' | t"
+              (input)="onEditorInput()"
+              (keyup)="onEditorSelectionEvent()"
+              (mouseup)="onEditorSelectionEvent()"
+              (focus)="onEditorSelectionEvent()"
+              (blur)="onEditorSelectionEvent()"
+              (keydown)="onEditorKeydown($event)"
+              (paste)="onEditorPaste($event)"
+              (click)="onEditorClick($event)"
+              (dragstart)="onEditorDragStart($event)"
+              (dragend)="onEditorDragEnd()"
+              (dragover)="onEditorDragOver($event)"
+              (dragleave)="onEditorDragLeave($event)"
+              (drop)="onEditorDrop($event)"
+            ></div>
+            <div #dropCaret class="wp-drop-caret" aria-hidden="true"></div>
+          </div>
+
+          @if (movingPillLabel(); as movingLabel) {
+            <div class="move-banner">
+              <span>{{ 'guestsEditor.moveBanner' | t: { label: movingLabel } }}</span>
+              <button type="button" class="reset-link" (click)="clearMovingMode()">{{ 'common.cancel' | t }}</button>
+            </div>
+          }
+
+          <small class="help-text">{{ 'guestsEditor.moveHelp' | t }}</small>
+        </div>
+      </div>
+
+      <aside class="preview-card">
+        <div class="preview-head">
+          <strong>{{ 'guestsEditor.livePreviewTitle' | t }}</strong>
+          @if (groups.length > 0) {
+            <select [ngModel]="previewGroupId()" (ngModelChange)="previewGroupId.set($event)">
+              @for (g of groups; track g.id) {
+                <option [value]="g.id">{{ g.name }}</option>
+              }
+            </select>
+          }
+        </div>
+
+        <div class="wa-bg">
+          <div class="wa-preview-card">
+            <div class="wa-preview-bar"></div>
+            <div class="wa-preview-body">
+              <strong>{{ 'guests.send.previewTitle' | t: { wedding: wedding.name } }}</strong>
+              <span>{{ 'guests.send.previewSubtitle' | t }}</span>
+              <span>{{ 'guests.send.privacyNote' | t }}</span>
+            </div>
+          </div>
+
+          <div class="wa-bubble">
+            @for (part of renderedPreview().parts; track $index) {
+              @if (part.kind === 'token') {
+                <span class="wa-token-highlight">{{ part.text }}</span>
+              } @else if (part.kind === 'missing') {
+                <span class="wa-token-missing">{{ part.text }}</span>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </div>
+        </div>
+
+        @if (previewGroup(); as grp) {
+          @if (renderedPreview().missingCustomFields.length > 0) {
+            <div class="preview-missing">
+              <strong>{{ 'guests.send.missingTitle' | t: { name: grp.name } }}</strong>
+              @for (f of renderedPreview().missingCustomFields; track f.id) {
+                <label class="missing-row">
+                  <span>{{ f.label }}</span>
+                  <input
+                    type="text"
+                    [ngModel]="quickFillDraft()[f.key] ?? ''"
+                    (ngModelChange)="updateQuickFill(f.key, $event)"
+                  />
+                </label>
+              }
+              @if (canManage) {
+                <button type="button" class="button button-primary button-sm" (click)="saveQuickFillForPreviewGroup()">
+                  {{ 'guests.send.saveDetailsBtn' | t }}
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="preview-ok">{{ 'guestsEditor.allFilled' | t: { name: grp.name } }}</div>
+          }
+        }
+      </aside>
+    </div>
+  }
+</section>
