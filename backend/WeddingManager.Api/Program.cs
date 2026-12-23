@@ -24,6 +24,7 @@ using WeddingManager.Infraestructure.Email;
 using WeddingManager.Infraestructure.Persistence;
 using WeddingManager.Infraestructure.Repositories;
 using WeddingManager.Infraestructure.Security;
+using WeddingManager.Infraestructure.Spreadsheets;
 using WeddingManager.Infraestructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -138,7 +139,9 @@ builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<SupplierDocumentService>();
 builder.Services.AddScoped<WeddingImageService>();
 builder.Services.AddScoped<BudgetService>();
+builder.Services.AddSingleton<IGuestSpreadsheetService, ClosedXmlGuestSpreadsheetService>();
 builder.Services.AddScoped<GuestAttendanceService>();
+builder.Services.AddScoped<GuestImportExportService>();
 builder.Services.AddScoped<SocialPreviewService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

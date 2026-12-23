@@ -1,12 +1,17 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AttendanceSettings,
+  CommitGuestImportRequest,
+  CommitGuestImportResult,
   GuestCustomField,
+  GuestExportFilters,
+  GuestExportFormat,
   GuestGroupResponse,
   GuestWorkspaceResponse,
+  ParsedSpreadsheetResponse,
   PublicConfirmResponse,
   SetInviteSentRequest,
   SubmitPublicConfirmRequest,
@@ -131,5 +136,56 @@ export class GuestAttendanceService {
       `${this.apiBase}/api/confirm/${encodeURIComponent(code)}`,
       body,
     );
+  }
+
+  parseImportFile(weddingId: string, file: File): Observable<ParsedSpreadsheetResponse> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return this.http.post<ParsedSpreadsheetResponse>(
+      `${this.baseUrl(weddingId)}/import/parse`,
+      formData,
+    );
+  }
+
+  commitImport(
+    weddingId: string,
+    body: CommitGuestImportRequest,
+  ): Observable<CommitGuestImportResult> {
+    return this.http.post<CommitGuestImportResult>(
+      `${this.baseUrl(weddingId)}/import/commit`,
+      body,
+    );
+  }
+
+  downloadTemplate(weddingId: string, format: GuestExportFormat): Observable<Blob> {
+    const params = new HttpParams().set('format', format);
+    return this.http.get(`${this.baseUrl(weddingId)}/import/template`, {
+      params,
+      responseType: 'blob',
+    });
+  }
+
+  exportGuests(
+    weddingId: string,
+    format: GuestExportFormat,
+    filters?: GuestExportFilters,
+  ): Observable<Blob> {
+    let params = new HttpParams().set('format', format);
+    if (filters?.status && filters.status !== 'all') {
+      params = params.set('status', filters.status);
+    }
+    if (filters?.delivery && filters.delivery !== 'all') {
+      params = params.set('delivery', filters.delivery);
+    }
+    if (filters?.side && filters.side !== 'all') {
+      params = params.set('side', filters.side);
+    }
+    if (filters?.dietaryOnly) {
+      params = params.set('dietaryOnly', 'true');
+    }
+    return this.http.get(`${this.baseUrl(weddingId)}/export`, {
+      params,
+      responseType: 'blob',
+    });
   }
 }

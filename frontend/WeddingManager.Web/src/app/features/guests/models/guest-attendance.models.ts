@@ -214,3 +214,57 @@ export const BUILT_IN_KEY_SET: ReadonlySet<string> = new Set(
 );
 
 export type MessageTemplateKind = 'invite' | 'reminder';
+
+export type ImportFieldKey =
+  | 'group'
+  | 'guest_name'
+  | 'contact_name'
+  | 'phone'
+  | 'email'
+  | 'side'
+  | 'age_group'
+  | 'dietary_notes'
+  | 'is_plus_one'
+  | `custom:${string}`;
+
+export interface ParsedSpreadsheetResponse {
+  headers: string[];
+  suggestedMapping: Record<string, string | null>;
+  rawRows: Array<Record<string, string>>;
+  warnings: string[];
+  totalRowCount: number;
+}
+
+export interface ImportGuestGroupInput {
+  name: string;
+  contactName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  side?: string | null;
+  customValues?: Record<string, string>;
+  guests: GuestInput[];
+}
+
+export type DuplicatePolicy = 'skip' | 'create';
+
+export interface CommitGuestImportRequest {
+  duplicatePolicy: DuplicatePolicy;
+  groups: ImportGuestGroupInput[];
+}
+
+export interface CommitGuestImportResult {
+  createdGroupsCount: number;
+  createdGuestsCount: number;
+  skippedGroupsCount: number;
+  summary: GuestAttendanceSummary;
+}
+
+export type GuestExportFormat = 'xlsx' | 'csv';
+
+export interface GuestExportFilters {
+  status?: 'all' | 'confirmed' | 'pending' | 'declined';
+  delivery?: 'all' | 'sent' | 'not_sent';
+  side?: string;
+  dietaryOnly?: boolean;
+}
+

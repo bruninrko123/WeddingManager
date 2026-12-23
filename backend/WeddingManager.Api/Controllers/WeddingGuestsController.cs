@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeddingManager.Api.Authorization;
 using WeddingManager.Application.DTOs;
+using WeddingManager.Application.Exceptions;
 using WeddingManager.Application.Services;
 
 namespace WeddingManager.Api.Controllers;
@@ -16,10 +17,14 @@ namespace WeddingManager.Api.Controllers;
 public class WeddingGuestsController : ControllerBase
 {
     private readonly GuestAttendanceService _guestService;
+    private readonly GuestImportExportService _importExportService;
 
-    public WeddingGuestsController(GuestAttendanceService guestService)
+    public WeddingGuestsController(
+        GuestAttendanceService guestService,
+        GuestImportExportService importExportService)
     {
         _guestService = guestService;
+        _importExportService = importExportService;
     }
 
     [HttpGet]
@@ -126,5 +131,60 @@ public class WeddingGuestsController : ControllerBase
     {
         await _guestService.DeleteCustomFieldAsync(weddingId, fieldId);
         return NoContent();
+    }
+
+    [HttpPost("import/parse")]
+    [Authorize(Policy = WeddingPolicies.ManageGuests)]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> ParseImport(Guid weddingId, IFormFile? file)
+    {
+        if (file is null)
+        {
+            throw new ValidationException(
+                "No file was provided.",
+                errorCode: "import_file_empty",
+                title: "Empty file");
+        }
+
+        await using var stream = file.OpenReadStream();
+        var result = await _importExportService.ParseImportFileAsync(weddingId, stream, file.FileName, file.Length);
+        return Ok(result);
+    }
+
+    [HttpPost("import/commit")]
+    [Authorize(Policy = WeddingPolicies.ManageGuests)]
+    public async Task<IActionResult> CommitImport(Guid weddingId, [FromBody] CommitGuestImportDto dto)
+    {
+        var result = await _importExportService.CommitImportAsync(weddingId, dto);
+        return Ok(result);
+    }
+
+    [HttpGet("import/template")]
+    [Authorize(Policy = WeddingPolicies.ManageGuests)]
+    public async Task<IActionResult> DownloadTemplate(Guid weddingId, [FromQuery] string format = "xlsx")
+    {
+        var file = await _importExportService.GenerateTemplateAsync(weddingId, format);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpGet("export")]
+    [Authorize(Policy = WeddingPolicies.ViewGuests)]
+    public async Task<IActionResult> ExportGuests(
+        Guid weddingId,
+        [FromQuery] string format = "xlsx",
+        [FromQuery] string? status = null,
+        [FromQuery] string? side = null,
+        [FromQuery] string? delivery = null,
+        [FromQuery] bool dietaryOnly = false)
+    {
+        var filter = new GuestExportFilterDto
+        {
+            Status = status,
+            Side = side,
+            Delivery = delivery,
+            DietaryOnly = dietaryOnly
+        };
+        var file = await _importExportService.ExportGuestsAsync(weddingId, format, filter);
+        return File(file.Content, file.ContentType, file.FileName);
     }
 }

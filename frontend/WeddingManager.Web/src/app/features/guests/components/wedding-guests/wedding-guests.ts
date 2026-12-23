@@ -19,8 +19,10 @@ import {
   AgeGroup,
   AttendanceSettings,
   AttendanceStatus,
+  CommitGuestImportResult,
   GuestAttendanceSummary,
   GuestCustomField,
+  GuestExportFormat,
   GuestGroupResponse,
   GuestResponse,
   ResponseSource,
@@ -32,6 +34,7 @@ import {
   getMissingCustomFieldsForGroup,
 } from '../../utils/guest-message.utils';
 import { GuestGroupModalComponent } from '../guest-group-modal/guest-group-modal';
+import { GuestImportModalComponent } from '../guest-import-modal/guest-import-modal';
 import { MessageTemplateEditorComponent } from '../message-template-editor/message-template-editor';
 import { SendInviteModalComponent } from '../send-invite-modal/send-invite-modal';
 
@@ -45,6 +48,7 @@ type DeliveryFilter = 'all' | 'sent' | 'not_sent';
     TranslatePipe,
     LocalDatePipe,
     GuestGroupModalComponent,
+    GuestImportModalComponent,
     SendInviteModalComponent,
     MessageTemplateEditorComponent,
   ],
@@ -96,6 +100,9 @@ export class WeddingGuestsComponent implements OnInit {
   // View & modal state
   readonly showMessagesEditor = signal(false);
   readonly showGroupModal = signal(false);
+  readonly showImportModal = signal(false);
+  readonly showExportMenu = signal(false);
+  readonly isExporting = signal(false);
   readonly editingGroup = signal<GuestGroupResponse | null>(null);
   readonly sendingGroup = signal<GuestGroupResponse | null>(null);
   readonly expandedGroupIds = signal<ReadonlySet<string>>(new Set());
@@ -185,7 +192,9 @@ export class WeddingGuestsComponent implements OnInit {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.showFilterPopover.set(false);
+    this.showExportMenu.set(false);
     this.showGroupModal.set(false);
+    this.showImportModal.set(false);
     this.sendingGroup.set(null);
   }
 
@@ -242,6 +251,64 @@ export class WeddingGuestsComponent implements OnInit {
   openCreateGroup(): void {
     this.editingGroup.set(null);
     this.showGroupModal.set(true);
+  }
+
+  openImportModal(): void {
+    this.showExportMenu.set(false);
+    this.showImportModal.set(true);
+  }
+
+  onImportCompleted(result: CommitGuestImportResult): void {
+    this.showImportModal.set(false);
+    this.summary.set(result.summary);
+    this.loadWorkspace();
+    const message =
+      result.skippedGroupsCount > 0
+        ? this.i18n.t('guests.import.successWithSkippedToast', {
+            groups: result.createdGroupsCount,
+            guests: result.createdGuestsCount,
+            skipped: result.skippedGroupsCount,
+          })
+        : this.i18n.t('guests.import.successToast', {
+            groups: result.createdGroupsCount,
+            guests: result.createdGuestsCount,
+          });
+    this.showToast(message, 'sage');
+  }
+
+  exportList(format: GuestExportFormat, filteredOnly: boolean): void {
+    const id = this.weddingId();
+    if (!id || this.isExporting()) return;
+    this.showExportMenu.set(false);
+    this.isExporting.set(true);
+
+    const filters = filteredOnly
+      ? {
+          status: this.statusFilter(),
+          delivery: this.deliveryFilter(),
+          side: this.sideFilter(),
+          dietaryOnly: this.dietaryOnly(),
+        }
+      : undefined;
+
+    this.guestService.exportGuests(id, format, filters).subscribe({
+      next: (blob) => {
+        this.isExporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `guests.${format}`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.showToast(this.i18n.t('guests.exportSuccess'), 'sage');
+      },
+      error: (err: unknown) => {
+        this.isExporting.set(false);
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'guests.exportError'),
+        );
+      },
+    });
   }
 
   openEditGroup(group: GuestGroupResponse): void {

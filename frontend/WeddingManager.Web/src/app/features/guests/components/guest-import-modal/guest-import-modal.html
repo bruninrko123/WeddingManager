@@ -1,0 +1,275 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div class="modal-dialog import-modal-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">{{ 'guests.import.eyebrow' | t }}</p>
+        <h2>{{ 'guests.import.title' | t }}</h2>
+      </div>
+      <button class="icon-button" type="button" [attr.aria-label]="'common.closeDialog' | t" (click)="closed.emit()">×</button>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="notice" role="alert">{{ errorMessage() }}</p>
+    }
+
+    @if (step() === 'source') {
+      <div class="import-tabs" role="tablist">
+        <button
+          type="button"
+          class="import-tab"
+          role="tab"
+          [class.active]="sourceTab() === 'upload'"
+          [attr.aria-selected]="sourceTab() === 'upload'"
+          (click)="setSourceTab('upload')"
+        >
+          {{ 'guests.import.tabUpload' | t }}
+        </button>
+        <button
+          type="button"
+          class="import-tab"
+          role="tab"
+          [class.active]="sourceTab() === 'paste'"
+          [attr.aria-selected]="sourceTab() === 'paste'"
+          (click)="setSourceTab('paste')"
+        >
+          {{ 'guests.import.tabPaste' | t }}
+        </button>
+      </div>
+
+      @if (sourceTab() === 'upload') {
+        <div
+          class="import-dropzone"
+          [class.drag-active]="isDragOver()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          @if (isParsing()) {
+            <p class="drop-title">{{ 'guests.import.parsing' | t }}</p>
+          } @else {
+            <p class="drop-title">{{ 'guests.import.dropTitle' | t }}</p>
+            <p class="drop-hint">{{ 'guests.import.dropHint' | t }}</p>
+            <label class="button button-primary file-trigger">
+              <span>{{ 'guests.import.chooseFileBtn' | t }}</span>
+              <input
+                type="file"
+                accept=".xlsx,.csv"
+                class="visually-hidden"
+                (change)="onFileInputChange($event)"
+              />
+            </label>
+          }
+        </div>
+
+        <div class="template-bar">
+          <span>{{ 'guests.import.templateHint' | t }}</span>
+          <div class="template-actions">
+            <button
+              type="button"
+              class="button button-ghost button-sm"
+              [disabled]="isDownloadingTemplate()"
+              (click)="downloadTemplate('xlsx')"
+            >
+              {{ 'guests.import.downloadXlsxTemplate' | t }}
+            </button>
+            <button
+              type="button"
+              class="button button-ghost button-sm"
+              [disabled]="isDownloadingTemplate()"
+              (click)="downloadTemplate('csv')"
+            >
+              {{ 'guests.import.downloadCsvTemplate' | t }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="paste-section">
+          <p class="drop-hint">{{ 'guests.import.pasteHint' | t }}</p>
+          <textarea
+            class="paste-textarea"
+            rows="8"
+            [ngModel]="pasteText()"
+            (ngModelChange)="pasteText.set($event)"
+            [placeholder]="'guests.import.pastePlaceholder' | t"
+          ></textarea>
+          <div class="paste-actions">
+            <button class="button button-ghost" type="button" (click)="closed.emit()">
+              {{ 'common.cancel' | t }}
+            </button>
+            <button
+              class="button button-primary"
+              type="button"
+              [disabled]="!pasteText().trim()"
+              (click)="previewQuickPaste()"
+            >
+              {{ 'guests.import.previewPasteBtn' | t }}
+            </button>
+          </div>
+        </div>
+      }
+    } @else {
+      @if (parsedSheet(); as sheet) {
+        <div class="sheet-meta-bar">
+          <strong>{{ 'guests.import.fileSummary' | t: { file: selectedFileName(), rows: sheet.totalRowCount } }}</strong>
+          @for (warning of sheet.warnings; track warning) {
+            <span class="guest-status-pill guest-status-pending">{{ warning }}</span>
+          }
+        </div>
+
+        <section class="mapping-section">
+          <div class="section-head-line">
+            <h3>{{ 'guests.import.mappingTitle' | t }}</h3>
+            <small>{{ 'guests.import.mappingHint' | t }}</small>
+          </div>
+          <div class="import-mapping-grid">
+            @for (field of mappingFields(); track field.key) {
+              <label class="field mapping-field">
+                <span>{{ field.label }}</span>
+                <select
+                  [ngModel]="columnMapping()[field.key] ?? ''"
+                  (ngModelChange)="onMappingChange(field.key, $event)"
+                >
+                  <option value="">{{ 'guests.import.ignoreColumn' | t }}</option>
+                  @for (header of sheet.headers; track header) {
+                    <option [value]="header">{{ header }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+        </section>
+      }
+
+      @if (duplicateCount() > 0) {
+        <div class="duplicate-banner">
+          <span>{{ 'guests.import.duplicateBanner' | t: { count: duplicateCount() } }}</span>
+          <div class="duplicate-toggle">
+            <button
+              type="button"
+              class="button button-sm"
+              [class.button-primary]="duplicatePolicy() === 'skip'"
+              [class.button-ghost]="duplicatePolicy() !== 'skip'"
+              (click)="duplicatePolicy.set('skip')"
+            >
+              {{ 'guests.import.duplicateSkip' | t }}
+            </button>
+            <button
+              type="button"
+              class="button button-sm"
+              [class.button-primary]="duplicatePolicy() === 'create'"
+              [class.button-ghost]="duplicatePolicy() !== 'create'"
+              (click)="duplicatePolicy.set('create')"
+            >
+              {{ 'guests.import.duplicateCreate' | t }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="section-head-line">
+        <h3>{{ 'guests.import.previewTitle' | t: { groups: drafts().length, guests: totalGuestCount() } }}</h3>
+      </div>
+
+      @if (drafts().length === 0) {
+        <p class="empty-preview">{{ 'guests.import.emptyPreview' | t }}</p>
+      } @else {
+        <div class="import-preview-list">
+          @for (group of drafts(); track group.localId) {
+            <article
+              class="import-group-card"
+              [class.is-duplicate]="group.isDuplicate"
+              [class.is-skipped]="group.isDuplicate && duplicatePolicy() === 'skip'"
+            >
+              <div class="group-card-head">
+                <input
+                  type="text"
+                  class="group-name-edit"
+                  [ngModel]="group.name"
+                  (ngModelChange)="onGroupNameChange(group.localId, $event)"
+                  maxlength="150"
+                />
+                <span class="guest-status-pill guest-status-neutral">
+                  {{ group.guests.length === 1 ? ('guests.import.guestCountOne' | t) : ('guests.import.guestCountMany' | t: { count: group.guests.length }) }}
+                </span>
+                @if (group.isDuplicate) {
+                  <span class="guest-status-pill guest-status-pending">
+                    {{ 'guests.import.duplicateBadge' | t }} · {{ getDuplicateReasonLabel(group) }}
+                  </span>
+                }
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'guests.import.removeGroupAria' | t"
+                  (click)="removeGroup(group.localId)"
+                >
+                  ×
+                </button>
+              </div>
+
+              @if (group.contactName || group.phone || group.email || group.side) {
+                <div class="group-meta-line">
+                  @if (group.contactName) { <span>{{ group.contactName }}</span> }
+                  @if (group.phone) { <span>· {{ group.phone }}</span> }
+                  @if (group.email) { <span>· {{ group.email }}</span> }
+                  @if (group.side) { <span>· {{ group.side }}</span> }
+                </div>
+              }
+
+              <div class="group-guests-edit">
+                @for (guest of group.guests; track guest.localId) {
+                  <div class="import-guest-row">
+                    @if (guest.isPlusOne) {
+                      <span class="guest-status-pill guest-status-neutral">{{ 'guests.plusOneBadge' | t }}</span>
+                    }
+                    <input
+                      type="text"
+                      [(ngModel)]="guest.fullName"
+                      [placeholder]="(guest.isPlusOne ? 'guests.modal.plusOnePlaceholder' : 'guests.modal.guestNamePlaceholder') | t"
+                      maxlength="150"
+                    />
+                    <select
+                      class="age-select"
+                      [value]="guest.ageGroup"
+                      (change)="onGuestAgeChange(guest, $event)"
+                    >
+                      <option [value]="AgeGroup.Adult">{{ 'guests.ageAdult' | t }}</option>
+                      <option [value]="AgeGroup.Child">{{ 'guests.ageChild' | t }}</option>
+                      <option [value]="AgeGroup.Infant">{{ 'guests.ageInfant' | t }}</option>
+                    </select>
+                    <button
+                      type="button"
+                      class="icon-button"
+                      [attr.aria-label]="'guests.import.removeGuestAria' | t"
+                      (click)="removeGuest(group.localId, guest.localId)"
+                    >
+                      ×
+                    </button>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      <div class="modal-footer-row">
+        <button class="button button-ghost" type="button" (click)="backToSource()">
+          {{ 'guests.import.backToSource' | t }}
+        </button>
+        <div class="footer-btns">
+          <button class="button button-ghost" type="button" (click)="closed.emit()">
+            {{ 'common.cancel' | t }}
+          </button>
+          <button
+            class="button button-primary"
+            type="button"
+            [disabled]="isCommitting() || importableGroupCount() === 0"
+            (click)="commit()"
+          >
+            {{ isCommitting() ? ('guests.import.committing' | t) : ('guests.import.commitBtn' | t: { count: importableGroupCount() }) }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

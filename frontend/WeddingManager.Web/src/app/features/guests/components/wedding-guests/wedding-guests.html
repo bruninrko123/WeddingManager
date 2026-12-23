@@ -142,6 +142,45 @@
           }
         </div>
 
+        @if (canManageGuests()) {
+          <button type="button" class="archive-ghost-btn" (click)="openImportModal()">
+            {{ 'guests.importBtn' | t }}
+          </button>
+        }
+
+        <div class="export-menu-wrap">
+          <button
+            type="button"
+            class="archive-ghost-btn"
+            [disabled]="isExporting()"
+            (click)="showExportMenu.set(!showExportMenu())"
+          >
+            {{ 'guests.exportBtn' | t }} ▾
+          </button>
+
+          @if (showExportMenu()) {
+            <div class="export-menu" (click)="$event.stopPropagation()">
+              @if (activeFilterCount() > 0) {
+                <p class="export-menu-label">{{ 'guests.exportFilteredGroup' | t }}</p>
+                <button type="button" class="export-menu-item" (click)="exportList('xlsx', true)">
+                  {{ 'guests.exportExcel' | t }}
+                </button>
+                <button type="button" class="export-menu-item" (click)="exportList('csv', true)">
+                  {{ 'guests.exportCsv' | t }}
+                </button>
+                <div class="export-menu-divider"></div>
+                <p class="export-menu-label">{{ 'guests.exportAllGroup' | t }}</p>
+              }
+              <button type="button" class="export-menu-item" (click)="exportList('xlsx', false)">
+                {{ 'guests.exportExcel' | t }}
+              </button>
+              <button type="button" class="export-menu-item" (click)="exportList('csv', false)">
+                {{ 'guests.exportCsv' | t }}
+              </button>
+            </div>
+          }
+        </div>
+
         @if (filteredGroups().length > 0) {
           <button type="button" class="archive-ghost-btn" (click)="toggleExpandAll()">
             {{ (allExpanded() ? 'guests.collapseAll' : 'guests.expandAll') | t }}
@@ -189,9 +228,14 @@
         <h3>{{ 'guests.emptyTitle' | t }}</h3>
         <p>{{ 'guests.emptyBody' | t }}</p>
         @if (canManageGuests()) {
-          <button class="button button-primary" type="button" (click)="openCreateGroup()">
-            {{ 'guests.addGroupBtn' | t }}
-          </button>
+          <div class="row-actions">
+            <button class="button button-primary" type="button" (click)="openCreateGroup()">
+              {{ 'guests.addGroupBtn' | t }}
+            </button>
+            <button class="button button-ghost" type="button" (click)="openImportModal()">
+              {{ 'guests.importBtn' | t }}
+            </button>
+          </div>
         }
       </div>
     } @else if (filteredGroups().length === 0) {
@@ -368,6 +412,16 @@
     (saved)="onGroupSaved($event)"
     (deleted)="onGroupDeleted($event)"
   ></app-guest-group-modal>
+}
+
+@if (showImportModal()) {
+  <app-guest-import-modal
+    [weddingId]="weddingId()"
+    [existingGroups]="groups()"
+    [customFields]="customFields()"
+    (closed)="showImportModal.set(false)"
+    (imported)="onImportCompleted($event)"
+  ></app-guest-import-modal>
 }
 
 @if (sendingGroup(); as grp) {

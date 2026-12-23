@@ -619,7 +619,7 @@ public partial class GuestAttendanceService
         return (true, null);
     }
 
-    private static GuestAttendanceSummaryDto BuildSummary(List<GuestGroup> groups)
+    internal static GuestAttendanceSummaryDto BuildSummary(List<GuestGroup> groups)
     {
         var allGuests = groups.SelectMany(g => g.Guests).ToList();
         return new GuestAttendanceSummaryDto
@@ -741,7 +741,7 @@ public partial class GuestAttendanceService
         };
     }
 
-    private static string ValidateGroupName(string? name)
+    internal static string ValidateGroupName(string? name)
     {
         var trimmed = name?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
@@ -769,7 +769,7 @@ public partial class GuestAttendanceService
         return trimmed;
     }
 
-    private static void ValidateGuestInputs(List<GuestInputDto>? guests)
+    internal static void ValidateGuestInputs(List<GuestInputDto>? guests)
     {
         if (guests is null || guests.Count == 0)
         {
@@ -796,7 +796,7 @@ public partial class GuestAttendanceService
         }
     }
 
-    private static Dictionary<string, string> SanitizeCustomValues(Dictionary<string, string>? values)
+    internal static Dictionary<string, string> SanitizeCustomValues(Dictionary<string, string>? values)
     {
         var sanitized = new Dictionary<string, string>(StringComparer.Ordinal);
         if (values is null)
@@ -817,7 +817,7 @@ public partial class GuestAttendanceService
         return sanitized;
     }
 
-    private static string? TrimOptional(string? value, int maxLength)
+    internal static string? TrimOptional(string? value, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
         {

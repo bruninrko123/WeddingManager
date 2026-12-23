@@ -56,6 +56,12 @@ public class GuestGroupRepository : IGuestGroupRepository
         return group;
     }
 
+    public async Task AddRangeAsync(IEnumerable<GuestGroup> groups)
+    {
+        _context.GuestGroups.AddRange(groups);
+        await _context.SaveChangesAsync();
+    }
+
     public async Task<GuestGroup> UpdateAsync(
         GuestGroup group,
         IEnumerable<Guest>? addedGuests = null,

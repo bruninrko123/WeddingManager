@@ -123,13 +123,15 @@ describe('WeddingGuestsComponent', () => {
     httpMock.verify();
   });
 
-  it('gates mutations in read-only mode for Member role', () => {
+  it('gates mutations in read-only mode for Member role while keeping Export available', () => {
     const { fixture, httpMock } = setup(WeddingRole.Member);
     const el: HTMLElement = fixture.nativeElement;
 
     expect(el.textContent).toContain('read-only');
     expect(el.textContent).not.toContain('+ Add group');
     expect(el.textContent).not.toContain('Send on WhatsApp');
+    expect(el.textContent).not.toContain('Import');
+    expect(el.textContent).toContain('Export');
 
     httpMock.verify();
   });
