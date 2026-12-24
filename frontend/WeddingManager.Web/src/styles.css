@@ -81,11 +81,9 @@ textarea {
 @keyframes pageFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -110,7 +108,7 @@ textarea {
 }
 
 .page-enter {
-  animation: pageFadeIn 180ms ease-out both;
+  animation: pageFadeIn 180ms ease-out;
 }
 
 .brand {
@@ -476,24 +474,28 @@ textarea {
   position: fixed;
   inset: 0;
   z-index: 80;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow-y: auto;
   padding: 20px;
   background: rgba(52, 51, 47, 0.45);
   backdrop-filter: blur(2px);
-  animation: modalFadeIn 150ms ease-out both;
+  animation: modalFadeIn 150ms ease-out;
 }
 
 .modal-dialog {
   width: min(560px, 100%);
   max-height: min(90vh, 860px);
+  max-height: min(90dvh, 860px);
+  margin: auto;
   overflow-y: auto;
   padding: 26px 28px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: 0 20px 48px rgba(52, 51, 47, 0.18);
-  animation: modalScaleIn 170ms ease-out both;
+  animation: modalScaleIn 170ms ease-out;
 }
 
 .modal-dialog-wide {
@@ -1382,8 +1384,8 @@ a:focus-visible {
 .wa-token-highlight {
   background: rgba(86, 115, 101, 0.16);
   color: #1e3b2e;
-  border-radius: 4px;
-  padding: 0 3px;
+  border-radius: 3px;
+  padding: 0 2px;
   font-weight: 500;
 }
 
@@ -1401,6 +1403,7 @@ a:focus-visible {
   right: 20px;
   bottom: 20px;
   z-index: 90;
+  max-width: min(420px, calc(100vw - 32px));
   padding: 10px 16px;
   border-radius: var(--radius-sm);
   background: var(--ink);
@@ -1408,6 +1411,22 @@ a:focus-visible {
   font-size: 13px;
   font-weight: 500;
   box-shadow: 0 12px 28px rgba(52, 51, 47, 0.22);
+}
+
+@media (max-width: 640px) {
+  .guest-toast {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    text-align: center;
+  }
+}
+
+.planned-display .button-ghost {
+  padding-left: 0;
+  padding-right: 8px;
+  min-height: 28px;
+  font-size: 12.5px;
 }
 
 .guest-toast-sage {

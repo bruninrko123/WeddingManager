@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import type { AppLanguage } from '../../../core/i18n/i18n.types';
+import { type AppLanguage, normalizeLanguage } from '../../../core/i18n/i18n.types';
 import {
   AttendanceSettings,
   CUSTOM_TOKEN_PREFIX,
@@ -109,12 +109,68 @@ export function formatDateOnlyForLang(
 }
 
 /**
+ * Determines which language should be used when rendering message tokens (dates, conjunctions, fallbacks).
+ * Falls back to the planner's UI language when a custom message is edited on a legacy/default `'en'` wedding
+ * while the UI is in `'pt-BR'` or `'es'`.
+ */
+export function resolveMessageRenderLanguage(
+  weddingDefaultLanguage: string | null | undefined,
+  uiLanguage: AppLanguage,
+  hasCustomTemplate: boolean,
+): AppLanguage {
+  const normalizedWedding = normalizeLanguage(weddingDefaultLanguage);
+  if (hasCustomTemplate && (!normalizedWedding || normalizedWedding === 'en') && uiLanguage !== 'en') {
+    return uiLanguage;
+  }
+  return normalizedWedding ?? uiLanguage;
+}
+
+/**
+ * Ensures message conjunction/fallback words match the rendered message language even when the planner's
+ * UI language differs (e.g., an English planner sending a Portuguese default template).
+ */
+export function getLocalizedMessageLabels(
+  lang: AppLanguage,
+  uiLanguage: AppLanguage,
+  uiLabels: MessageRenderLabels,
+): MessageRenderLabels {
+  if (lang === uiLanguage) {
+    return uiLabels;
+  }
+
+  switch (lang) {
+    case 'pt-BR':
+      return {
+        ...uiLabels,
+        andWord: 'e',
+        plusOneFallback: 'seu acompanhante',
+        deadlineFallback: 'em breve',
+      };
+    case 'es':
+      return {
+        ...uiLabels,
+        andWord: 'y',
+        plusOneFallback: 'tu acompañante',
+        deadlineFallback: 'pronto',
+      };
+    default:
+      return {
+        ...uiLabels,
+        andWord: 'and',
+        plusOneFallback: 'your guest',
+        deadlineFallback: 'soon',
+      };
+  }
+}
+
+/**
  * Formats guest names with localized conjunctions (`and` / `e` / `y`), handling unnamed `+1` gracefully.
  */
 export function formatGuestNames(
   guests: ReadonlyArray<Pick<GuestResponse, 'fullName' | 'isPlusOne'>>,
   lang: AppLanguage,
   plusOneFallback = 'your guest',
+  andWord?: string,
 ): string {
   const names = guests
     .map((g) => {
@@ -127,14 +183,14 @@ export function formatGuestNames(
   if (names.length === 0) return '';
   if (names.length === 1) return names[0];
 
-  const conjunction = lang === 'pt-BR' ? 'e' : lang === 'es' ? 'y' : 'and';
+  const conjunction = andWord?.trim() || (lang === 'pt-BR' ? 'e' : lang === 'es' ? 'y' : 'and');
   if (names.length === 2) {
     return `${names[0]} ${conjunction} ${names[1]}`;
   }
 
   const leading = names.slice(0, -1).join(', ');
   const last = names[names.length - 1];
-  return lang === 'en'
+  return lang === 'en' && conjunction === 'and'
     ? `${leading}, ${conjunction} ${last}`
     : `${leading} ${conjunction} ${last}`;
 }
@@ -258,7 +314,7 @@ export function renderTemplatePreview(
       '',
     group_name: group?.name ?? '',
     guest_names: group
-      ? formatGuestNames(group.guests, lang, labels.plusOneFallback)
+      ? formatGuestNames(group.guests, lang, labels.plusOneFallback, labels.andWord)
       : '',
     confirm_link: group ? buildConfirmUrl(group.confirmCode, origin) : '',
     wedding_name: wedding.name,

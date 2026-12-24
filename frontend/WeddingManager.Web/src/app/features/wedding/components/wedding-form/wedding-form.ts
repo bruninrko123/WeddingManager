@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -38,11 +38,11 @@ export class WeddingForm implements OnChanges {
   @Output() saved = new EventEmitter<string>();
   @Output() cancelled = new EventEmitter<void>();
 
-  isSaving = false;
-  errorMessage = '';
+  readonly isSaving = signal(false);
+  readonly errorMessage = signal('');
 
   ngOnChanges(): void {
-    this.errorMessage = '';
+    this.errorMessage.set('');
     this.weddingForm.reset({
       name: this.wedding?.name ?? '',
       weddingDate: this.wedding?.weddingDate ?? '',
@@ -63,16 +63,16 @@ export class WeddingForm implements OnChanges {
       ? this.weddingService.updateWedding(this.wedding.id, weddingData).pipe(map(() => this.wedding!.id))
       : this.weddingService.createWedding(weddingData).pipe(map((result) => result.id));
 
-    this.isSaving = true;
-    this.errorMessage = '';
+    this.isSaving.set(true);
+    this.errorMessage.set('');
     request.subscribe({
       next: (weddingId) => {
-        this.isSaving = false;
+        this.isSaving.set(false);
         this.saved.emit(weddingId);
       },
       error: () => {
-        this.isSaving = false;
-        this.errorMessage = this.i18n.t('weddingForm.saveError');
+        this.isSaving.set(false);
+        this.errorMessage.set(this.i18n.t('weddingForm.saveError'));
       },
     });
   }

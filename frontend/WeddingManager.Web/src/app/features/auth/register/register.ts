@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -21,7 +21,6 @@ export class RegisterComponent {
   private readonly invitationService = inject(WeddingInvitationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly inviteToken = this.route.snapshot.queryParamMap.get('inviteToken')?.trim() ?? '';
   readonly invitedEmail = this.route.snapshot.queryParamMap.get('email')?.trim() ?? '';
@@ -40,8 +39,8 @@ export class RegisterComponent {
     }),
   });
 
-  isSubmitting = false;
-  errorMessage = '';
+  readonly isSubmitting = signal(false);
+  readonly errorMessage = signal('');
 
   /** Creates the account, starts an authenticated session, and accepts an invite if present. */
   onSubmit(): void {
@@ -51,8 +50,8 @@ export class RegisterComponent {
     }
 
     const raw = this.registerForm.getRawValue();
-    this.isSubmitting = true;
-    this.errorMessage = '';
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
     this.authService
       .register({
         name: raw.name.trim(),
@@ -63,7 +62,7 @@ export class RegisterComponent {
       .subscribe({
         next: () => {
           if (!this.inviteToken) {
-            this.isSubmitting = false;
+            this.isSubmitting.set(false);
             if (this.joinCode) {
               void this.router.navigate(['/join'], {
                 queryParams: { code: this.joinCode, submit: '1' },
@@ -76,11 +75,11 @@ export class RegisterComponent {
 
           this.invitationService.acceptInvitation(this.inviteToken).subscribe({
             next: (res) => {
-              this.isSubmitting = false;
+              this.isSubmitting.set(false);
               void this.router.navigate(['/weddings', res.weddingId, 'overview']);
             },
             error: () => {
-              this.isSubmitting = false;
+              this.isSubmitting.set(false);
               void this.router.navigate(['/invite'], {
                 queryParams: { token: this.inviteToken },
               });
@@ -88,13 +87,10 @@ export class RegisterComponent {
           });
         },
         error: (err: unknown) => {
-          this.isSubmitting = false;
-          this.errorMessage = extractLocalizedApiErrorMessage(
-            err,
-            this.i18n,
-            'auth.register.errorFallback',
+          this.isSubmitting.set(false);
+          this.errorMessage.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'auth.register.errorFallback'),
           );
-          this.changeDetector.markForCheck();
         },
       });
   }

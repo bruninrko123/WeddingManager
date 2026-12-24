@@ -154,12 +154,19 @@ describe('JoinLinkComponent', () => {
   });
 
   it('applies preview defaultLanguage for fresh guests and lets ?lang= override it', async () => {
+    const waitForLang = async (i18n: I18nService, expected: string): Promise<void> => {
+      for (let i = 0; i < 25; i++) {
+        if (i18n.language() === expected) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+
     joinLinkServiceMock.previewShareLink.mockReturnValue(
       of({ weddingName: 'Casa Solar', isActive: true, defaultLanguage: 'pt-BR' }),
     );
     await createComponent({ code: 'abc123' });
     const i18n = TestBed.inject(I18nService);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await waitForLang(i18n, 'pt-BR');
     expect(i18n.language()).toBe('pt-BR');
     expect(localStorage.getItem('wedpilot.lang')).toBeNull();
 
@@ -170,7 +177,7 @@ describe('JoinLinkComponent', () => {
     );
     await createComponent({ code: 'abc123', lang: 'es' });
     const i18nOverride = TestBed.inject(I18nService);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await waitForLang(i18nOverride, 'es');
     expect(i18nOverride.language()).toBe('es');
     expect(localStorage.getItem('wedpilot.lang')).toBeNull();
   });

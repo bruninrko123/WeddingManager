@@ -30,8 +30,10 @@ import { GuestAttendanceService } from '../../services/guest-attendance.service'
 import {
   WeddingMessageContext,
   getDefaultTemplate,
+  getLocalizedMessageLabels,
   parseTemplateToSegments,
   renderTemplatePreview,
+  resolveMessageRenderLanguage,
   serializeSegmentsToTemplate,
 } from '../../utils/guest-message.utils';
 
@@ -104,11 +106,24 @@ export class MessageTemplateEditorComponent implements OnInit, AfterViewInit, On
   );
 
   readonly renderedPreview = computed(() => {
-    const segs =
-      this.activeTemplateKind() === 'reminder'
-        ? this.reminderSegments()
-        : this.inviteSegments();
-    const lang = (this.settings.defaultLanguage || 'en') as AppLanguage;
+    const isReminder = this.activeTemplateKind() === 'reminder';
+    const segs = isReminder ? this.reminderSegments() : this.inviteSegments();
+    const hasCustomTemplate = Boolean(
+      (isReminder ? this.settings.reminderMessageTemplate : this.settings.inviteMessageTemplate)?.trim(),
+    );
+    const uiLang = this.i18n.language();
+    const lang = resolveMessageRenderLanguage(
+      this.settings.defaultLanguage,
+      uiLang,
+      hasCustomTemplate,
+    );
+    const uiLabels = {
+      andWord: this.i18n.t('confirm.conjoinerAnd'),
+      plusOneFallback: this.i18n.t('confirm.plusOneGuest'),
+      deadlineFallback: this.i18n.t('guestsEditor.sampleDeadlineFallback'),
+      missingLabel: (label: string) =>
+        this.i18n.t('guestsEditor.missingPreviewPlaceholder', { label }),
+    };
     return renderTemplatePreview(
       segs,
       this.previewGroup(),
@@ -116,12 +131,7 @@ export class MessageTemplateEditorComponent implements OnInit, AfterViewInit, On
       { confirmDeadline: this.confirmDeadline || null },
       this.customFields,
       lang,
-      {
-        andWord: this.i18n.t('confirm.conjoinerAnd'),
-        plusOneFallback: this.i18n.t('confirm.plusOneGuest'),
-        deadlineFallback: this.i18n.t('guestsEditor.sampleDeadlineFallback'),
-        missingLabel: (label) => this.i18n.t('guestsEditor.missingPreviewPlaceholder', { label }),
-      },
+      getLocalizedMessageLabels(lang, uiLang, uiLabels),
     );
   });
 

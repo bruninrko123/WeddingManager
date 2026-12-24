@@ -411,7 +411,7 @@ export const EN_TRANSLATIONS = {
   'tasks.starter4Desc': 'Confirm menu options and dietary notes.',
   'tasks.starter5Title': 'Approve floral & decor direction',
   'tasks.starter5Desc': 'Align palette, centerpieces, and linens.',
-  'tasks.starter6Title': 'Send invitations & collect RSVPs',
+  'tasks.starter6Title': 'Send invitations & confirm attendance',
   'tasks.starter6Desc': 'Track meal choices and accessibility needs.',
   'tasks.assigneesLabel': 'Assignees',
   'tasks.unassigned': 'Unassigned',

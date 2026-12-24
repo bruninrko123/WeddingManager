@@ -135,4 +135,65 @@ describe('WeddingGuestsComponent', () => {
 
     httpMock.verify();
   });
+
+  it('closes filter popover and export menu on outside click and mutually excludes them', () => {
+    const { fixture, httpMock } = setup(WeddingRole.Owner);
+    const comp = fixture.componentInstance;
+
+    comp.toggleFilterPopover();
+    expect(comp.showFilterPopover()).toBe(true);
+    expect(comp.showExportMenu()).toBe(false);
+
+    comp.toggleExportMenu();
+    expect(comp.showFilterPopover()).toBe(false);
+    expect(comp.showExportMenu()).toBe(true);
+
+    document.body.click();
+    fixture.detectChanges();
+    expect(comp.showExportMenu()).toBe(false);
+    expect(comp.showFilterPopover()).toBe(false);
+
+    httpMock.verify();
+  });
+
+  it('reloads guest workspace when activeWeddingId changes', () => {
+    const activeWeddingId = signal('w1');
+    const contextStub = {
+      activeWeddingId,
+      currentUserRole: signal(WeddingRole.Owner),
+      activeWedding: signal({
+        id: 'w1',
+        name: 'Ana & Pedro',
+        weddingDate: '2027-10-17',
+        location: 'Itatiba',
+        role: WeddingRole.Owner,
+      }),
+    };
+
+    TestBed.configureTestingModule({
+      imports: [WeddingGuestsComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: WeddingContextService, useValue: contextStub },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(WeddingGuestsComponent);
+    const httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    httpMock.expectOne((r) => r.url.endsWith('/api/weddings/w1/guests')).flush(makeWorkspace());
+    fixture.detectChanges();
+
+    activeWeddingId.set('w2');
+    fixture.detectChanges();
+    const w2Workspace = makeWorkspace();
+    w2Workspace.groups = [];
+    w2Workspace.summary.totalGroups = 0;
+    httpMock.expectOne((r) => r.url.endsWith('/api/weddings/w2/guests')).flush(w2Workspace);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.groups().length).toBe(0);
+    httpMock.verify();
+  });
 });

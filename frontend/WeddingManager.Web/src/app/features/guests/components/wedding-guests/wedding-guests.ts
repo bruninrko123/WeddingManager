@@ -1,14 +1,17 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
-  OnInit,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
 import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -55,12 +58,16 @@ type DeliveryFilter = 'all' | 'sent' | 'not_sent';
   templateUrl: './wedding-guests.html',
   styleUrl: './wedding-guests.css',
 })
-export class WeddingGuestsComponent implements OnInit {
+export class WeddingGuestsComponent {
   private readonly guestService = inject(GuestAttendanceService);
   private readonly weddingContext = inject(WeddingContextService);
   private readonly permissionService = inject(WeddingPermissionService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly filterPopoverContainer = viewChild<ElementRef<HTMLElement>>('filterPopoverContainer');
+  readonly exportMenuContainer = viewChild<ElementRef<HTMLElement>>('exportMenuContainer');
+  private workspaceSubscription?: Subscription;
 
   readonly AttendanceStatus = AttendanceStatus;
   readonly AgeGroup = AgeGroup;
@@ -185,8 +192,66 @@ export class WeddingGuestsComponent implements OnInit {
     return list.every((g) => expanded.has(g.id));
   });
 
-  ngOnInit(): void {
-    this.loadWorkspace();
+  constructor() {
+    effect(() => {
+      const id = this.weddingId();
+      this.showMessagesEditor.set(false);
+      this.showGroupModal.set(false);
+      this.showImportModal.set(false);
+      this.showExportMenu.set(false);
+      this.showFilterPopover.set(false);
+      this.editingGroup.set(null);
+      this.sendingGroup.set(null);
+      this.expandedGroupIds.set(new Set());
+      this.rotatingConfirmGroupId.set(null);
+      this.clearFilters();
+
+      if (!id) {
+        this.workspaceSubscription?.unsubscribe();
+        this.groups.set([]);
+        this.customFields.set([]);
+        this.settings.set(null);
+        this.isLoading.set(false);
+        return;
+      }
+
+      this.loadWorkspace();
+    });
+
+    this.destroyRef.onDestroy(() => this.workspaceSubscription?.unsubscribe());
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Node | null;
+    if (this.showFilterPopover()) {
+      const filterEl = this.filterPopoverContainer()?.nativeElement;
+      if (!filterEl || !target || !filterEl.contains(target)) {
+        this.showFilterPopover.set(false);
+      }
+    }
+    if (this.showExportMenu()) {
+      const exportEl = this.exportMenuContainer()?.nativeElement;
+      if (!exportEl || !target || !exportEl.contains(target)) {
+        this.showExportMenu.set(false);
+      }
+    }
+  }
+
+  toggleFilterPopover(): void {
+    const next = !this.showFilterPopover();
+    this.showFilterPopover.set(next);
+    if (next) {
+      this.showExportMenu.set(false);
+    }
+  }
+
+  toggleExportMenu(): void {
+    const next = !this.showExportMenu();
+    this.showExportMenu.set(next);
+    if (next) {
+      this.showFilterPopover.set(false);
+    }
   }
 
   @HostListener('document:keydown.escape')
@@ -201,9 +266,10 @@ export class WeddingGuestsComponent implements OnInit {
   loadWorkspace(): void {
     const id = this.weddingId();
     if (!id) return;
+    this.workspaceSubscription?.unsubscribe();
     this.isLoading.set(true);
     this.errorMessage.set('');
-    this.guestService
+    this.workspaceSubscription = this.guestService
       .getWorkspace(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

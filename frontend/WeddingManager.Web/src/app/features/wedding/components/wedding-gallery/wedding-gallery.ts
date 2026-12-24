@@ -16,6 +16,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { WeddingPermissionService } from '../../../../core/auth/wedding-permission.service';
+import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -195,9 +196,11 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
           this.closeUploadModal();
           this.changeDetector.markForCheck();
         },
-        error: () => {
+        error: (err: unknown) => {
           this.isUploading.set(false);
-          this.uploadError.set(this.i18n.t('gallery.uploadError'));
+          this.uploadError.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'gallery.uploadError'),
+          );
           this.loadImages(weddingId);
           this.changeDetector.markForCheck();
         },
@@ -276,9 +279,11 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
           }
           this.changeDetector.markForCheck();
         },
-        error: () => {
+        error: (err: unknown) => {
           this.isSavingEdit.set(false);
-          this.lightboxError.set(this.i18n.t('gallery.saveError'));
+          this.lightboxError.set(
+            extractLocalizedApiErrorMessage(err, this.i18n, 'gallery.saveError'),
+          );
           this.changeDetector.markForCheck();
         },
       });
@@ -302,10 +307,12 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
         this.closeLightbox();
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
         this.confirmingDelete.set(false);
-        this.lightboxError.set(this.i18n.t('gallery.deleteError'));
+        this.lightboxError.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'gallery.deleteError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -321,9 +328,11 @@ export class WeddingGalleryComponent implements OnInit, OnDestroy {
         items.forEach((img) => this.ensureImageUrl(weddingId, img.id));
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set(this.i18n.t('gallery.loadError'));
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'gallery.loadError'),
+        );
         this.changeDetector.markForCheck();
       },
     });

@@ -3,10 +3,12 @@ import {
   buildWhatsAppUrl,
   formatDateOnlyForLang,
   formatGuestNames,
+  getLocalizedMessageLabels,
   getMissingCustomFieldsForGroup,
   normalizePhoneForWhatsApp,
   parseTemplateToSegments,
   renderTemplatePreview,
+  resolveMessageRenderLanguage,
   serializeSegmentsToTemplate,
 } from './guest-message.utils';
 import {
@@ -130,5 +132,50 @@ describe('guest-message.utils', () => {
 
     const missing = getMissingCustomFieldsForGroup(raw, sampleGroup, customFields);
     expect(missing.map((f) => f.key)).toEqual(['shuttle']);
+  });
+
+  it('honors explicit andWord conjunction and resolves render language and labels consistently', () => {
+    const couple = sampleGroup.guests.slice(0, 2);
+    expect(formatGuestNames(couple, 'en', 'your guest', 'e')).toBe(
+      'Carlos Oliveira e Maria Oliveira',
+    );
+    expect(formatGuestNames(sampleGroup.guests, 'en', 'seu acompanhante', 'e')).toBe(
+      'Carlos Oliveira, Maria Oliveira e seu acompanhante',
+    );
+
+    const rendered = renderTemplatePreview(
+      parseTemplateToSegments('Os convidados são: {{guest_names}}'),
+      { ...sampleGroup, guests: couple },
+      { name: 'Ana & Pedro', weddingDate: '2027-10-17', location: 'Fazenda' },
+      { confirmDeadline: '2027-09-01' },
+      [],
+      'en',
+      {
+        andWord: 'e',
+        plusOneFallback: 'seu acompanhante',
+        deadlineFallback: 'em breve',
+        missingLabel: (label) => `[falta ${label}]`,
+      },
+      'https://wedpilot.app',
+    );
+    expect(rendered.plain).toBe('Os convidados são: Carlos Oliveira e Maria Oliveira');
+
+    // Custom message edited in pt-BR UI on an 'en' wedding uses pt-BR
+    expect(resolveMessageRenderLanguage('en', 'pt-BR', true)).toBe('pt-BR');
+    // Default template on an 'en' wedding keeps 'en'
+    expect(resolveMessageRenderLanguage('en', 'pt-BR', false)).toBe('en');
+    // Explicit wedding language 'pt-BR' stays 'pt-BR' even when UI is 'en'
+    expect(resolveMessageRenderLanguage('pt-BR', 'en', false)).toBe('pt-BR');
+
+    const mappedLabels = getLocalizedMessageLabels('pt-BR', 'en', {
+      andWord: 'and',
+      plusOneFallback: 'your guest',
+      deadlineFallback: 'soon',
+      missingLabel: (label) => `[${label} needed]`,
+    });
+    expect(mappedLabels.andWord).toBe('e');
+    expect(mappedLabels.plusOneFallback).toBe('seu acompanhante');
+    expect(mappedLabels.deadlineFallback).toBe('em breve');
+    expect(mappedLabels.missingLabel('Table')).toBe('[Table needed]');
   });
 });

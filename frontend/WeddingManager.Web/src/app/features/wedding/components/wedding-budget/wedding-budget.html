@@ -47,9 +47,12 @@
                 type="number"
                 min="0"
                 step="0.01"
+                autofocus
                 [attr.aria-label]="'budget.plannedAmountAria' | t"
                 [(ngModel)]="plannedBudgetInput"
                 [placeholder]="'budget.plannedPlaceholder' | t"
+                (keydown.enter)="savePlannedBudget()"
+                (keydown.escape)="isEditingPlanned.set(false)"
               />
               <button
                 class="button button-primary button-sm"

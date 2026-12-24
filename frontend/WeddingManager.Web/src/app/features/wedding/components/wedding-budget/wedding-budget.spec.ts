@@ -189,4 +189,75 @@ describe('WeddingBudgetComponent', () => {
       expect(budgetServiceMock.createExpense).not.toHaveBeenCalled();
     }
   });
+
+  it('saves planned budget safely when Angular NumberValueAccessor writes a JS number, null, or string', () => {
+    component.startEditPlannedBudget();
+    component.plannedBudgetInput = 25000;
+    component.savePlannedBudget();
+    expect(budgetServiceMock.updatePlannedBudget).toHaveBeenCalledWith('wedding-1', 25000);
+
+    component.startEditPlannedBudget();
+    component.plannedBudgetInput = 25000.5;
+    component.savePlannedBudget();
+    expect(budgetServiceMock.updatePlannedBudget).toHaveBeenCalledWith('wedding-1', 25000.5);
+
+    component.startEditPlannedBudget();
+    component.plannedBudgetInput = null;
+    component.savePlannedBudget();
+    expect(budgetServiceMock.updatePlannedBudget).toHaveBeenCalledWith('wedding-1', null);
+
+    component.startEditPlannedBudget();
+    component.plannedBudgetInput = '';
+    component.savePlannedBudget();
+    expect(budgetServiceMock.updatePlannedBudget).toHaveBeenCalledWith('wedding-1', null);
+  });
+
+  it('rejects negative planned budget numbers without calling updatePlannedBudget', () => {
+    component.startEditPlannedBudget();
+    component.plannedBudgetInput = -5;
+    component.savePlannedBudget();
+
+    expect(budgetServiceMock.updatePlannedBudget).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toBe('Enter a valid non-negative planned budget.');
+  });
+
+  it('handles numeric values passed to onTotalAmountChange from <input type="number">', () => {
+    component.openAddExpenseModal();
+    component.formTitle = 'Band';
+    component.setPaymentMode('installments');
+
+    component.onTotalAmountChange(1500);
+    expect(component.installmentRows.map((r) => r.amount)).toEqual([500, 500, 500]);
+
+    component.saveExpense();
+    expect(budgetServiceMock.createExpense).toHaveBeenCalledTimes(1);
+    const [, payload] = budgetServiceMock.createExpense.mock.calls[0];
+    expect(payload.totalAmount).toBe(1500);
+  });
+
+  it('saves planned budget through real DOM <input type="number"> NumberValueAccessor binding', async () => {
+    const fixture = TestBed.createComponent(WeddingBudgetComponent);
+    fixture.detectChanges();
+
+    const setBtn = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+      (b) => b.textContent?.trim() === 'Edit' || b.textContent?.trim() === 'Set target',
+    );
+    expect(setBtn).toBeTruthy();
+    setBtn!.click();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('.planned-edit input[type="number"]') as HTMLInputElement;
+    expect(input).toBeTruthy();
+    input.value = '25000';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const saveBtn = fixture.nativeElement.querySelector('.planned-edit button.button-primary') as HTMLButtonElement;
+    expect(saveBtn).toBeTruthy();
+    saveBtn.click();
+    fixture.detectChanges();
+
+    expect(budgetServiceMock.updatePlannedBudget).toHaveBeenCalledWith('wedding-1', 25000);
+  });
 });

@@ -64,7 +64,7 @@ export class WeddingBudgetComponent {
   // Planned budget inline editor
   readonly isEditingPlanned = signal(false);
   readonly isSavingPlanned = signal(false);
-  plannedBudgetInput = '';
+  plannedBudgetInput: string | number | null = '';
 
   // Expense composer modal
   readonly isModalOpen = signal(false);
@@ -74,13 +74,13 @@ export class WeddingBudgetComponent {
 
   formTitle = '';
   formCategory: ExpenseType = ExpenseType.Other;
-  formTotalAmount = '';
+  formTotalAmount: string | number | null = '';
   formSupplierId = '';
   formStatus: ExpenseStatus = ExpenseStatus.Pending;
   formDueDate = '';
   formNotes = '';
   paymentMode: 'one-time' | 'installments' = 'one-time';
-  autoSplitCount = 3;
+  autoSplitCount: number | string | null = 3;
   firstInstallmentDate = new Date().toISOString().slice(0, 10);
   installmentRows: ExpenseInstallmentInput[] = [];
   private hasCustomInstallmentEdits = false;
@@ -225,9 +225,8 @@ export class WeddingBudgetComponent {
     const weddingId = this.weddingContext.activeWeddingId();
     if (!weddingId || this.isSavingPlanned()) return;
 
-    const raw = this.plannedBudgetInput.trim();
-    const parsed = raw === '' ? null : Number(raw);
-    if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) {
+    const parsed = this.parseNumericInput(this.plannedBudgetInput);
+    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 0)) {
       this.errorMessage.set(this.i18n.t('budget.plannedInvalidError'));
       return;
     }
@@ -241,9 +240,11 @@ export class WeddingBudgetComponent {
         this.isSavingPlanned.set(false);
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isSavingPlanned.set(false);
-        this.errorMessage.set(this.i18n.t('budget.plannedSaveError'));
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'budget.plannedSaveError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -308,11 +309,11 @@ export class WeddingBudgetComponent {
   setPaymentMode(mode: 'one-time' | 'installments'): void {
     this.paymentMode = mode;
     if (mode === 'installments' && this.installmentRows.length === 0) {
-      const parsedTotal = Number(this.formTotalAmount);
-      const safeTotal = !Number.isNaN(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
-      const requestedCount = Number(this.autoSplitCount);
+      const parsedTotal = this.parseNumericInput(this.formTotalAmount);
+      const safeTotal = parsedTotal !== null && Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
+      const requestedCount = this.parseNumericInput(this.autoSplitCount);
       const safeCount =
-        Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 48
+        requestedCount !== null && Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 48
           ? requestedCount
           : 3;
       this.autoSplitCount = safeCount;
@@ -328,15 +329,15 @@ export class WeddingBudgetComponent {
   }
 
   onAutoSplitCountChange(value: number | string | null): void {
-    this.autoSplitCount = value as number;
-    if (value === '' || value === null) {
+    this.autoSplitCount = value;
+    const count = this.parseNumericInput(value);
+    if (count === null) {
       return;
     }
 
-    const count = Number(value);
     if (Number.isInteger(count) && count >= 1 && count <= 48) {
-      const parsedTotal = Number(this.formTotalAmount);
-      const safeTotal = !Number.isNaN(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
+      const parsedTotal = this.parseNumericInput(this.formTotalAmount);
+      const safeTotal = parsedTotal !== null && Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0;
       this.installmentRows = splitExpenseAmount(
         safeTotal,
         count,
@@ -348,14 +349,14 @@ export class WeddingBudgetComponent {
     }
   }
 
-  onTotalAmountChange(value: string): void {
+  onTotalAmountChange(value: string | number | null): void {
     this.formTotalAmount = value;
     if (this.paymentMode !== 'installments') {
       return;
     }
 
-    const total = Number(value);
-    if (Number.isNaN(total) || total <= 0) {
+    const total = this.parseNumericInput(value);
+    if (total === null || !Number.isFinite(total) || total <= 0) {
       return;
     }
 
@@ -364,9 +365,9 @@ export class WeddingBudgetComponent {
       !this.hasCustomInstallmentEdits ||
       this.installmentRows.every((r) => Number(r.amount) === 0)
     ) {
-      const requestedCount = Number(this.autoSplitCount);
+      const requestedCount = this.parseNumericInput(this.autoSplitCount);
       const targetCount =
-        Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 48
+        requestedCount !== null && Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 48
           ? requestedCount
           : Math.max(1, this.installmentRows.length || 3);
       this.installmentRows = splitExpenseAmount(
@@ -395,19 +396,13 @@ export class WeddingBudgetComponent {
   }
 
   applyAutoSplit(): void {
-    const count = Number(this.autoSplitCount);
-    if (
-      this.autoSplitCount === null ||
-      (this.autoSplitCount as unknown) === '' ||
-      !Number.isInteger(count) ||
-      count < 1 ||
-      count > 48
-    ) {
+    const count = this.parseNumericInput(this.autoSplitCount);
+    if (count === null || !Number.isInteger(count) || count < 1 || count > 48) {
       this.modalError.set(this.i18n.t('budget.installmentCountRangeError'));
       return;
     }
-    const total = Number(this.formTotalAmount);
-    if (Number.isNaN(total) || total <= 0) {
+    const total = this.parseNumericInput(this.formTotalAmount);
+    if (total === null || !Number.isFinite(total) || total <= 0) {
       this.modalError.set(this.i18n.t('budget.amountInvalidError'));
       return;
     }
@@ -428,8 +423,9 @@ export class WeddingBudgetComponent {
   }
 
   get installmentDifference(): number {
-    const total = Number(this.formTotalAmount) || 0;
-    return Number((total - this.installmentSum).toFixed(2));
+    const total = this.parseNumericInput(this.formTotalAmount) ?? 0;
+    const safeTotal = Number.isFinite(total) ? total : 0;
+    return Number((safeTotal - this.installmentSum).toFixed(2));
   }
 
   saveExpense(): void {
@@ -437,22 +433,21 @@ export class WeddingBudgetComponent {
     if (!weddingId || this.isSavingExpense()) return;
 
     const title = this.formTitle.trim();
-    const total = Number(this.formTotalAmount);
+    const total = this.parseNumericInput(this.formTotalAmount);
     if (!title) {
       this.modalError.set(this.i18n.t('budget.titleRequiredError'));
       return;
     }
-    if (Number.isNaN(total) || total <= 0) {
+    if (total === null || !Number.isFinite(total) || total <= 0) {
       this.modalError.set(this.i18n.t('budget.amountInvalidError'));
       return;
     }
 
     let installments: ExpenseInstallmentInput[] | null = null;
     if (this.paymentMode === 'installments') {
-      const requestedCount = Number(this.autoSplitCount);
+      const requestedCount = this.parseNumericInput(this.autoSplitCount);
       if (
-        this.autoSplitCount === null ||
-        (this.autoSplitCount as unknown) === '' ||
+        requestedCount === null ||
         !Number.isInteger(requestedCount) ||
         requestedCount < 1 ||
         requestedCount > 48
@@ -460,7 +455,13 @@ export class WeddingBudgetComponent {
         this.modalError.set(this.i18n.t('budget.installmentCountRangeError'));
         return;
       }
-      if (this.installmentRows.length === 0) {
+      if (
+        this.installmentRows.length === 0 ||
+        this.installmentRows.some((row) => {
+          const amt = this.parseNumericInput(row.amount);
+          return amt === null || !Number.isFinite(amt) || amt <= 0 || !row.dueDate;
+        })
+      ) {
         this.modalError.set(this.i18n.t('budget.installmentInvalidError'));
         return;
       }
@@ -535,8 +536,10 @@ export class WeddingBudgetComponent {
 
     this.budgetService.toggleInstallment(weddingId, expenseId, installmentId, nextPaid).subscribe({
       next: () => this.loadBudget(weddingId),
-      error: () => {
-        this.errorMessage.set(this.i18n.t('budget.toggleInstallmentError'));
+      error: (err: unknown) => {
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'budget.toggleInstallmentError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -565,8 +568,10 @@ export class WeddingBudgetComponent {
 
     this.budgetService.updateExpense(weddingId, expense.id, payload).subscribe({
       next: () => this.loadBudget(weddingId),
-      error: () => {
-        this.errorMessage.set(this.i18n.t('budget.updateStatusError'));
+      error: (err: unknown) => {
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'budget.updateStatusError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
@@ -581,12 +586,19 @@ export class WeddingBudgetComponent {
         this.confirmingDeleteId.set(null);
         this.loadBudget(weddingId);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.confirmingDeleteId.set(null);
-        this.errorMessage.set(this.i18n.t('budget.deleteError'));
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'budget.deleteError'),
+        );
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  private parseNumericInput(value: string | number | null | undefined): number | null {
+    const raw = String(value ?? '').trim();
+    return raw === '' ? null : Number(raw);
   }
 
   private loadBudget(weddingId: string): void {
@@ -598,9 +610,11 @@ export class WeddingBudgetComponent {
         this.isLoading.set(false);
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set(this.i18n.t('budget.loadError'));
+        this.errorMessage.set(
+          extractLocalizedApiErrorMessage(err, this.i18n, 'budget.loadError'),
+        );
         this.changeDetector.markForCheck();
       },
     });

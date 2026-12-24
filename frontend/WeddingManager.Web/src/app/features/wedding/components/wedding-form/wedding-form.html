@@ -43,15 +43,15 @@
       <span class="field-hint">{{ 'weddingForm.languageHint' | t }}</span>
     </div>
   </div>
-  @if (errorMessage) {
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
+  @if (errorMessage()) {
+    <p class="form-error" role="alert">{{ errorMessage() }}</p>
   }
   <div class="form-actions">
     <button class="button button-secondary" type="button" (click)="cancelled.emit()">
       {{ 'common.cancel' | t }}
     </button>
-    <button class="button button-primary" type="submit" [disabled]="isSaving">
-      {{ isSaving ? ('common.saving' | t) : wedding ? ('common.saveChanges' | t) : ('weddingForm.create' | t) }}
+    <button class="button button-primary" type="submit" [disabled]="isSaving()">
+      {{ isSaving() ? ('common.saving' | t) : wedding ? ('common.saveChanges' | t) : ('weddingForm.create' | t) }}
     </button>
   </div>
 </form>

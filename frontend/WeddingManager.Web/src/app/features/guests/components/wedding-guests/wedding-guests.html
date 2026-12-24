@@ -79,12 +79,12 @@
       </div>
 
       <div class="toolbar-right">
-        <div class="filter-popover-wrap">
+        <div class="filter-popover-wrap" #filterPopoverContainer>
           <button
             type="button"
             class="filter-trigger"
             [class.has-active]="activeFilterCount() > 0"
-            (click)="showFilterPopover.set(!showFilterPopover())"
+            (click)="toggleFilterPopover()"
           >
             <span>{{ 'guests.filtersBtn' | t }}</span>
             @if (activeFilterCount() > 0) {
@@ -148,12 +148,12 @@
           </button>
         }
 
-        <div class="export-menu-wrap">
+        <div class="export-menu-wrap" #exportMenuContainer>
           <button
             type="button"
             class="archive-ghost-btn"
             [disabled]="isExporting()"
-            (click)="showExportMenu.set(!showExportMenu())"
+            (click)="toggleExportMenu()"
           >
             {{ 'guests.exportBtn' | t }} ▾
           </button>

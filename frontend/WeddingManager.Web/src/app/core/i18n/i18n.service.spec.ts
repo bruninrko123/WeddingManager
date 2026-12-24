@@ -64,6 +64,20 @@ describe('I18nService', () => {
     }
   });
 
+  it('contains zero occurrences of the "RSVP" acronym across en, pt-BR, and es translations', () => {
+    const dictionaries = [
+      ['en', EN_TRANSLATIONS],
+      ['pt-BR', PT_BR_TRANSLATIONS],
+      ['es', ES_TRANSLATIONS],
+    ] as const;
+
+    for (const [lang, dict] of dictionaries) {
+      for (const [key, value] of Object.entries(dict)) {
+        expect(value.toLowerCase(), `${lang}:${key}`).not.toContain('rsvp');
+      }
+    }
+  });
+
   it('interpolates {{param}} placeholders and preserves unknown placeholders', () => {
     expect(service.t('overview.progressTitle', { completed: 3, total: 8 })).toBe(
       '3 of 8 tasks completed',

@@ -413,7 +413,7 @@ export const PT_BR_TRANSLATIONS: TranslationDictionary = {
   'tasks.starter4Desc': 'Confirmar menu e restrições alimentares.',
   'tasks.starter5Title': 'Aprovar conceito de flores e decoração',
   'tasks.starter5Desc': 'Alinhar paleta, centros de mesa e tecidos.',
-  'tasks.starter6Title': 'Enviar convites e acompanhar RSVPs',
+  'tasks.starter6Title': 'Enviar convites e acompanhar confirmações',
   'tasks.starter6Desc': 'Registrar escolhas de menu e acessibilidade.',
   'tasks.assigneesLabel': 'Responsáveis',
   'tasks.unassigned': 'Sem responsável',

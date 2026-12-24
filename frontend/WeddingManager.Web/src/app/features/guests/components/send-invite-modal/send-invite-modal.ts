@@ -2,7 +2,6 @@ import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { extractLocalizedApiErrorMessage } from '../../../../core/errors/api-error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import type { AppLanguage } from '../../../../core/i18n/i18n.types';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   AttendanceSettings,
@@ -15,8 +14,10 @@ import {
   WeddingMessageContext,
   buildConfirmUrl,
   buildWhatsAppUrl,
+  getLocalizedMessageLabels,
   parseTemplateToSegments,
   renderTemplatePreview,
+  resolveMessageRenderLanguage,
 } from '../../utils/guest-message.utils';
 
 @Component({
@@ -53,11 +54,26 @@ export class SendInviteModalComponent implements OnInit {
 
   readonly rendered = computed(() => {
     const grp = this.activeGroup();
-    const raw =
-      this.templateKind() === 'invite'
-        ? this.settings.effectiveInviteTemplate
-        : this.settings.effectiveReminderTemplate;
-    const lang = (this.settings.defaultLanguage || 'en') as AppLanguage;
+    const isInvite = this.templateKind() === 'invite';
+    const raw = isInvite
+      ? this.settings.effectiveInviteTemplate
+      : this.settings.effectiveReminderTemplate;
+    const hasCustomTemplate = Boolean(
+      (isInvite ? this.settings.inviteMessageTemplate : this.settings.reminderMessageTemplate)?.trim(),
+    );
+    const uiLang = this.i18n.language();
+    const lang = resolveMessageRenderLanguage(
+      this.settings.defaultLanguage,
+      uiLang,
+      hasCustomTemplate,
+    );
+    const uiLabels = {
+      andWord: this.i18n.t('confirm.conjoinerAnd'),
+      plusOneFallback: this.i18n.t('confirm.plusOneGuest'),
+      deadlineFallback: this.i18n.t('guestsEditor.sampleDeadlineFallback'),
+      missingLabel: (label: string) =>
+        this.i18n.t('guestsEditor.missingPreviewPlaceholder', { label }),
+    };
     return renderTemplatePreview(
       parseTemplateToSegments(raw),
       grp,
@@ -65,12 +81,7 @@ export class SendInviteModalComponent implements OnInit {
       this.settings,
       this.customFields,
       lang,
-      {
-        andWord: this.i18n.t('confirm.conjoinerAnd'),
-        plusOneFallback: this.i18n.t('confirm.plusOneGuest'),
-        deadlineFallback: this.i18n.t('guestsEditor.sampleDeadlineFallback'),
-        missingLabel: (label) => this.i18n.t('guestsEditor.missingPreviewPlaceholder', { label }),
-      },
+      getLocalizedMessageLabels(lang, uiLang, uiLabels),
     );
   });
 
